@@ -122,6 +122,27 @@ namespace Evaveo.MRKit.UI
 
         public bool Interactable { get; set; } = true;
 
+        /// <summary>
+        /// Replay of a recorded take (videos made from a headset session): every key shows the state given by
+        /// <see cref="SetReplayed"/> instead of reading the rig's fingers and rays, and never fires <see cref="Clicked"/>
+        /// (what the click did is replayed by whoever recorded it). Set by the replay, false again after.
+        /// </summary>
+        public static bool Replaying { get; set; }
+
+        /// <summary>Keys currently enabled, for a recorder that captures their hover and press.</summary>
+        public static IReadOnlyList<MRKey> All => s_All;
+        static readonly List<MRKey> s_All = new();
+
+        /// <summary>Replay only (<see cref="Replaying"/>): the key shows this hover and this cap travel (0 = up, 1 = bottom).</summary>
+        public void SetReplayed(bool hovered, float pressed)
+        {
+            m_ReplayHovered = hovered;
+            m_ReplayPressed = Mathf.Clamp01(pressed);
+        }
+
+        bool m_ReplayHovered;
+        float m_ReplayPressed;
+
         /// <summary>A finger or a ray is on the key (for panels that show the press on their own flat button).</summary>
         public bool Hovered => m_Hovered;
 
@@ -185,8 +206,13 @@ namespace Evaveo.MRKit.UI
             m_Armed = true;
             m_RayCommitted = false;
             m_FingerEngaged = false;
+            m_ReplayHovered = false;
+            m_ReplayPressed = 0f;
             ApplyPress();
+            s_All.Add(this);
         }
+
+        void OnDisable() => s_All.Remove(this);
 
         void OnDestroy()
         {
@@ -242,6 +268,11 @@ namespace Evaveo.MRKit.UI
 
         void Update()
         {
+            if (Replaying)
+            {
+                UpdateReplayed();
+                return;
+            }
             Interactors.Refresh();
             var inFront = false;
             var live = Live;
@@ -311,7 +342,36 @@ namespace Evaveo.MRKit.UI
                 m_Armed = true;
             }
             ApplyPress();
+            ApplyColour(live);
+        }
 
+        /// <summary>Replay: hover and travel as recorded, sounds on the same transitions, no click event.</summary>
+        void UpdateReplayed()
+        {
+            if (m_ReplayHovered != m_Hovered)
+            {
+                if (m_ReplayHovered)
+                    Play(m_HoverClip, m_HoverVolume, 1f);
+                else
+                    Play(m_UnhoverClip != null ? m_UnhoverClip : m_HoverClip, m_HoverVolume * 0.7f, m_UnhoverClip != null ? 1f : 0.8f);
+            }
+            m_Hovered = m_ReplayHovered;
+            m_Pressed = m_ReplayPressed;
+            if (m_Armed && m_Pressed >= m_ClickAt)
+            {
+                m_Armed = false;
+                Play(m_ClickClip, m_ClickVolume, 1f);
+            }
+            else if (!m_Armed && m_Pressed <= m_RearmAt)
+            {
+                m_Armed = true;
+            }
+            ApplyPress();
+            ApplyColour(Live);
+        }
+
+        void ApplyColour(bool live)
+        {
             var colour = m_CapColour;
             if (!live)
                 colour = Color.Lerp(colour, Color.gray, 0.35f);

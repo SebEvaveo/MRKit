@@ -1,0 +1,13 @@
+{
+    "name": "Evaveo.MRKit.Plateau3D.Tests.EditMode",
+    "rootNamespace": "Evaveo.MRKit.Plateau3D.Tests",
+    "references": ["Evaveo.MRKit.Plateau3D", "Evaveo.MRKit.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "noEngineReferences": false
+}

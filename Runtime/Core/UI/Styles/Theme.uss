@@ -428,6 +428,18 @@
     flex-grow: 1;
 }
 
+/* Barre d'onglets repliable (MRTabBar m_Collapsible, 2026-11-26) : repliée, le panneau ne garde que le bouton */
+.mr-tab--toggle {
+    flex-grow: 0;
+    flex-basis: auto;
+    min-width: 150px;
+}
+
+.mr-tabbar--collapsed {
+    flex-grow: 1;
+    align-self: center;
+}
+
 /* Kit Langues : générateur avancé partout (lettres arabes liées, droite à gauche). */
 * {
     -unity-text-generator: advanced;
