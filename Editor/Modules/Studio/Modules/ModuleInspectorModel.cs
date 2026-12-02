@@ -33,6 +33,18 @@ namespace Evaveo.MRKit.Editor
             "m_Id", "m_DisplayName", "m_Primary", "m_Accent", "m_Background", "m_Theme", "m_Board", "m_Scene", "m_AdminPanel",
         };
 
+        /// <summary>
+        /// Champs propres de la fiche, par rubrique (page « Fiche » du Gestionnaire d'XP). Les réglages des modules n'y
+        /// sont pas : ils n'apparaissent que dans l'onglet Modules (un champ, un seul endroit).
+        /// </summary>
+        public static IReadOnlyList<(string title, string[] fields)> CoreGroups { get; } = new[]
+        {
+            ("Identité", new[] { "m_Id", "m_DisplayName" }),
+            ("Thème", new[] { "m_Primary", "m_Accent", "m_Background", "m_Theme" }),
+            ("Contenu", new[] { "m_Board", "m_Scene", "m_AdminPanel" }),
+            ("Démarrage (règles de sortie)", new[] { "m_ExitRules" }),
+        };
+
         public static IReadOnlyList<ModuleSection> Sections(ExperienceDefinition def) => Sections(def, ModuleCatalog.Find);
 
         /// <summary>

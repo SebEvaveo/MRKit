@@ -21,24 +21,22 @@ namespace Evaveo.MRKit.Colocation
         public const string StepId = "coloc";
         public const string ExitRetry = "retry";
         public const string ExitSolo = "solo";
-        public const string ExitBack = "back";
+        public const string ExitBack = StepExit.Back;
 
         readonly Func<NetRole> m_Role;
         readonly Func<bool> m_OnScannedTable;
         readonly Func<string, string> m_Text;
         readonly Action m_Reorient;
-        readonly Action m_Back;
         StepHandle m_Handle;
         bool m_Running;
         ColocalisationStatus m_Acted = ColocalisationStatus.Waiting;   // Dernier rapport traité pendant l'étape.
 
-        public ColocStep(Func<NetRole> role, Func<bool> onScannedTable, Func<string, string> text, Action reorient, Action back)
+        public ColocStep(Func<NetRole> role, Func<bool> onScannedTable, Func<string, string> text, Action reorient)
         {
             m_Role = role ?? throw new ArgumentNullException(nameof(role));
             m_OnScannedTable = onScannedTable ?? throw new ArgumentNullException(nameof(onScannedTable));
             m_Text = text ?? (key => key);
             m_Reorient = reorient;
-            m_Back = back;
         }
 
         public string Id => StepId;
@@ -129,7 +127,7 @@ namespace Evaveo.MRKit.Colocation
                     m_Handle.Status(m_Text("anchor.look"));
                     break;
                 case ExitBack:
-                    m_Back?.Invoke();
+                    m_Running = false;   // Le pipeline recommence l'étape précédente, puis celle-ci.
                     break;
             }
         }

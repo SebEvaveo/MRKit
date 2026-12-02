@@ -1,4 +1,4 @@
-Shader "UI/NoZTest"
+Shader "MRKit/ThirdParty/UI/NoZTest"
 {
     Properties
     {

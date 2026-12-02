@@ -23,7 +23,8 @@ $patterns = [ordered]@{
     'clé Google (AIza)'       = 'AIza[0-9A-Za-z_\-]{35}'
     'client OAuth Google'     = '\.apps\.googleusercontent\.com'
     'jeton Bearer'            = 'Bearer [A-Za-z0-9]{16,}'
-    'adresse 192.168'         = '192\.168\.'
+    'adresse IP privée'       = '\b(192\.168|10\.\d+|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+'
+    'port du serveur de build' = '\b8420\b'
     'chemin du poste (D:\_Seb)' = 'D:\\_Seb'
     'chemin du poste (ProjetsTests)' = 'ProjetsTests'
 }
@@ -41,7 +42,7 @@ Push-Location $RepoPath
 try {
     foreach ($file in (git ls-files)) {
         if ((Split-Path $file -Leaf) -ieq 'CLAUDE.local.md') { Write-Output "${file}:0: fichier CLAUDE.local.md suivi"; $found++ }
-        if ($file -like 'Tools~/Check-Secrets.ps1') { continue }   # contient les motifs, pas de valeur
+        if ($file -like 'Tools~/Check-Secrets.ps1' -or $file -like '*/ArchitectureTests.cs') { continue }   # contient les motifs, pas de valeur
         $n = 0
         foreach ($line in (Get-Content -LiteralPath $file -ErrorAction SilentlyContinue)) {
             $n++
@@ -55,7 +56,7 @@ try {
         if ($line -match '^commit ([0-9a-f]{7})') { $commit = $Matches[1]; continue }
         if ($line -match '^\+\+\+ b/(.*)$') { $path = $Matches[1]; continue }
         if (-not $line.StartsWith('+') -and -not $line.StartsWith('-')) { continue }
-        if ($path -like 'Tools~/Check-Secrets.ps1') { continue }
+        if ($path -like 'Tools~/Check-Secrets.ps1' -or $path -like '*/ArchitectureTests.cs') { continue }
         foreach ($k in $patterns.Keys) {
             if ($line -match $patterns[$k]) { Write-Output "commit ${commit}:${path}: $k"; $found++ }
         }

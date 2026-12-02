@@ -1,4 +1,3 @@
-using System.IO;
 using Evaveo.MRKit.Core;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -76,14 +75,31 @@ namespace Evaveo.MRKit.Editor
                     foldout.Add(new PropertyField(child.Copy()));
                 } while (child.NextVisible(false));
             }
-            var doc = ModuleCatalog.Find(section.ModuleId)?.DocPath;
-            if (!string.IsNullOrEmpty(doc))
-            {
-                var link = new Button(() => EditorUtility.OpenWithDefaultApp(Path.GetFullPath(doc))) { text = "Documentation" };
-                link.style.alignSelf = Align.FlexStart;
-                foldout.Add(link);
-            }
             return foldout;
+        }
+
+        /// <summary>
+        /// Page « Fiche » du Gestionnaire d'XP : les champs propres de la fiche, par rubrique, sans les modules (onglet
+        /// Modules) ni la version / le paquet (module Studio, onglet Build).
+        /// </summary>
+        public static VisualElement CoreSheet(ExperienceDefinition def, System.Action changed)
+        {
+            var so = new SerializedObject(def);
+            var root = new VisualElement();
+            foreach (var (title, fields) in ModuleInspectorModel.CoreGroups)
+            {
+                var foldout = new Foldout { text = title, value = true };
+                foreach (var name in fields)
+                {
+                    var property = so.FindProperty(name);
+                    if (property != null)
+                        foldout.Add(new PropertyField(property));
+                }
+                root.Add(foldout);
+            }
+            root.Bind(so);
+            root.TrackSerializedObjectValue(so, _ => changed?.Invoke());
+            return root;
         }
 
         VisualElement DisabledLine(ModuleSection section, SerializedProperty element)

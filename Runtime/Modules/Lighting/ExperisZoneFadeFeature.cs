@@ -27,7 +27,7 @@ public sealed class ExperisZoneFadeFeature : ScriptableRendererFeature
     /// <summary>Set by <c>ExperisBoard</c> while it is zoomed in screen-fade mode. Off: the pass is not recorded.</summary>
     public static bool Enabled;
 
-    [Tooltip("Shader GodMode/ExperisZoneFade.")]
+    [Tooltip("Shader MRKit/ExperisZoneFade.")]
     [SerializeField]
     Shader m_Shader;
 

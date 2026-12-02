@@ -13,6 +13,9 @@ namespace Evaveo.MRKit.Core.Modules
     /// <summary>Une sortie qu'une étape sait prendre (ex. « Réessayer », « Continuer seul »).</summary>
     public readonly struct StepExit
     {
+        /// <summary>Sortie « retour » : le pipeline recommence l'étape précédente.</summary>
+        public const string Back = "back";
+
         public StepExit(string id, string label)
         {
             Id = id;

@@ -9,7 +9,7 @@ namespace Evaveo.MRKit.Hands
     /// <summary>
     /// Live tuning of the physics hands from the Editor, over the local Wi-Fi, on a headset build: no Quest Link, no
     /// rebuild. The headset hosts a line link (<see cref="LineLinks"/>, from the Net module) (own service and ports, apart from the XP session); the
-    /// Editor window <c>GodMode/Mains physiques/Réglage en direct</c> joins it and sends the PF_PhysicsHands prefab
+    /// Editor window <c>MRKit/Mains physiques/Réglage en direct</c> joins it and sends the PF_PhysicsHands prefab
     /// each time it changes: the <see cref="PhysicsHands"/> numbers and every joint (type, locked axes, limits).
     /// Lines: <c>F|field|value</c>, <c>J|path|type|lockX|lockY|lockZ|xLo|xHi|yLo|yHi|zLo|zHi</c>, then <c>A</c> (apply).
     /// </summary>

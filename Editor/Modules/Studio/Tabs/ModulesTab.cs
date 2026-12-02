@@ -180,11 +180,6 @@ namespace Evaveo.MRKit.Editor
                 var field = new PropertyField(element, "Réglages");
                 field.Bind(so);
                 settings.Add(field);
-                if (!string.IsNullOrEmpty(d?.DocPath))
-                {
-                    var path = d.DocPath;
-                    settings.Add(new Button(() => EditorUtility.OpenWithDefaultApp(path)) { text = "Documentation" });
-                }
                 box.Add(settings);
             }
             return box;

@@ -1,4 +1,4 @@
-Shader "Transmutable/Vertex Color Background Fragment + Alpha + Stencil Read"
+Shader "MRKit/Rig/Transmutable/Vertex Color Background Fragment + Alpha + Stencil Read"
 {
     Properties
     {

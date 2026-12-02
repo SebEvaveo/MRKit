@@ -12,7 +12,7 @@ namespace Evaveo.MRKit.Hands.Tests
 {
     /// <summary>
     /// MEASURES the physics hands on real tracking: replays the latest recording of Library/HandRecordings (made from
-    /// the headset with GodMode/Mains physiques/Réglage en direct > Enregistrer) into the real PF_PhysicsHands, and
+    /// the headset with MRKit/Mains physiques/Réglage en direct > Enregistrer) into the real PF_PhysicsHands, and
     /// reports in mm how far the physics hand is from the real one. Ignored when there is no recording.
     /// <para>Free pass: following error (filter part, physics part, total), jitter when still, bone length drift.
     /// Table pass: a virtual table 2 cm above the lowest point the real hand reached; how deep the physics hand sinks

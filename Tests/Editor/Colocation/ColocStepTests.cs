@@ -18,13 +18,12 @@ namespace Evaveo.MRKit.Colocation.Tests
         sealed class Calls
         {
             public int Reorients;
-            public int Backs;
         }
 
         static ColocStep Step(NetRole role, bool onTable, Calls calls = null)
         {
             calls ??= new Calls();
-            return new ColocStep(() => role, () => onTable, Text, () => calls.Reorients++, () => calls.Backs++);
+            return new ColocStep(() => role, () => onTable, Text, () => calls.Reorients++);
         }
 
         static StartupPipeline Run(ColocStep step, ExitPolicy policy = null) =>
@@ -165,7 +164,7 @@ namespace Evaveo.MRKit.Colocation.Tests
 
             pipeline.Tick(20.1f);
             pipeline.ChooseExit("back");
-            Assert.AreEqual(1, calls.Backs, "back recharge la scène");
+            Assert.AreEqual("coloc", pipeline.Current.Id, "seule étape : back ne recule pas, rien ne se recharge");
         }
 
         [Test]
@@ -197,7 +196,7 @@ namespace Evaveo.MRKit.Colocation.Tests
             var pipeline = new StartupPipeline(new IStartupStep[]
             {
                 content,
-                new ColocStep(() => NetRole.Participant, () => driver.OnTable, Text, () => { }, () => { }),
+                new ColocStep(() => NetRole.Participant, () => driver.OnTable, Text, () => { }),
                 new TableStep(state, driver, 6f, Text),
             }, new ExitPolicy(), k_Stall);
             pipeline.Start();
@@ -215,7 +214,7 @@ namespace Evaveo.MRKit.Colocation.Tests
         public void Exits_Labels_FollowTextFunction()
         {
             var prefix = "A:";
-            var step = new ColocStep(() => NetRole.Participant, () => true, key => prefix + key, () => { }, () => { });
+            var step = new ColocStep(() => NetRole.Participant, () => true, key => prefix + key, () => { });
 
             prefix = "B:";   // La table de traduction arrive après la construction.
 

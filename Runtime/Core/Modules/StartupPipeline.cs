@@ -33,22 +33,17 @@ namespace Evaveo.MRKit.Core.Modules
             m_Policy = policy ?? new ExitPolicy();
             m_StallSeconds = stallSeconds;
 
-            // Erreurs de module (id en double, étape sans sortie) : refusées tout de suite, sinon une étape pourrait
-            // bloquer sans rien proposer. Erreur de réglage d'une XP (sorties autorisées inconnues) : signalée dans
-            // Problems, et l'étape retombe sur ses sorties déclarées.
-            var structural = Validate(m_Steps, new ExitPolicy());
-            if (structural.Count > 0)
-                throw new InvalidOperationException(string.Join(Environment.NewLine, structural));
-            Problems = Validate(m_Steps, m_Policy);
+            // Erreurs de module (id en double, étape sans sortie) ou de réglage de l'XP (sortie autorisée inconnue) :
+            // refusées tout de suite. Une faute de frappe dans la fiche ne doit pas passer pour un réglage valide.
+            var errors = Validate(m_Steps, m_Policy);
+            if (errors.Count > 0)
+                throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
         }
 
         public event Action Changed;
 
         /// <summary>Une étape a appelé <c>Fail</c> : l'étape et le motif (pour le log, même sans barre d'état).</summary>
         public event Action<IStartupStep, string> StepFailed;
-
-        /// <summary>Réglages de sorties de l'XP qui ne correspondent à aucune sortie déclarée (« ERREUR … »).</summary>
-        public IReadOnlyList<string> Problems { get; }
 
         public IStartupStep Current => m_Index >= 0 && m_Index < m_Steps.Count ? m_Steps[m_Index] : null;
 
@@ -86,6 +81,14 @@ namespace Evaveo.MRKit.Core.Modules
             m_Offered = Array.Empty<StepExit>();
             m_Elapsed = 0f;
             CurrentState = StepState.Running;
+            // « back » : l'étape précédente recommence (choix du rôle avant la colocalisation…), sans recharger la scène.
+            if (exitId == StepExit.Back && m_Index > 0)
+            {
+                step.TakeExit(exitId);
+                BeginAt(m_Index - 1);
+                Raise();
+                return;
+            }
             step.TakeExit(exitId);
             Raise();
         }
@@ -104,10 +107,9 @@ namespace Evaveo.MRKit.Core.Modules
                     errors.Add($"ERREUR étape « {step.Id} » : aucune sortie déclarée.");
                     continue;
                 }
-                var allowed = policy.AllowedFor(step.Id);
-                if (allowed.Count > 0 && !allowed.Any(id => step.Exits.Any(e => e.Id == id)))
-                    errors.Add($"ERREUR étape « {step.Id} » : aucune des sorties autorisées ({string.Join(", ", allowed)}) " +
-                               $"n'est déclarée ({string.Join(", ", step.Exits.Select(e => e.Id))}).");
+                foreach (var id in policy.AllowedFor(step.Id).Where(id => step.Exits.All(e => e.Id != id)))
+                    errors.Add($"ERREUR étape « {step.Id} » : sortie autorisée « {id} » non déclarée " +
+                               $"(déclarées : {string.Join(", ", step.Exits.Select(e => e.Id))}).");
             }
             return errors;
         }
@@ -135,6 +137,8 @@ namespace Evaveo.MRKit.Core.Modules
 
         void OnDone(int index)
         {
+            // Un Done après un Fail est voulu : l'étape s'est rétablie seule (table enfin trouvée, correspondance
+            // obtenue), les sorties proposées disparaissent. Un Done d'une étape déjà quittée est ignoré (index).
             if (index != m_Index) return;
             BeginAt(index + 1);
             Raise();

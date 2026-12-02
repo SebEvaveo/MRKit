@@ -1,4 +1,4 @@
-Shader "VR/TunnelingVignette"
+Shader "MRKit/ThirdParty/VR/TunnelingVignette"
 {
     Properties
     {

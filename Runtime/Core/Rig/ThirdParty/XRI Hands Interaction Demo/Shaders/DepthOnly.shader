@@ -1,4 +1,4 @@
-Shader "Unlit/DepthOnly"
+Shader "MRKit/ThirdParty/Unlit/DepthOnly"
 {
     Properties
     {

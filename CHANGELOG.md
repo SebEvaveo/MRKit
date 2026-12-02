@@ -5,6 +5,20 @@ Une ligne par changement, rangée par module ; une rupture de contrat = version 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
+- Socle : `MRHost.Ensure<T>()` ; Placement.Table, Net, Colocation posent leurs composants par lui (un `Install` rejoué ne duplique plus `SandboxTableDriver`, `NetSessionRunner`, `ColocationRunner`).
+- Socle (rupture) : `StartupPipeline` refuse toute règle de sortie qui nomme une sortie non déclarée, même à côté d'une bonne (exception au lieu de `Problems`, retiré).
+- Socle : sortie `StepExit.Back` (« back ») gérée par le pipeline : l'étape précédente recommence, la scène n'est plus rechargée.
+- Colocation (rupture) : `ColocStep` sans action « back » ; rôle et table lus par `MRContext.Get` (module Net / Placement.Table absent = erreur, plus de repli silencieux sur Solo).
+- Flow (rupture) : `WelcomeStep`, `WelcomeProgress` et `XpBootstrap.Flow` retirés ; lire `XpBootstrap.Pipeline`.
+- Fichiers asmdef renommés comme leurs assemblies (`Evaveo.MRKit.*.asmdef`), GUID gardés.
+- Rig (rupture) : shaders préfixés `MRKit/Rig/…` et `MRKit/ThirdParty/…` (plus de collision avec les samples XRI d'un projet).
+- Rig : scènes de démo tierces, lightmaps `.exr` et assets que rien n'utilise retirés (223 fichiers, ~26 Mo).
+- Studio : page « Fiche » du Gestionnaire d'XP par rubriques (Identité, Thème, Contenu, Démarrage), sans les réglages des modules (onglet Modules) ni la version (onglet Build) ; boutons « Documentation » retirés.
+- Contrôle de secrets : toute IP privée (10/8, 172.16/12, 192.168/16) et le port du serveur de build ; scripts `.ps1` / `.sh` / `.yml` scannés.
+- Tests : `PermissionStep`, `NetModule.Install`, règles de sortie, retour arrière, Done après Fail.
+
 ## [0.1.1] - 2026-12-02
 
 - Placement.Table, Colocation : assemblies contraintes par `MRKIT_META_OPENXR` (elles utilisent `SandboxRoom` du module Space) ; un projet sans `com.unity.xr.meta-openxr` compile.

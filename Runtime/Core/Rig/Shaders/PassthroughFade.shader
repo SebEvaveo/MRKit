@@ -1,4 +1,4 @@
-Shader "URP/PassthroughFade_NoBranch"
+Shader "MRKit/Rig/URP/PassthroughFade_NoBranch"
 {
     Properties
     {

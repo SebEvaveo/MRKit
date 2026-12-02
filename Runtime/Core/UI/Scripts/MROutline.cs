@@ -10,7 +10,7 @@ namespace Evaveo.MRKit.UI
     /// colour), so the player sees what a pinch or a grab will take. Works on any <see cref="XRBaseInteractable"/>
     /// on the same object: add it in the prefab, or from code with <see cref="Attach"/>.
     /// <para>
-    /// The outline is an extra material (inverted hull, shader <c>GodMode/Kit/Outline</c>) appended to each mesh
+    /// The outline is an extra material (inverted hull, shader <c>MRKit/Kit/Outline</c>) appended to each mesh
     /// renderer, removed as soon as the hover ends. Renderers of a nested outlined object are left to it. The
     /// materials are assets in <c>Kit/UI/Resources</c> (<c>MROutlineHover</c>, <c>MROutlineHeld</c>) unless set here.
     /// Limitation: on a multi-submesh renderer only the last submesh is outlined.

@@ -1,4 +1,4 @@
-Shader "XRContent/Unlit/Grid"
+Shader "MRKit/ThirdParty/XRContent/Unlit/Grid"
 {
     Properties
     {

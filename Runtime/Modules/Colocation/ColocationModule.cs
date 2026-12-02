@@ -32,31 +32,19 @@ namespace Evaveo.MRKit.Colocation
             var settings = ctx.TryGet<ColocationSettings>(out var s) ? s
                 : m_Config != null ? m_Config.ToSettings(color) : new ColocationSettings { CornerColor = color };
 
-            var runner = host.Root.AddComponent<ColocationRunner>();
+            var runner = host.Ensure<ColocationRunner>();
             var step = new ColocStep(
-                () => ctx.TryGet<RoleStep>(out var role) ? role.Chosen : NetRole.Solo,
-                () => ctx.TryGet<SandboxTableDriver>(out var driver) && driver.OnTable,
+                // Lus au Begin (Net et Placement.Table peuvent être installés après) ; absents = erreur, pas Solo.
+                () => ctx.Get<RoleStep>().Chosen,
+                () => ctx.Get<SandboxTableDriver>().OnTable,
                 host.Text,
-                runner.Reorient,
-                ReloadScene);
+                runner.Reorient);
             runner.Bind(ctx, step, settings, host.Text);
 
             ctx.Register(step);
             ctx.Register<ICornerPicking>(runner);
             ctx.Register(runner);
             steps.Add(step);
-        }
-
-        /// <summary>Sortie « back » : le pipeline ne revient pas en arrière, la scène est rechargée.</summary>
-        static void ReloadScene()
-        {
-            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-#if UNITY_EDITOR
-            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path,
-                new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
-#else
-            UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
-#endif
         }
     }
 }

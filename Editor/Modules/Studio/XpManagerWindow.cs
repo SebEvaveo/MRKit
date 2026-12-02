@@ -335,9 +335,8 @@ namespace Evaveo.MRKit.Editor
             m_Inspector.Clear();
             if (def != null)
             {
-                var inspector = new InspectorElement(def);
-                inspector.TrackSerializedObjectValue(new SerializedObject(def), _ => { ShowHeader(); ShowBuildInfo(); m_List.RefreshItems(); });
-                m_Inspector.Add(inspector);
+                // Champs propres de la fiche seulement : modules dans l'onglet Modules, version dans l'onglet Build.
+                m_Inspector.Add(XpDefinitionEditor.CoreSheet(def, () => { ShowHeader(); ShowBuildInfo(); m_List.RefreshItems(); }));
             }
             else m_Inspector.Add(new Label("Sélectionner une XP dans la liste."));
             ShowHeader();
@@ -372,8 +371,7 @@ namespace Evaveo.MRKit.Editor
             m_BuildInfo.text = $"<b>v{def.StudioRead().AppVersion}</b> (code {def.StudioRead().VersionCode})  →  prochain build <b>v{next}</b> (code {code})"
                                + (def.StudioRead().AutoIncrement ? "" : "  — incrément automatique désactivé")
                                + $"\nSortie : {XpBuild.DefaultApkPath(def.Id, next)}"
-                               + $"\nDernier APK : {(string.IsNullOrEmpty(last) ? "aucun" : last)}"
-                               + $"\nPaquet : {def.StudioRead().PackageId}";
+                               + $"\nDernier APK : {(string.IsNullOrEmpty(last) ? "aucun" : last)}";
         }
 
         void ShowTabs()

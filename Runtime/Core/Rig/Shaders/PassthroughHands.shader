@@ -1,4 +1,4 @@
-Shader "URP/Passthrough Hands"
+Shader "MRKit/Rig/URP/Passthrough Hands"
 {
     Properties
     {

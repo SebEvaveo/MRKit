@@ -1,4 +1,4 @@
-Shader "XRIT/BiRP_Fresnel"
+Shader "MRKit/ThirdParty/XRIT/BiRP_Fresnel"
 {
     Properties
     {

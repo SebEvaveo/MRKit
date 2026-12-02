@@ -229,7 +229,7 @@ namespace Evaveo.MRKit.UI
         public void SetLabel(string text, Color colour, float fontSizePixels)
         {
             // TextMeshPro neither joins Arabic letters nor lays them right to left: shaped here (Greek, Maltese and
-            // Arabic glyphs come from the Kit font's fallbacks, menu GodMode/Langues/Polices TextMeshPro).
+            // Arabic glyphs come from the Kit font's fallbacks, menu MRKit/Langues/Polices TextMeshPro).
             text = Evaveo.MRKit.Core.Modules.TextSources.Current.ForTmp(text);
             if (m_Label.text != text)
                 m_Label.text = text;

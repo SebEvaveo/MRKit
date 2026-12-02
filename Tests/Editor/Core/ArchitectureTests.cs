@@ -146,20 +146,21 @@ namespace Evaveo.MRKit.Core.Tests
 
         // ---------------------------------------------------------------- secrets du serveur de build
 
-        static readonly string[] k_TextExtensions = { ".cs", ".asset", ".json", ".md", ".txt", ".uxml", ".uss", ".asmdef", ".prefab", ".unity" };
+        static readonly string[] k_TextExtensions = { ".cs", ".asset", ".json", ".md", ".txt", ".uxml", ".uss", ".asmdef", ".prefab", ".unity", ".ps1", ".sh", ".yml", ".yaml", ".xml" };
 
         static readonly (string name, System.Text.RegularExpressions.Regex regex)[] k_Secrets =
         {
             ("token", new System.Text.RegularExpressions.Regex(@"Bearer\s+[A-Za-z0-9]{16,}")),
-            ("ip", new System.Text.RegularExpressions.Regex(@"\b192\.168\.\d+\.\d+")),
-            ("port", new System.Text.RegularExpressions.Regex(@":8420\b")),
+            ("ip", new System.Text.RegularExpressions.Regex(@"\b(192\.168|10\.\d+|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+\b")),
+            ("port", new System.Text.RegularExpressions.Regex(@"\b8420\b")),
             ("host", new System.Text.RegularExpressions.Regex(@"""https?://evaveo")),
         };
 
         static List<(string file, string secret)> Secrets() =>
             Directory.EnumerateFiles("Packages/com.evaveo.mrkit", "*", SearchOption.AllDirectories)
                 .Where(f => k_TextExtensions.Contains(Path.GetExtension(f)))
-                .Where(f => Path.GetFileName(f) != "ArchitectureTests.cs")   // les motifs eux-mêmes
+                .Where(f => Path.GetFileName(f) != "ArchitectureTests.cs" && Path.GetFileName(f) != "Check-Secrets.ps1")   // les motifs eux-mêmes
+                .Where(f => !f.Replace('\\', '/').Contains("/.git/"))
                 .SelectMany(f =>
                 {
                     var text = File.ReadAllText(f);

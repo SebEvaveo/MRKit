@@ -59,7 +59,7 @@ namespace Evaveo.MRKit.Video360
         [SerializeField]
         bool m_Loop;
 
-        [Tooltip("Hexagon transition (shader GodMode/Kit/Video360 Hex), in seconds: the video grows from the floor up on " +
+        [Tooltip("Hexagon transition (shader MRKit/Kit/Video360 Hex), in seconds: the video grows from the floor up on " +
                  "open, and goes back down on close. 0: no transition. The look is set on the material.")]
         [SerializeField, Range(0f, 10f)]
         float m_TransitionDuration = 1.2f;

@@ -49,7 +49,7 @@ namespace Evaveo.MRKit.Table
             var room = GetOrAdd<SandboxRoom>(host.Root);
             var table = GetOrAdd<SandboxTable>(host.Root);
             var placement = GetOrAdd<SharedTablePlacement>(host.Root);
-            var driver = host.Root.AddComponent<SandboxTableDriver>();
+            var driver = host.Ensure<SandboxTableDriver>();
             driver.Bind(room, table, settings);
 
             var state = new TableStartup();

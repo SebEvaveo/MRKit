@@ -10,7 +10,7 @@ Paquet UPM `com.evaveo.mrkit`, namespaces `Evaveo.MRKit.*`. Unity 6, URP, OpenXR
   `IRoleChoice`, `ICornerTarget`…).
 - **Module** (`Runtime/Modules/<Id>`) : `IMRModule` (`Id`, `Install(MRContext, ICollection<IStartupStep>)`) +
   `ModuleConfig` sérialisé sur la fiche + `ModuleDescriptor` (catalogue) + page `Documentation~/<Id>.md`.
-  `Install` ne touche ni scène ni ressource : il enregistre des services et des étapes.
+  `Install` enregistre des services et des étapes ; un composant ne se pose que par `MRHost.Ensure<T>()` (idempotent), jamais `AddComponent`.
 - **Étapes de démarrage** : chaque sortie possible d'une étape est **choisie par la fiche** (règles de sortie), jamais
   codée en dur.
 - **Nouveau module** : `Evaveo.MRKit.Editor.XpCli.NewModule(id, catégorie, paquet)` ou fenêtre `MRKit/Paquet`.

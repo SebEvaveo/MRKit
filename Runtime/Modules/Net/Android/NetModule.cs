@@ -67,7 +67,7 @@ namespace Evaveo.MRKit.Net
             ctx.Register<IRoleChoice>(new RoleChoice(step, labels));
             steps.Add(step);
 
-            host.Root.AddComponent<NetSessionRunner>().Bind(session);
+            host.Ensure<NetSessionRunner>().Bind(session);
         }
     }
 

@@ -42,6 +42,7 @@
                                 <ui:Button name="btn-theme" text="Appliquer les couleurs au thème" />
                             </ui:VisualElement>
                             <ui:Label text="Fiche de l'XP" class="xp-title" />
+                            <ui:Label text="Réglages des modules : onglet Modules. Version, paquet et icône : module Studio." class="xp-info-block" />
                             <ui:VisualElement name="xp-inspector" />
                         </ui:ScrollView>
 

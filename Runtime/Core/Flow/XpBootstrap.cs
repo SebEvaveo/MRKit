@@ -64,7 +64,6 @@ namespace Evaveo.MRKit.Flow
         float m_TextsWait;
         List<string> m_StartProblems;
         StatusModel m_Status;
-        readonly WelcomeProgress m_Progress = new WelcomeProgress();
         XpContext m_Context;
         IXpContent m_PendingContent;
         IXpContent m_Started;
@@ -85,12 +84,6 @@ namespace Evaveo.MRKit.Flow
 
         /// <summary>The start-up steps of this XP (null before <c>Start</c>, or when the modules are misdeclared).</summary>
         public StartupPipeline Pipeline => m_Pipeline;
-
-        /// <summary>
-        /// The welcome step, read from <see cref="Pipeline"/>. Kept for <c>ExperisWelcomeLogo</c> (Experis), which reads
-        /// <c>Flow.Step</c> and cannot be edited by the Kit; transitoire.
-        /// </summary>
-        public WelcomeProgress Flow => m_Pipeline != null ? m_Progress : null;
 
         public XpContext Context => m_Context;
 
@@ -163,12 +156,11 @@ namespace Evaveo.MRKit.Flow
             }
             catch (System.InvalidOperationException e)
             {
-                // Two modules giving the same step, or a step without exits: nothing can start.
+                // Two modules giving the same step, a step without exits, or an exit rule naming an unknown exit: nothing can start.
                 problems.Insert(0, e.Message);
                 Report(problems);
                 return;
             }
-            problems.AddRange(m_Pipeline.Problems);
 
             // Même sans barre d'état posée dans la scène, un échec de démarrage laisse une trace dans le log.
             m_Pipeline.StepFailed += (step, reason) =>
@@ -256,7 +248,6 @@ namespace Evaveo.MRKit.Flow
             }
 
             m_Pipeline.Tick(Time.deltaTime);
-            m_Progress.Follow(m_Pipeline);
             if (m_Session != null)
                 m_Context.Role = m_Session.Role;   // Takeover / step-down: the election's role, as before.
             if (m_PendingContent != null)
@@ -312,33 +303,4 @@ namespace Evaveo.MRKit.Flow
         bool m_DefaultAnchorPlaced;
     }
 
-    /// <summary>Steps of the welcome path, in order (read from the start-up pipeline).</summary>
-    public enum WelcomeStep { Permissions, Table, Role, Colocalise, Running }
-
-    /// <summary>
-    /// The welcome step of <see cref="XpBootstrap.Pipeline"/>, as the former welcome flow named it. Transitoire, for the
-    /// XPs that read <c>XpBootstrap.Flow.Step</c>; new code reads <see cref="XpBootstrap.Pipeline"/>.
-    /// </summary>
-    public sealed class WelcomeProgress
-    {
-        public WelcomeStep Step { get; private set; } = WelcomeStep.Permissions;
-
-        internal void Follow(StartupPipeline pipeline)
-        {
-            if (pipeline.Finished)
-            {
-                Step = WelcomeStep.Running;
-                return;
-            }
-            Step = pipeline.Current?.Id switch
-            {
-                "permissions" => WelcomeStep.Permissions,
-                "table" => WelcomeStep.Table,
-                "role" => WelcomeStep.Role,
-                "coloc" => WelcomeStep.Colocalise,
-                null => WelcomeStep.Permissions,
-                _ => WelcomeStep.Running,
-            };
-        }
-    }
 }

@@ -192,16 +192,54 @@ namespace Evaveo.MRKit.Core.Tests
         }
 
         [Test]
-        public void PolicyWithUndeclaredExits_FallsBackToDeclaredExits()
+        public void Ctor_Throws_OnPolicyWithUndeclaredExit()
         {
             var policy = new ExitPolicy();
             policy.Allow("coloc", "teleport");
-            var coloc = new FakeStep("coloc", StartupPhase.Placement, "retry", "solo");
-            var p = Pipeline(policy, coloc);
-            Assert.AreEqual(1, p.Problems.Count, "le réglage de l'XP qui ne correspond à rien est signalé");
+            var ex = Assert.Throws<System.InvalidOperationException>(() =>
+                Pipeline(policy, new FakeStep("coloc", StartupPhase.Placement, "retry", "solo")));
+            StringAssert.Contains("teleport", ex.Message);
+        }
+
+        [Test]
+        public void Ctor_Throws_OnPolicyMixingKnownAndUnknownExit()
+        {
+            var policy = new ExitPolicy();
+            policy.Allow("coloc", "retry", "teleport");
+            var ex = Assert.Throws<System.InvalidOperationException>(() =>
+                Pipeline(policy, new FakeStep("coloc", StartupPhase.Placement, "retry", "solo")));
+            StringAssert.Contains("teleport", ex.Message);
+        }
+
+        [Test]
+        public void DoneAfterFail_IsRecovery_ClearsExitsAndAdvances()
+        {
+            var a = new FakeStep("a", StartupPhase.Space, "retry");
+            var b = new FakeStep("b", StartupPhase.Placement, "retry");
+            var p = Pipeline(null, a, b);
             p.Start();
-            coloc.Handle.Fail("x");
-            CollectionAssert.AreEqual(new[] { "retry", "solo" }, Offered(p), "jamais d'impasse : on retombe sur les sorties déclarées");
+            a.Handle.Fail("x");
+            a.Handle.Done();   // L'étape s'est rétablie seule.
+            Assert.AreEqual("b", p.Current.Id);
+            Assert.AreEqual(StepState.Running, p.CurrentState);
+            CollectionAssert.IsEmpty(p.OfferedExits);
+
+            a.Handle.Done();   // Ancien handle : ignoré.
+            Assert.AreEqual("b", p.Current.Id);
+        }
+
+        [Test]
+        public void BackExit_RestartsPreviousStep()
+        {
+            var a = new FakeStep("a", StartupPhase.Space, "retry");
+            var b = new FakeStep("b", StartupPhase.Placement, "retry", "back");
+            var p = Pipeline(null, a, b);
+            p.Start();
+            a.Handle.Done();
+            b.Handle.Fail("x");
+            p.ChooseExit("back");
+            Assert.AreEqual("a", p.Current.Id);
+            Assert.AreEqual(2, a.Begun, "l'étape précédente recommence");
         }
 
         [Test]
