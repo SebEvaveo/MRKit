@@ -1,0 +1,14 @@
+{
+    "name": "Evaveo.MRKit.Core.Editor",
+    "rootNamespace": "Evaveo.MRKit.Editor.Package",
+    "references": ["Evaveo.MRKit.Core"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
