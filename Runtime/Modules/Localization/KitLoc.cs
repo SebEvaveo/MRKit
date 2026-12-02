@@ -46,6 +46,9 @@ namespace Evaveo.MRKit.Localization
             Load(table);
         }
 
+        /// <summary>Une langue a déjà été choisie (par le joueur ou une fiche) sur cet appareil.</summary>
+        public static bool HasSaved => PlayerPrefs.HasKey(PrefKey);
+
         public static void Set(string code)
         {
             Hook();

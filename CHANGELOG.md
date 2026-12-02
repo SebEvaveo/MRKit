@@ -5,6 +5,10 @@ Une ligne par changement, rangée par module ; une rupture de contrat = version 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-02
+
+- Localization : vrai module « Langues » (`LocalizationConfig`, `MD_Localization`, page de doc) : langue de départ, tables de l'XP attendues par l'étape `languages` (sortie `skip`) ; l'onglet Langues n'apparaît plus que pour les XP qui ont le module.
+
 ## [0.2.0] - 2026-12-02
 
 - Socle : `MRHost.Ensure<T>()` ; Placement.Table, Net, Colocation posent leurs composants par lui (un `Install` rejoué ne duplique plus `SandboxTableDriver`, `NetSessionRunner`, `ColocationRunner`).
