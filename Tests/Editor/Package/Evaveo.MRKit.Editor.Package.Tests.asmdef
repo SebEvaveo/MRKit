@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Editor.Package.Tests",
     "rootNamespace": "Evaveo.MRKit.Editor.Package.Tests",
-    "references": ["Evaveo.MRKit.Core.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Evaveo.MRKit.Core.Editor", "Evaveo.MRKit.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

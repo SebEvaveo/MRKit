@@ -3,6 +3,7 @@
     "rootNamespace": "Evaveo.MRKit.Editor",
     "references": [
         "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.Core.Editor",
         "Evaveo.MRKit.Flow",
         "Unity.XR.Management",
         "Unity.XR.Management.Editor",

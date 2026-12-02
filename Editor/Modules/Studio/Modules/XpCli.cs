@@ -26,6 +26,13 @@ namespace Evaveo.MRKit.Editor
             return $"OK {id} : {lines.Count} modules" + string.Concat(lines.Select(l => "\n" + l));
         }
 
+        /// <summary>
+        /// Squelette d'un nouveau module dans le paquet (code, asmdef, test, page de doc, descripteur, ligne de CHANGELOG).
+        /// <paramref name="package"/> facultatif : « nom » ou « nom@version » (asmdef contraint par MRKIT_&lt;ID&gt;).
+        /// </summary>
+        public static string NewModule(string id, string category, string package = null) =>
+            Evaveo.MRKit.Editor.Modules.ModuleScaffoldWriter.Create(id, category, package);
+
         public static string AddModule(string id, string moduleId) => With(id, def => XpModules.Add(def, moduleId));
 
         /// <summary>Retrait réversible : les réglages restent sur la fiche, module désactivé.</summary>

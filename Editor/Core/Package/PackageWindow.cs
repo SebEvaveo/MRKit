@@ -127,6 +127,21 @@ namespace Evaveo.MRKit.Editor.Package
             var tagButton = new Button(() => Act(g => PackageActions.Tag(g, tag.value, PackageVersion()))) { text = "Taguer" };
             tagButton.SetEnabled(embedded && !m_Status.Dirty);
             root.Add(tagButton);
+            var foldout = new Foldout { text = "Nouveau module…", value = false };
+            var moduleId = new TextField("Id (ex. Foo.Bar)");
+            var category = new PopupField<string>("Catégorie",
+                new System.Collections.Generic.List<string> { "Plateforme", "Espace", "Multijoueur", "Interaction", "Contenu", "Médias", "Rendu", "Outils" }, 4);
+            var package = new TextField("Paquet requis (facultatif, nom@version)");
+            foldout.Add(moduleId); foldout.Add(category); foldout.Add(package);
+            var create = new Button(() =>
+            {
+                m_LastResult = Evaveo.MRKit.Editor.Modules.ModuleScaffoldWriter.Create(moduleId.value, category.value,
+                    string.IsNullOrWhiteSpace(package.value) ? null : package.value);
+                Build();
+            }) { text = "Créer le module" };
+            create.SetEnabled(embedded);
+            foldout.Add(create);
+            root.Add(foldout);
             if (!string.IsNullOrEmpty(m_LastResult))
                 root.Add(new HelpBox(m_LastResult, m_LastResult.StartsWith("OK") ? HelpBoxMessageType.Info : HelpBoxMessageType.Error));
         }

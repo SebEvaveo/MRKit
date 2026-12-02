@@ -63,6 +63,8 @@ namespace Evaveo.MRKit.Core.Tests
             if (to.StartsWith(from + ".", StringComparison.Ordinal)) return true;
             if (IsSocle(to)) return true;
             if (from.EndsWith(".Editor", StringComparison.Ordinal) && to == Studio) return true;
+            // Outils Editor du socle (fenêtre Paquet, générateur de module) : visibles de tout assembly Editor, dont Studio.
+            if (to == "Evaveo.MRKit.Core.Editor" && (from == Studio || from.EndsWith(".Editor", StringComparison.Ordinal))) return true;
             return Allowed.Any(entry => Covers(entry.Key, from) && entry.Value.Any(target => Covers(target, to)));
         }
 
