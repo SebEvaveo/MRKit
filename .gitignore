@@ -1,2 +1,7 @@
 *.private
 .DS_Store
+CLAUDE.local.md
+*.local.md
+credentials*.json
+*service-account*.json
+*.pem
