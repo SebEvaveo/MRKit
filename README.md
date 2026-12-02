@@ -22,9 +22,10 @@ dans l'Editor (un dépôt inaccessible rend une erreur, sans bloquer).
 
 ## Prérequis du projet hôte
 
-Le rig du paquet s'appuie sur des assets d'exemple Unity à importer dans le projet (Package Manager → Samples) :
-**XR Interaction Toolkit 3.5.1** (Starter Assets, Hands Interaction Demo), **XR Hands 1.8.1** (HandVisualizer) et
-**TextMesh Pro Essentials**. Sans eux, le rig perd ses visuels de mains et de rayon.
+**TextMesh Pro Essentials** (Window → TextMeshPro → Import TMP Essential Resources) : shaders et police par défaut de
+TextMesh Pro. Les assets d'exemple dont le rig a besoin (XR Interaction Toolkit Starter Assets et Hands Interaction
+Demo, XR Hands HandVisualizer) sont livrés dans le paquet (`Runtime/Core/Rig/ThirdParty`) : ne pas les réimporter
+depuis le Package Manager.
 
 ## Exemples
 
