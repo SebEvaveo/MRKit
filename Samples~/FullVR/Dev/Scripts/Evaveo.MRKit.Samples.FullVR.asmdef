@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Samples.FullVR",
+    "rootNamespace": "Evaveo.MRKit.Samples.FullVR",
+    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

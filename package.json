@@ -13,5 +13,22 @@
     "com.unity.xr.arfoundation": "6.4.3",
     "com.unity.render-pipelines.universal": "17.3.0",
     "com.unity.ugui": "2.0.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Minimal MR",
+      "description": "Socle seul : rig, mains, rayon, un panneau.",
+      "path": "Samples~/MinimalMR"
+    },
+    {
+      "displayName": "Tabletop",
+      "description": "Plateau sur la table scannée, réseau local et colocalisation ; sorties de démarrage choisies par la fiche.",
+      "path": "Samples~/Tabletop"
+    },
+    {
+      "displayName": "Full VR",
+      "description": "VR complète : enveloppe VR et scène de l'expérience (fournir une pièce sur la fiche).",
+      "path": "Samples~/FullVR"
+    }
+  ]
 }

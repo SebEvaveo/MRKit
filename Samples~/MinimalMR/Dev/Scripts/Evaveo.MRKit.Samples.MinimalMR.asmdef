@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Samples.MinimalMR",
+    "rootNamespace": "Evaveo.MRKit.Samples.MinimalMR",
+    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8778d48e0e61d24195288b8e4996859, type: 3}
+  m_Name: Tabletop
+  m_EditorClassIdentifier: Evaveo.MRKit.Core::Evaveo.MRKit.Core.ExperienceDefinition
+  m_Id: Tabletop
+  m_DisplayName: Tabletop
+  m_Primary: {r: 1, g: 1, b: 1, a: 1}
+  m_Accent: {r: 1, g: 1, b: 1, a: 1}
+  m_Background: {r: 0, g: 0, b: 0, a: 1}
+  m_Theme: {fileID: 0}
+  m_Board: {fileID: 5454834048090659886, guid: 4fd9facd06555c74ba131fb710c8dd93, type: 3}
+  m_Scene: {fileID: 102900000, guid: 0e6c360df4a11b5448267c1729b53fd3, type: 3}
+  m_ScenePath: 
+  m_AdminPanel: {fileID: 0}
+  m_Modules:
+  - rid: 6206457320082506367
+  - rid: 6206457320082506368
+  - rid: 6206457320082506369
+  - rid: 6206457320082506389
+  - rid: 6206457320082506390
+  m_ExitRules:
+  - StepId: table
+    ExitIds:
+    - virtual
+    - retry
+  - StepId: coloc
+    ExitIds:
+    - solo
+    - retry
+  - StepId: role
+    ExitIds:
+    - solo
+  m_SheetVersion: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: 6206457320082506367
+      type: {class: TableConfig, ns: Evaveo.MRKit.Table, asm: Evaveo.MRKit.Table.Unity}
+      data:
+        m_ConfigVersion: 1
+        m_Enabled: 1
+        m_FallbackTable: {fileID: 0}
+        m_FallbackTableHeight: 0.75
+        m_SearchSeconds: 6
+    - rid: 6206457320082506368
+      type: {class: NetConfig, ns: Evaveo.MRKit.Net, asm: Evaveo.MRKit.Net.Android}
+      data:
+        m_ConfigVersion: 1
+        m_Enabled: 1
+        m_AdminRole:
+          Label: "Pr\xE9sentateur"
+        m_ParticipantRole:
+          Label: Participant
+        m_SingleRole: 0
+        m_HostLostSeconds: 4
+        m_HostSilenceSeconds: 4
+        m_Transport: 0
+        m_MinTakeover: 1
+        m_MaxTakeover: 3
+    - rid: 6206457320082506369
+      type: {class: ColocationConfig, ns: Evaveo.MRKit.Colocation, asm: Evaveo.MRKit.Colocation}
+      data:
+        m_ConfigVersion: 1
+        m_Enabled: 1
+        m_TableReach: 4
+        m_RescanInterval: 0.4
+        m_BoardHeight: 0.005
+        m_CornerSnap: 0.3
+        m_CornerTarget: {fileID: 0}
+        m_CornerTargetScale: 1
+        m_RecheckDelay: 1
+        m_FollowAfterWake: 10
+    - rid: 6206457320082506389
+      type: {class: SpaceConfig, ns: Evaveo.MRKit.Table, asm: Evaveo.MRKit.Space.Unity}
+      data:
+        m_ConfigVersion: 1
+        m_Enabled: 1
+    - rid: 6206457320082506390
+      type: {class: MetaPlatformConfig, ns: Evaveo.MRKit.Platform.Meta, asm: Evaveo.MRKit.Platform.Meta}
+      data:
+        m_ConfigVersion: 1
+        m_Enabled: 1

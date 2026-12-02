@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8778d48e0e61d24195288b8e4996859, type: 3}
+  m_Name: FullVR
+  m_EditorClassIdentifier: Evaveo.MRKit.Core::Evaveo.MRKit.Core.ExperienceDefinition
+  m_Id: FullVR
+  m_DisplayName: FullVR
+  m_Primary: {r: 1, g: 1, b: 1, a: 1}
+  m_Accent: {r: 1, g: 1, b: 1, a: 1}
+  m_Background: {r: 0, g: 0, b: 0, a: 1}
+  m_Theme: {fileID: 0}
+  m_Board: {fileID: 5454834048090659886, guid: f259e8ed8bc178f41ad2e2ffd00aaf38, type: 3}
+  m_Scene: {fileID: 102900000, guid: 06ce2b75c3ae81f4596107484a87ec7b, type: 3}
+  m_ScenePath: 
+  m_AdminPanel: {fileID: 0}
+  m_Modules:
+  - rid: 6206457320082506372
+  - rid: 6206457320082506388
+  - rid: 6206457320082506391
+  - rid: 6206457320082506392
+  m_ExitRules: []
+  m_SheetVersion: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: 6206457320082506372
+      type: {class: TableConfig, ns: Evaveo.MRKit.Table, asm: Evaveo.MRKit.Table.Unity}
+      data:
+        m_ConfigVersion: 1
+        m_Enabled: 1
+        m_FallbackTable: {fileID: 0}
+        m_FallbackTableHeight: 0.75
+        m_SearchSeconds: 6
+    - rid: 6206457320082506388
+      type: {class: VrConfig, ns: Evaveo.MRKit.VR, asm: Evaveo.MRKit.Core}
+      data:
+        m_ConfigVersion: 1
+        m_Enabled: 1
+        m_Room: {fileID: 0}
+    - rid: 6206457320082506391
+      type: {class: SpaceConfig, ns: Evaveo.MRKit.Table, asm: Evaveo.MRKit.Space.Unity}
+      data:
+        m_ConfigVersion: 1
+        m_Enabled: 1
+    - rid: 6206457320082506392
+      type: {class: MetaPlatformConfig, ns: Evaveo.MRKit.Platform.Meta, asm: Evaveo.MRKit.Platform.Meta}
+      data:
+        m_ConfigVersion: 1
+        m_Enabled: 1
