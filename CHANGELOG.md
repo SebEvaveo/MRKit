@@ -5,6 +5,12 @@ Une ligne par changement, rangée par module ; une rupture de contrat = version 
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
+- Rig : assets tiers compatibles avec les exemples XRI / XR Hands importés par le projet hôte : assemblies renommées `Evaveo.MRKit.ThirdParty.*` (types des événements des prefabs suivis), scripts d'auto-import d'exemples (`*SampleProjectValidation`) retirés (ils importaient les exemples Unity en double et cassaient la compilation), menu « Refresh Materials » sous `Assets/MRKit`, `ComponentLocatorUtility` (interne à XRI) remplacé.
+- Socle Editor : avertissement au chargement si le générateur de texte avancé de UI Toolkit est coupé, menu `MRKit/Activer le texte avancé (UI Toolkit)`.
+- Tests : `ThirdParty_DoesNotCollideWithUnitySamples`.
+
 ## [0.2.1] - 2026-12-02
 
 - Localization : vrai module « Langues » (`LocalizationConfig`, `MD_Localization`, page de doc) : langue de départ, tables de l'XP attendues par l'étape `languages` (sortie `skip`) ; l'onglet Langues n'apparaît plus que pour les XP qui ont le module.

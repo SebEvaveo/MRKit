@@ -1,5 +1,5 @@
 {
-    "name": "Unity.XR.Interaction.Toolkit.Samples.Hands",
+    "name": "Evaveo.MRKit.ThirdParty.XRI.Hands",
     "rootNamespace": "",
     "references": [
         "Unity.InputSystem",

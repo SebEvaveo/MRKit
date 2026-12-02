@@ -14,7 +14,7 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets
         /// <summary>
         /// Manually refreshes all Material Pipeline Handler scriptable objects.
         /// </summary>
-        [MenuItem("Assets/Refresh Materials (Material Pipeline Handler)")]
+        [MenuItem("Assets/MRKit/Refresh Materials (Material Pipeline Handler)")]
         internal static void RefreshMaterialPipelineHandlers()
         {
             foreach (var pipelineHandler in GetAllInstances())

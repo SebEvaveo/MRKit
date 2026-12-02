@@ -176,6 +176,25 @@ namespace Evaveo.MRKit.Core.Tests
             Assert.IsEmpty(bad, "Secrets ou hôtes du serveur de build dans le Kit :\n" + Lines(bad));
         }
 
+        /// <summary>
+        /// Assets tiers livrés dans le paquet : leurs assemblies ne portent pas le nom des exemples Unity (un projet qui
+        /// importe lui-même les exemples XRI / XR Hands ne compilerait plus), et aucun script n'importe d'exemple tout seul.
+        /// </summary>
+        [Test]
+        public void ThirdParty_DoesNotCollideWithUnitySamples()
+        {
+            var root = Path.Combine(MRKitPaths.Root, "Runtime/Core/Rig/ThirdParty");
+            var badNames = Directory.EnumerateFiles(root, "*.asmdef", SearchOption.AllDirectories)
+                .Where(f => !System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"""name""\s*:\s*""Evaveo\.MRKit\."))
+                .Select(f => f.Replace('\\', '/')).ToList();
+            Assert.IsEmpty(badNames, "Assemblies tierces au nom d'un exemple Unity :\n" + string.Join("\n", badNames));
+            var importers = Directory.EnumerateFiles(MRKitPaths.Root, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.EndsWith("ArchitectureTests.cs"))
+                .Where(f => { var t = File.ReadAllText(f); return t.Contains("Sample.FindByPackage") && t.Contains(".Import("); })
+                .Select(f => f.Replace('\\', '/')).ToList();
+            Assert.IsEmpty(importers, "Scripts qui importent des exemples d'autres paquets :\n" + string.Join("\n", importers));
+        }
+
         /// <summary>Le paquet ne vise aucun chemin du projet GodMode (plan paquet MR 6, tâche 3).</summary>
         [Test]
         public void Package_HasNoHardcodedProjectPath()

@@ -149,7 +149,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6e1c395ff62a3a14dbeb293298bb46bf, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.XR.Hands.Samples.VisualizerSample::UnityEngine.XR.Hands.Samples.VisualizerSample.JointVisualizer
+  m_EditorClassIdentifier: Evaveo.MRKit.ThirdParty.Hands.VisualizerSample::UnityEngine.XR.Hands.Samples.VisualizerSample.JointVisualizer
   m_JointVisual: {fileID: 6855854388140184776}
   m_HighFidelityJointMaterial: {fileID: 2100000, guid: 51af688f87bd544fc8b78681d79543a2, type: 2}
   m_LowFidelityJointMaterial: {fileID: 2100000, guid: d0e81afd49d98447aaeb49b1bb2c0599, type: 2}

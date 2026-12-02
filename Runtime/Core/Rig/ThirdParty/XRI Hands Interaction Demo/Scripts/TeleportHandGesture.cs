@@ -89,7 +89,10 @@ namespace UnityEngine.XR.Interaction.Toolkit.XRHandLocomotion
         void OnEnable()
         {
             if (m_HandTrackingOrigin == null)
-                m_HandTrackingOrigin = ComponentLocatorUtility<XROrigin>.TryFindComponent(out var xrOrigin) ? xrOrigin.transform : null;
+            {
+                var xrOrigin = FindAnyObjectByType<XROrigin>();   // MRKit : ComponentLocatorUtility est interne à XRI.
+                m_HandTrackingOrigin = xrOrigin != null ? xrOrigin.transform : null;
+            }
 
             m_ActivateGestureDetection = StartCoroutine(ActivateGestureDetection());
 

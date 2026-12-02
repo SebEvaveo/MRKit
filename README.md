@@ -25,7 +25,10 @@ dans l'Editor (un dépôt inaccessible rend une erreur, sans bloquer).
 **TextMesh Pro Essentials** (Window → TextMeshPro → Import TMP Essential Resources) : shaders et police par défaut de
 TextMesh Pro. Les assets d'exemple dont le rig a besoin (XR Interaction Toolkit Starter Assets et Hands Interaction
 Demo, XR Hands HandVisualizer) sont livrés dans le paquet (`Runtime/Core/Rig/ThirdParty`) : ne pas les réimporter
-depuis le Package Manager.
+depuis le Package Manager (ils peuvent coexister : leurs assemblies sont renommées `Evaveo.MRKit.ThirdParty.*`).
+
+**Générateur de texte avancé de UI Toolkit** (Project Settings → UI Toolkit, ou menu `MRKit/Activer le texte avancé
+(UI Toolkit)`) : les panneaux du Kit en ont besoin ; un avertissement le rappelle au chargement de l'Editor.
 
 ## Exemples
 
