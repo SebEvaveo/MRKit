@@ -1,0 +1,136 @@
+/* Gestionnaire d'XP — thème sombre, accent bleu. */
+.xp-window { flex-grow: 1; background-color: rgb(30, 31, 36); color: rgb(222, 225, 232); }
+.xp-body { flex-direction: row; flex-grow: 1; flex-shrink: 1; }
+.xp-grow { flex-grow: 1; flex-shrink: 1; }
+
+/* ---------- Colonne des XP ---------- */
+.xp-sidebar {
+    width: 230px;
+    background-color: rgb(25, 26, 30);
+    border-right-width: 1px;
+    border-color: rgb(50, 53, 61);
+    padding: 10px 8px 8px 8px;
+}
+.xp-sidebar-title { font-size: 10px; letter-spacing: 2px; color: rgb(140, 146, 160); -unity-font-style: bold; margin: 0 4px 6px 4px; }
+.xp-search { margin: 0 0 8px 0; }
+.xp-list { flex-grow: 1; }
+.xp-list .unity-collection-view__item--selected { background-color: rgba(74, 144, 255, 0.22); }
+.xp-item { flex-direction: row; align-items: center; padding: 4px 8px; flex-grow: 1; }
+.xp-item-dot { width: 12px; height: 12px; border-radius: 6px; margin-right: 10px; border-width: 1px; border-color: rgba(255, 255, 255, 0.25); }
+.xp-item-name { -unity-font-style: bold; color: rgb(222, 225, 232); padding: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-item-sub { font-size: 10px; color: rgb(140, 146, 160); padding: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-item-star { color: rgb(120, 170, 255); font-size: 9px; -unity-font-style: bold; margin-left: 4px; flex-shrink: 0; }
+.xp-new { flex-direction: row; align-items: center; margin-top: 8px; padding-top: 8px; border-top-width: 1px; border-color: rgb(50, 53, 61); }
+
+/* ---------- En-tête de l'XP ---------- */
+.xp-main { flex-grow: 1; flex-shrink: 1; }
+.xp-header {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 14px;
+    background-color: rgb(38, 40, 46);
+    border-bottom-width: 1px;
+    border-color: rgb(50, 53, 61);
+}
+.xp-header-swatch { width: 6px; height: 40px; border-radius: 3px; margin-right: 12px; background-color: rgb(74, 144, 255); }
+.xp-header-name { font-size: 18px; -unity-font-style: bold; color: rgb(240, 242, 246); margin: 0 0 4px 0; padding: 0; }
+.xp-header-sub { color: rgb(140, 146, 160); font-size: 11px; margin-left: 4px; }
+.xp-row-tight { flex-direction: row; align-items: center; }
+.xp-chip { font-size: 10px; -unity-font-style: bold; padding: 1px 7px; border-radius: 8px; background-color: rgb(58, 61, 70); color: rgb(200, 205, 215); margin: 0 4px 0 0; }
+.xp-chip-accent { background-color: rgba(74, 144, 255, 0.25); color: rgb(140, 185, 255); }
+
+/* ---------- Navigation verticale ---------- */
+.xp-content { flex-direction: row; flex-grow: 1; flex-shrink: 1; }
+.xp-nav { width: 150px; padding: 10px 6px; background-color: rgb(34, 35, 41); border-right-width: 1px; border-color: rgb(50, 53, 61); }
+.xp-nav-item {
+    flex-direction: row;
+    align-items: center;
+    height: 30px;
+    padding: 0 10px;
+    margin: 1px 0;
+    border-radius: 6px;
+    border-left-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
+    color: rgb(170, 176, 190);
+}
+.xp-nav-item:hover { background-color: rgba(255, 255, 255, 0.05); color: rgb(222, 225, 232); }
+.xp-nav-item--on { background-color: rgba(74, 144, 255, 0.16); border-color: rgb(74, 144, 255); color: rgb(240, 242, 246); -unity-font-style: bold; }
+.xp-nav-icon { width: 16px; height: 16px; margin-right: 8px; }
+.xp-nav-label { padding: 0; margin: 0; }
+
+/* ---------- Pages et cartes ---------- */
+.xp-pages { flex-grow: 1; flex-shrink: 1; }
+.xp-page { flex-grow: 1; display: none; }
+.xp-page--on { display: flex; }
+.xp-page > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding: 12px 14px; }
+
+.xp-card {
+    background-color: rgb(44, 46, 53);
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: rgb(58, 61, 70);
+    margin-bottom: 12px;
+    padding: 0 12px 10px 12px;
+}
+.xp-card-header {
+    font-size: 11px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+    color: rgb(150, 190, 255);
+    padding: 9px 0 8px 0;
+    margin: 0 0 6px 0;
+    border-bottom-width: 1px;
+    border-color: rgb(58, 61, 70);
+}
+
+.xp-title { -unity-font-style: bold; margin-top: 10px; margin-bottom: 4px; color: rgb(200, 205, 215); }
+.xp-card .xp-title { font-size: 11px; color: rgb(170, 176, 190); border-top-width: 1px; border-color: rgb(58, 61, 70); padding-top: 8px; }
+
+.xp-row { flex-direction: row; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.xp-devices { min-height: 22px; }
+.xp-info-block { background-color: rgb(34, 35, 41); border-radius: 5px; padding: 8px 10px; margin-top: 2px; margin-bottom: 4px; color: rgb(190, 196, 208); }
+.xp-build-info { white-space: normal; }
+
+/* ---------- Boutons ---------- */
+.xp-window Button { border-radius: 5px; padding: 3px 10px; min-height: 22px; }
+.xp-btn-primary, .xp-primary {
+    background-color: rgb(74, 144, 255);
+    border-color: rgb(60, 125, 230);
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+}
+.xp-btn-primary:hover, .xp-primary:hover { background-color: rgb(98, 160, 255); }
+.xp-btn-accent { background-color: rgba(74, 144, 255, 0.2); border-color: rgba(74, 144, 255, 0.5); color: rgb(160, 195, 255); }
+.xp-btn-flat { background-color: rgba(0, 0, 0, 0); border-width: 0; color: rgb(140, 146, 160); }
+.xp-btn-flat:hover { color: rgb(222, 225, 232); }
+.xp-window Button:disabled { opacity: 0.4; }
+
+/* ---------- Vérifications (onglets Build, Optimisation) ---------- */
+.xp-check { white-space: normal; margin-left: 4px; }
+.xp-check-ok { color: rgb(110, 200, 130); }
+.xp-check-warn { color: rgb(240, 180, 70); }
+.xp-check-block { color: rgb(240, 95, 85); -unity-font-style: bold; }
+
+/* ---------- Barre de statut et journal ---------- */
+.xp-status {
+    flex-direction: row;
+    align-items: center;
+    min-height: 32px;
+    padding: 4px 10px;
+    background-color: rgb(25, 26, 30);
+    border-top-width: 1px;
+    border-left-width: 4px;
+    border-top-color: rgb(50, 53, 61);
+    border-left-color: rgb(80, 84, 95);
+}
+.xp-status--ok { border-left-color: rgb(110, 200, 130); }
+.xp-status--error { border-left-color: rgb(240, 95, 85); background-color: rgb(48, 28, 30); }
+.xp-status-icon { width: 18px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.xp-status--ok .xp-status-icon { color: rgb(110, 200, 130); }
+.xp-status--error .xp-status-icon { color: rgb(240, 95, 85); }
+.xp-message { flex-grow: 1; flex-shrink: 1; white-space: normal; color: rgb(200, 205, 215); }
+.xp-log { display: none; max-height: 160px; background-color: rgb(22, 23, 27); padding: 4px 10px; }
+.xp-log--on { display: flex; }
+.xp-log-line { white-space: normal; font-size: 11px; color: rgb(160, 166, 180); padding: 2px 0; border-bottom-width: 1px; border-color: rgb(36, 38, 44); }
+.xp-log-line--error { color: rgb(240, 120, 110); }
+.xp-log-line--ok { color: rgb(130, 200, 145); }

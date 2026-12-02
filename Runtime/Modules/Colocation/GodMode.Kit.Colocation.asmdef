@@ -1,0 +1,21 @@
+{
+    "name": "Evaveo.MRKit.Colocation",
+    "rootNamespace": "Evaveo.MRKit.Colocation",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.Net",
+        "Evaveo.MRKit.Net.Android",
+        "Evaveo.MRKit.Table",
+        "Evaveo.MRKit.Table.Unity",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.Interaction.Toolkit",
+        "Evaveo.MRKit.Space.Unity",
+        "Evaveo.MRKit.Colocation.Sync"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

@@ -1,0 +1,58 @@
+using System;
+
+namespace Evaveo.MRKit.Core.Modules
+{
+    /// <summary>
+    /// Textes de l'interface : traduction, sens d'écriture, mise en forme pour TextMeshPro (arabe). Le socle n'en a
+    /// qu'une version brute ; le module de langues pose la sienne dans <see cref="TextSources.Current"/>.
+    /// </summary>
+    public interface ITextSource
+    {
+        bool IsRtl { get; }
+
+        /// <summary>Texte de la clé dans la langue courante, <paramref name="fallback"/> si absente.</summary>
+        string Get(string table, string key, string fallback);
+
+        /// <summary>Texte prêt pour TextMeshPro (lettres arabes liées, ordre visuel).</summary>
+        string ForTmp(string text);
+
+        /// <summary>La table de textes est chargée (sinon <see cref="Get"/> rendrait des clés brutes).</summary>
+        bool IsReady(string table);
+
+        event Action Changed;
+    }
+
+    /// <summary>Sans module de langues : texte de repli, gauche à droite, rien à transformer.</summary>
+    public sealed class RawTextSource : ITextSource
+    {
+        public bool IsRtl => false;
+        public string Get(string table, string key, string fallback) => fallback;
+        public string ForTmp(string text) => text;
+        public bool IsReady(string table) => true;
+
+        public event Action Changed { add { } remove { } }
+    }
+
+    /// <summary>Source de textes courante, et relais de ses changements (langue choisie, source remplacée).</summary>
+    public static class TextSources
+    {
+        static ITextSource s_Current;
+
+        /// <summary>Langue changée ou source remplacée : redessiner les textes.</summary>
+        public static event Action Changed;
+
+        public static ITextSource Current
+        {
+            get => s_Current ??= new RawTextSource();
+            set
+            {
+                if (s_Current != null) s_Current.Changed -= Raise;
+                s_Current = value ?? new RawTextSource();
+                s_Current.Changed += Raise;
+                Raise();
+            }
+        }
+
+        static void Raise() => Changed?.Invoke();
+    }
+}

@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: Kit Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: Kit
+  m_TableCollectionNameGuidString: 95a8c3c95438c8f4798f88818f54739d
+  m_Entries:
+  - m_Id: 9867657216
+    m_Key: kit.ok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9892823040
+    m_Key: kit.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9901211648
+    m_Key: kit.language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9901211649
+    m_Key: kit.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585132113920
+    m_Key: kit.welcome.permission
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474048
+    m_Key: kit.welcome.role
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474049
+    m_Key: anchor.look
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474050
+    m_Key: anchor.place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474051
+    m_Key: anchor.notfound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474052
+    m_Key: anchor.retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474053
+    m_Key: anchor.virtual
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474054
+    m_Key: kit.join.unaligned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474055
+    m_Key: kit.corners.restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474056
+    m_Key: kit.corners.first.host
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474057
+    m_Key: kit.corners.first.participant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16585161474058
+    m_Key: kit.corners.second
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5462769304895488
+    m_Key: kit.exit.front
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5462769342644224
+    m_Key: kit.exit.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5462769342644225
+    m_Key: kit.exit.solo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5462769342644226
+    m_Key: kit.exit.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5462769342644227
+    m_Key: kit.coloc.unaligned
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 350445511657128117
+  references:
+    version: 2
+    RefIds:
+    - rid: 350445511657128117
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables,
+        asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1794823033156

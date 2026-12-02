@@ -1,0 +1,10 @@
+{
+    "name": "Evaveo.MRKit.UI.Tests.PlayMode",
+    "rootNamespace": "Evaveo.MRKit.UI.Tests",
+    "references": ["Evaveo.MRKit.UI", "Evaveo.MRKit.Core", "Unity.XR.Interaction.Toolkit", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.UI.Editor",
+    "rootNamespace": "Evaveo.MRKit.UI.Editor",
+    "references": ["Unity.TextMeshPro", "Unity.TextMeshPro.Editor"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

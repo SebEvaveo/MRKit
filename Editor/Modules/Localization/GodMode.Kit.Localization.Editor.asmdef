@@ -1,0 +1,35 @@
+{
+    "name": "Evaveo.MRKit.Localization.Editor",
+    "rootNamespace": "Evaveo.MRKit.Localization.Editor",
+    "references": [
+        "Evaveo.MRKit.Localization",
+        "Unity.Localization",
+        "Unity.Localization.Editor",
+        "Unity.ResourceManager",
+        "Unity.Addressables",
+        "Unity.Addressables.Editor",
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Unity.Localization.ThirdParty.Editor.dll"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false,
+    "defineConstraints": [
+        "MRKIT_LOCALIZATION"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.localization",
+            "expression": "",
+            "define": "MRKIT_LOCALIZATION"
+        }
+    ]
+}

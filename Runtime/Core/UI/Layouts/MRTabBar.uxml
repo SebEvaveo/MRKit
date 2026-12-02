@@ -1,0 +1,5 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="panel" class="mr-panel mr-tabbar">
+        <ui:VisualElement name="tabs" class="mr-tabs" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,17 @@
+{
+    "name": "Evaveo.MRKit.Evabox.Editor.Tests",
+    "rootNamespace": "Evaveo.MRKit.EvaboxBridge.Tests",
+    "references": ["Evaveo.MRKit.Evabox.Editor", "Evaveo.MRKit.Editor", "Evaveo.MRKit.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "MRKIT_EVABOX"],
+    "versionDefines": [
+        {
+            "name": "com.evaveo.evabox",
+            "expression": "0.26.0",
+            "define": "MRKIT_EVABOX"
+        }
+    ]
+}

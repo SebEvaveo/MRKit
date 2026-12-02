@@ -1,0 +1,10 @@
+{
+    "name": "Evaveo.MRKit.Video360.Tests.EditMode",
+    "rootNamespace": "Evaveo.MRKit.Video360.Tests",
+    "references": ["Evaveo.MRKit.Video360", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

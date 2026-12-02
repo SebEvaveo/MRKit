@@ -1,0 +1,478 @@
+/* Direction A, "galet sable". Colours live in variables so a per-XP theme only overrides :root. */
+:root {
+    --mr-base: #F3EEE3;
+    --mr-base-edge: #D9CFBB;
+    --mr-text: #3A3631;
+    --mr-text-soft: #6B655C;
+    --mr-accent: #6F8F3A;
+    --mr-accent-edge: #4E6627;
+    --mr-accent-text: #FFFFFF;
+    --mr-secondary: #E6DFD0;
+    --mr-secondary-edge: #CFC5B0;
+    --mr-disabled: #E9E4DA;
+    --mr-disabled-text: #B0A898;
+}
+
+.mr-panel {
+    flex-grow: 1;
+    padding: 48px 48px 40px 48px;
+    background-color: var(--mr-base);
+    border-radius: 64px;
+    border-bottom-width: 18px;
+    border-color: var(--mr-base-edge);
+}
+
+.mr-title {
+    font-size: 56px;
+    -unity-font-style: bold;
+    color: var(--mr-text);
+    margin-bottom: 12px;
+}
+
+.mr-body {
+    font-size: 36px;
+    white-space: normal;
+    color: var(--mr-text-soft);
+    margin-bottom: 40px;
+}
+
+.mr-actions {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.mr-button {
+    height: 96px;
+    padding: 0 40px;
+    margin: 0 20px 0 0;
+    font-size: 36px;
+    color: var(--mr-text);
+    background-color: var(--mr-secondary);
+    border-width: 0;
+    border-bottom-width: 6px;
+    border-color: var(--mr-secondary-edge);
+    border-radius: 48px;
+    transition-property: background-color, scale;
+    transition-duration: 0.15s;
+}
+
+.mr-button:hover {
+    background-color: var(--mr-base-edge);
+}
+
+.mr-button:active {
+    scale: 0.95 0.95;
+}
+
+.mr-button--primary {
+    color: var(--mr-accent-text);
+    background-color: var(--mr-accent);
+    border-bottom-width: 14px;
+    border-color: var(--mr-accent-edge);
+}
+
+.mr-button--primary:hover {
+    background-color: var(--mr-accent-edge);
+}
+
+/* Grab handle, under the panel (its own collider on the prefab's Handle object) */
+.mr-grab-row {
+    height: 90px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.mr-grab {
+    width: 360px;
+    height: 26px;
+    background-color: var(--mr-base-edge);
+    border-radius: 13px;
+    transition-property: width, height, background-color;
+    transition-duration: 0.12s;
+}
+
+/* A ray or a hand is on the handle: it can be taken now */
+.mr-grab--ready {
+    width: 460px;
+    height: 40px;
+    border-radius: 20px;
+    background-color: var(--mr-accent);
+}
+
+/* Held */
+.mr-grab--held {
+    width: 460px;
+    height: 40px;
+    border-radius: 20px;
+    background-color: var(--mr-accent-edge);
+}
+
+/* Media panel */
+.mr-picture-frame {
+    height: 733px;
+    margin-bottom: 12px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border-radius: 24px;
+    overflow: hidden;
+}
+
+.mr-picture {
+    flex-grow: 1;
+}
+
+.mr-caption {
+    font-size: 30px;
+    color: var(--mr-text-soft);
+    margin-bottom: 20px;
+}
+
+/* Control panel */
+.mr-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.mr-status {
+    font-size: 30px;
+    color: var(--mr-text-soft);
+    padding: 8px 24px;
+    background-color: var(--mr-secondary);
+    border-radius: 32px;
+}
+
+.mr-tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.mr-tool {
+    width: 300px;
+    height: 120px;
+    margin: 0 20px 20px 0;
+    font-size: 38px;
+    color: var(--mr-text);
+    background-color: var(--mr-secondary);
+    border-width: 0;
+    border-bottom-width: 8px;
+    border-color: var(--mr-secondary-edge);
+    border-radius: 36px;
+    transition-property: background-color, scale, translate;
+    transition-duration: 0.15s;
+}
+
+.mr-tool:hover {
+    background-color: var(--mr-base-edge);
+}
+
+.mr-tool:active {
+    scale: 0.95 0.95;
+}
+
+.mr-tool--active {
+    color: var(--mr-accent-text);
+    background-color: var(--mr-accent);
+    border-bottom-width: 14px;
+    border-color: var(--mr-accent-edge);
+    translate: 0 -6px;
+}
+
+.mr-tool--active:hover {
+    background-color: var(--mr-accent-edge);
+}
+
+.mr-help {
+    font-size: 32px;
+    white-space: normal;
+    color: var(--mr-text-soft);
+    min-height: 90px;
+    margin-bottom: 20px;
+    padding: 20px 28px;
+    background-color: var(--mr-disabled);
+    border-radius: 28px;
+}
+
+.mr-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 28px;
+}
+
+.mr-stepper-label {
+    font-size: 36px;
+    color: var(--mr-text);
+    width: 220px;
+}
+
+.mr-stepper-value {
+    font-size: 40px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--mr-text);
+    width: 100px;
+}
+
+.mr-button--round {
+    width: 96px;
+    padding: 0;
+    margin: 0;
+    font-size: 48px;
+}
+
+.mr-button:disabled {
+    color: var(--mr-disabled-text);
+    background-color: var(--mr-disabled);
+    border-bottom-width: 0;
+    border-top-width: 6px;
+    border-color: var(--mr-base-edge);
+}
+
+/* Button panel: a button that triggers something destructive or notable */
+.mr-tool--hot {
+    color: var(--mr-accent-text);
+    background-color: #B5523E;
+    border-color: #8A3C2C;
+}
+
+.mr-tool--hot:hover {
+    background-color: #8A3C2C;
+}
+
+/* ---- Ajouts du 2026-11-10 (nouvelles classes seulement : rien d'existant ne change) ---- */
+
+/* Fiche : sous-titre, icône d'en-tête, chiffre clé (MRMediaPanel, parties optionnelles) */
+.mr-title-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.mr-header-icon {
+    width: 64px;
+    height: 64px;
+    margin-right: 20px;
+    --unity-image-tint-color: var(--mr-accent);
+}
+
+.mr-subtitle {
+    font-size: 34px;
+    color: var(--mr-accent);
+    margin-top: -6px;
+    margin-bottom: 24px;
+}
+
+.mr-figure {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 16px;
+}
+
+.mr-figure-icon {
+    width: 72px;
+    height: 72px;
+    margin-right: 20px;
+    padding: 10px;
+    border-width: 3px;
+    border-radius: 36px;
+    border-color: var(--mr-accent);
+}
+
+.mr-figure-value {
+    font-size: 40px;
+    -unity-font-style: bold;
+    color: var(--mr-text);
+}
+
+.mr-figure-caption {
+    font-size: 26px;
+    color: var(--mr-text-soft);
+}
+
+/* Barre d'onglets (MRTabBar) */
+.mr-tabbar {
+    flex-grow: 1;
+    padding: 12px 24px;
+    border-radius: 120px;
+    border-bottom-width: 6px;
+}
+
+.mr-tabs {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.mr-tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 12px 8px 16px 8px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-left-width: 2px;
+    border-color: var(--mr-secondary-edge);
+    border-radius: 0;
+    transition-property: background-color;
+    transition-duration: 0.15s;
+}
+
+.mr-tab--first {
+    border-left-width: 0;
+}
+
+/* Bouton de repli d'une barre (MRTabBar m_Foldable) : étroit, toujours en tête. */
+.mr-tab--fold {
+    flex-grow: 0;
+    flex-basis: auto;
+    width: 120px;
+}
+
+.mr-tab--fold {
+    font-size: 44px;
+    color: var(--mr-text);
+}
+
+/* Onglet sans icône : libellé porté par le bouton (Button.text), lisible aussi sur une touche 3D. */
+.mr-tab--text {
+    font-size: 30px;
+    color: var(--mr-text);
+    -unity-text-align: middle-center;
+}
+
+.mr-tab:hover {
+    background-color: var(--mr-secondary);
+}
+
+/* Barres d'onglets à boutons plats (MRKeyLayer m_FlatButtons) : survol et appui reçus de la touche invisible */
+.mr-tab.mr-key-hover {
+    background-color: var(--mr-secondary);
+}
+
+.mr-tab.mr-key-pressed {
+    background-color: var(--mr-secondary-edge);
+}
+
+.mr-tab-icon {
+    width: 76px;
+    height: 76px;
+    margin-bottom: 8px;
+    --unity-image-tint-color: var(--mr-text);
+}
+
+.mr-tab-label {
+    font-size: 30px;
+    color: var(--mr-text-soft);
+    -unity-text-align: middle-center;
+    padding: 0;
+    margin: 0;
+}
+
+.mr-tab--active {
+    border-bottom-width: 6px;
+    border-bottom-color: var(--mr-accent);
+    background-color: var(--mr-secondary);
+}
+
+.mr-tab--active .mr-tab-label {
+    color: var(--mr-accent);
+    -unity-font-style: bold;
+}
+
+/* Boussole et soleil (MRCompass) */
+.mr-compass {
+    flex-grow: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-around;
+    padding: 24px 12px;
+    border-radius: 120px;
+    border-bottom-width: 6px;
+}
+
+.mr-compass-rose {
+    align-items: center;
+}
+
+.mr-needle {
+    width: 96px;
+    height: 96px;
+}
+
+.mr-north-label {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--mr-text);
+    margin-top: 4px;
+}
+
+.mr-sun {
+    width: 140px;
+    height: 140px;
+    margin: 0;
+    padding: 22px;
+    border-width: 0;
+    border-radius: 70px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.mr-sun:hover {
+    background-color: var(--mr-secondary);
+}
+
+.mr-sun-icon {
+    flex-grow: 1;
+}
+
+/* Kit Langues : générateur avancé partout (lettres arabes liées, droite à gauche). */
+* {
+    -unity-text-generator: advanced;
+}
+
+/* ---------- Écrans (MRButtonPanel.ShowScreen), sélecteur, jauge — Kit UI 2026-11-16 ---------- */
+/* Aéré pour le casque : la hauteur du panneau suit le contenu (document en taille dynamique). */
+.mr-screen { flex-direction: column; padding: 8px 24px 16px 24px; }
+.mr-screen__title { font-size: 60px; -unity-font-style: bold; color: var(--mr-text); margin-bottom: 36px; -unity-text-align: middle-center; white-space: normal; }
+.mr-screen__body { font-size: 42px; color: var(--mr-text); white-space: normal; margin: 12px 0 24px 0; }
+.mr-screen__note { font-size: 34px; color: var(--mr-text-soft); white-space: normal; -unity-text-align: middle-center; margin-top: 24px; }
+.mr-screen__actions { flex-direction: row; justify-content: center; flex-wrap: wrap; margin-top: 40px; }
+.mr-screen__actions > Button { margin: 8px 18px; min-height: 110px; min-width: 300px; font-size: 42px; padding: 0 36px; }
+.mr-form-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 130px; margin-bottom: 12px; }
+.mr-form-row__label { font-size: 44px; color: var(--mr-text); min-width: 380px; }
+
+.mr-selector { flex-direction: row; align-items: center; min-width: 640px; }
+/* Plain text between the two 3D keys: nothing here may look like a button (only real MRKey keys are pressable). */
+.mr-selector__value { flex-grow: 1; min-width: 380px; font-size: 44px; -unity-font-style: bold; color: var(--mr-text); -unity-text-align: middle-center; padding: 0 24px; }
+.mr-selector__arrow { width: 110px; height: 110px; min-width: 110px; font-size: 52px; -unity-font-style: bold; margin: 0; }
+
+.mr-gauge { flex-direction: row; align-items: center; min-height: 90px; margin-bottom: 16px; }
+.mr-gauge__label { font-size: 42px; color: var(--mr-text); min-width: 300px; }
+.mr-gauge__track { flex-grow: 1; height: 40px; background-color: var(--mr-secondary); border-radius: 20px; overflow: hidden; margin: 0 24px; min-width: 360px; }
+.mr-gauge__fill { height: 100%; border-radius: 20px; background-color: var(--mr-accent); }
+.mr-gauge__icon { width: 44px; height: 44px; margin-right: 14px; border-width: 4px; border-color: var(--mr-text); }
+.mr-gauge__word { font-size: 38px; color: var(--mr-text); min-width: 240px; }
+/* Low: hollow circle; mid: half-filled square; high: filled circle; grey: dash. Shape tells the state, not only colour. */
+.mr-gauge--low .mr-gauge__fill { background-color: #C9852C; }
+.mr-gauge--low .mr-gauge__icon { border-radius: 22px; }
+.mr-gauge--mid .mr-gauge__fill { background-color: #B8B23A; }
+.mr-gauge--mid .mr-gauge__icon { border-radius: 6px; border-bottom-width: 22px; }
+.mr-gauge--high .mr-gauge__icon { border-radius: 22px; background-color: var(--mr-accent); border-color: var(--mr-accent-edge); }
+.mr-gauge--grey { opacity: 0.5; }
+.mr-gauge--grey .mr-gauge__icon { height: 4px; border-width: 0; background-color: var(--mr-text-soft); }
+
+/* Tooltip (MRTooltip): one short text above what is hovered or held. */
+.mr-tooltip {
+    font-size: 34px;
+    color: var(--mr-text);
+    background-color: var(--mr-base);
+    border-radius: 24px;
+    border-bottom-width: 6px;
+    border-color: var(--mr-base-edge);
+    padding: 8px 18px 8px 18px;
+    white-space: normal;
+    -unity-text-align: lower-center;
+}

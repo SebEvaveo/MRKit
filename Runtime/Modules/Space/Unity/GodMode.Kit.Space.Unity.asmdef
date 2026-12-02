@@ -1,0 +1,13 @@
+{
+    "name": "Evaveo.MRKit.Space.Unity",
+    "rootNamespace": "Evaveo.MRKit.Table",
+    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions", "Evaveo.MRKit.Platform.Meta", "Unity.XR.CoreUtils", "Unity.XR.ARFoundation", "Unity.XR.ARSubsystems", "Unity.XR.OpenXR", "Unity.XR.MetaOpenXR"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "defineConstraints": ["MRKIT_META_OPENXR"],
+    "versionDefines": [{"name": "com.unity.xr.meta-openxr", "expression": "", "define": "MRKIT_META_OPENXR"}],
+    "noEngineReferences": false
+}

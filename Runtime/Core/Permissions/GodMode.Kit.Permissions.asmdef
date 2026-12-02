@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Permissions",
+    "rootNamespace": "Evaveo.MRKit.Permissions",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

@@ -1,0 +1,14 @@
+{
+    "name": "Evaveo.MRKit.VR",
+    "rootNamespace": "Evaveo.MRKit.VR",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Unity.XR.CoreUtils"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

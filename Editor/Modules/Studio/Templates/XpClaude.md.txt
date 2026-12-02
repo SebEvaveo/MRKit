@@ -1,0 +1,26 @@
+# XP {{ID}} — règles pour l'IA
+
+Cette XP est construite sur le kit commun (`Packages/com.evaveo.mrkit`, doc : `docs/kit/README.md`).
+Une XP = des **données** (la fiche) + des **prefabs**. Le code commun ne se copie pas, il se référence.
+
+## Où sont les choses
+
+| Quoi | Chemin |
+|---|---|
+| Fiche (`ExperienceDefinition`) | `{{ROOT}}/{{ID}}.asset` |
+| Scène | `{{ROOT}}/{{ID}}.unity` (objet `Xp`, composant `XpBootstrap`) |
+| Plateau | `{{ROOT}}/Art/Prefabs/PF_{{ID}}_Board.prefab` |
+| Art (modèles, matériaux, textures, prefabs) | `{{ROOT}}/Art/` |
+| Code propre à l'XP | `{{ROOT}}/Dev/Scripts` (asmdef `GodMode.XP.{{ID}}`, ne référence que `Evaveo.MRKit.*`) |
+| Outils Editor / tests / UI | `{{ROOT}}/Dev/Editor`, `{{ROOT}}/Dev/Tests`, `{{ROOT}}/Dev/UI` |
+
+## Règles
+
+- **Jamais de modèle 3D fabriqué par script** : tout visuel est un asset (prefab, .fbx, matériau) modifiable par
+  un humain ; le code ne fait que placer, orienter, répéter.
+- Ne jamais référencer une autre XP (ni asmdef, ni asset) ; ce qui doit être partagé va dans le Kit.
+- Rester dans `{{ROOT}}` : ne pas modifier `Packages/com.evaveo.mrkit` pour une seule XP (proposer l'ajout au kit à la place).
+- Valeurs de réglage = champs sérialisés sur les composants de la scène, pas des constantes.
+- Outils : `Evaveo.MRKit.Editor.XpCatalog` (`Open("{{ID}}")`, `CreateBoard`, `SetColors`, `SetRoles`,
+  `MakeBuildScene("{{ID}}")`) et `Evaveo.MRKit.Editor.XpBuild.Build("{{ID}}", "<chemin.apk>")`.
+- Après chaque étape : recompiler, console à 0 erreur et 0 warning.

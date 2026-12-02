@@ -1,0 +1,177 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+using Evaveo.MRKit.Core.Modules;
+
+namespace Evaveo.MRKit.Flow
+{
+    /// <summary>
+    /// XpBootstrap, panneau d'accueil : placement, liaison et rafraîchissement de l'UI. Les sorties des étapes
+    /// (table introuvable, colocalisation ratée…) passent par la barre d'état ; le panneau garde le choix du rôle, le
+    /// pincement des coins et, sur l'hôte, le panneau d'administration.
+    /// </summary>
+    public sealed partial class XpBootstrap
+    {
+        // ---------------------------------------------------------------------------- panel
+
+        /// <summary>The content step is reached (or the start-up is over).</summary>
+        bool Running => m_Pipeline != null && (m_Pipeline.Finished || m_Pipeline.Current?.Id == "content");
+
+        string CurrentStepId => m_Pipeline?.Current?.Id;
+
+        bool NeedsCorners => m_Coloc != null && m_Coloc.NeedsCorners;
+
+        void UpdatePanel()
+        {
+            if (m_WelcomePanel == null)
+                return;
+
+            var running = Running;
+            var role = m_Context.Role;
+            var admin = running && role == NetRole.Host && m_Definition.AdminPanel != null;
+            // A participant that lost the host's table while running sees why its board is gone.
+            var welcome = !running || NeedsCorners;
+
+            var active = admin || welcome;
+            if (m_WelcomePanel.gameObject.activeSelf != active)
+            {
+                m_WelcomePanel.gameObject.SetActive(active);
+                m_Bound = null;
+            }
+            if (!active)
+                return;
+
+            if (admin != m_ShowingAdmin)
+            {
+                m_ShowingAdmin = admin;
+                m_WelcomePanel.visualTreeAsset = admin ? m_Definition.AdminPanel : m_WelcomeTree;
+                m_Bound = null;
+            }
+
+            // Bind once the tree is built, and again after every rebuild (layout swap, re-enable).
+            var root = m_WelcomePanel.rootVisualElement;
+            if (root == null || root.childCount == 0)
+                return;
+            if (root[0] != m_Bound)
+            {
+                m_Bound = root[0];
+                if (admin)
+                    m_Context.SetAdminPanel(root);
+                else
+                    BindWelcome(root);
+            }
+
+            if (!admin)
+            {
+                RefreshWelcome(root);
+                PlaceWelcome();
+            }
+        }
+
+        /// <summary>
+        /// The welcome panel goes above the board (scanned table, or in front) or, before any board, in front of the
+        /// player; again each time the board's placement changes, until the user grabs it.
+        /// </summary>
+        void PlaceWelcome()
+        {
+            if (!m_PlaceWelcome)
+                return;
+            // Above the board wherever it is (scanned table, or in front); in front of the head only before any board.
+            var board = m_Anchor?.Anchor;
+            var source = board != null ? m_Surface?.Surface : null;
+            if (source == m_WelcomePlacedOn)
+                return;
+            var camera = Evaveo.MRKit.UI.MRButtonPanel.ResolveCamera();
+            if (camera == null)
+                return;
+            var head = camera.transform;
+            if (head.position.sqrMagnitude < 1e-4f && Quaternion.Angle(head.rotation, Quaternion.identity) < 0.5f)
+                return;   // Head not tracked yet.
+            var panel = Evaveo.MRKit.UI.MRGrabbablePanel.RootOf(m_WelcomePanel);
+            if (panel.TryGetComponent<Evaveo.MRKit.UI.MRGrabbablePanel>(out var grabbable) && grabbable.Moved)
+                return;
+            m_WelcomePlacedOn = source;
+
+            Vector3 position;
+            Quaternion rotation;
+            if (source != null)
+            {
+                position = board.position + Vector3.up * m_WelcomeLift;
+                var facing = Vector3.ProjectOnPlane(position - head.position, Vector3.up);
+                rotation = Quaternion.LookRotation(facing.sqrMagnitude > 1e-4f ? facing : head.forward, Vector3.up);
+            }
+            else
+            {
+                Evaveo.MRKit.UI.MRPanelPlacement.Pose(head.position, head.forward, m_WelcomeDistance, 0f, m_WelcomeEyeOffset,
+                    out position, out rotation);
+            }
+            panel.SetPositionAndRotation(position, rotation);
+        }
+
+        void BindWelcome(VisualElement root)
+        {
+            Bind(root, "role-admin", m_Roles?.HostLabel, () => m_Roles?.Choose(NetRole.Host));
+            Bind(root, "role-participant", m_Roles?.ParticipantLabel, () => m_Roles?.Choose(NetRole.Participant));
+            Bind(root, "corners-restart", null, () => m_Coloc?.RestartCorners());
+            if (root.Q<Label>("title") is { } title)
+                title.text = m_Definition.DisplayName;
+        }
+
+        static void Bind(VisualElement root, string name, string label, System.Action click)
+        {
+            var button = root.Q<Button>(name);
+            if (button == null)
+                return;
+            if (label != null)
+                button.text = label;
+            button.clicked += click;
+        }
+
+        void RefreshWelcome(VisualElement root)
+        {
+            if (root.Q<Label>("step") is { } step)
+                step.text = Message();
+            Text(root, "corners-restart", "kit.corners.restart");
+            var direction = TextSources.Current.IsRtl ? LanguageDirection.RTL : LanguageDirection.LTR;
+            if (root.languageDirection != direction)
+                root.languageDirection = direction;
+            Show(root, "roles", CurrentStepId == StartupStepIds.Role);
+            // Rescan / front / join anyway: exits of the steps, offered on the status bar.
+            Show(root, "table-actions", false);
+            Show(root, "join-actions", false);
+            Show(root, "corner-actions", NeedsCorners);
+        }
+
+        static string L(string key) => TextSources.Current.Get(k_KitTable, key, key);
+
+        static void Text(VisualElement root, string name, string key)
+        {
+            if (root.Q<TextElement>(name) is { } e)
+                e.text = L(key);
+        }
+
+        static void Show(VisualElement root, string name, bool visible)
+        {
+            var element = root.Q(name);
+            if (element != null)
+                element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        /// <summary>The step's own text; the corner pinch (colocalisation, or running) has its own messages.</summary>
+        string Message()
+        {
+            var id = CurrentStepId;
+            if (Running || id == "coloc")
+                return CornerMessage();
+            return m_Pipeline != null ? m_Pipeline.StatusText : string.Empty;
+        }
+
+        string CornerMessage()
+        {
+            if (!NeedsCorners)
+                return L("anchor.look");
+            if (m_Coloc.Picked != 0)
+                return L("kit.corners.second");
+            return L(m_Context.Role == NetRole.Host ? "kit.corners.first.host" : "kit.corners.first.participant");
+        }
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "name": "Evaveo.MRKit.Studio.RemoteBuild",
+    "rootNamespace": "Evaveo.MRKit.Editor",
+    "references": [
+        "Evaveo.MRKit.Editor",
+        "Evaveo.MRKit.Core"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

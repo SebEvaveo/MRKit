@@ -1,0 +1,22 @@
+{
+    "name": "Evaveo.MRKit.Table.Unity",
+    "rootNamespace": "Evaveo.MRKit.Table",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.Table",
+        "Evaveo.MRKit.Permissions",
+        "Evaveo.MRKit.UI",
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.XR.OpenXR",
+        "Evaveo.MRKit.Space.Unity"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

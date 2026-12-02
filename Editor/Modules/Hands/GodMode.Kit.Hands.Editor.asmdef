@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Hands.Editor",
+    "rootNamespace": "Evaveo.MRKit.Hands.Editor",
+    "references": ["Evaveo.MRKit.Hands", "Evaveo.MRKit.Core"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

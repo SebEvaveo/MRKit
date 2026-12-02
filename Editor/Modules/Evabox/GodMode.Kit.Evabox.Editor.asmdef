@@ -1,0 +1,20 @@
+{
+    "name": "Evaveo.MRKit.Evabox.Editor",
+    "rootNamespace": "Evaveo.MRKit.EvaboxBridge",
+    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Editor", "Evabox.Editor", "Evabox.Runtime"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": ["MRKIT_EVABOX"],
+    "versionDefines": [
+        {
+            "name": "com.evaveo.evabox",
+            "expression": "0.26.0",
+            "define": "MRKIT_EVABOX"
+        }
+    ],
+    "noEngineReferences": false
+}

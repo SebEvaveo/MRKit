@@ -1,0 +1,10 @@
+{
+    "name": "Evaveo.MRKit.Behaviour.Tests.EditMode",
+    "rootNamespace": "Evaveo.MRKit.Behaviour.Tests",
+    "references": ["Evaveo.MRKit.Behaviour", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

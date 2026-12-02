@@ -1,0 +1,17 @@
+{
+    "name": "Evaveo.MRKit.Lighting.Editor",
+    "rootNamespace": "Evaveo.MRKit.Lighting.Editor",
+    "references": [
+        "Evaveo.MRKit.Lighting",
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

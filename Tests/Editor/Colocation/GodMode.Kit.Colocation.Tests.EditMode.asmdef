@@ -1,0 +1,28 @@
+{
+    "name": "Evaveo.MRKit.Colocation.Tests.EditMode",
+    "rootNamespace": "Evaveo.MRKit.Colocation.Tests",
+    "references": [
+        "Evaveo.MRKit.Colocation",
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.Net",
+        "Evaveo.MRKit.Table",
+        "Evaveo.MRKit.Table.Unity",
+        "Evaveo.MRKit.Table.Tests.EditMode",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Evaveo.MRKit.Space.Unity",
+        "Evaveo.MRKit.Colocation.Sync",
+        "Evaveo.MRKit.Net.Tests.EditMode"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &3529148844554952258
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 101638265628783057, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_Name
+      value: PF_MRStatusBar
+      objectReference: {fileID: 0}
+    - target: {fileID: 4232026964832599017, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_Title
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 4232026964832599017, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_Distance
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8349678107512713009, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 101638265628783057, guid: 03aaf4a0031973740968da37fbbbcb4d,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4271262339280352693}
+  m_SourcePrefab: {fileID: 100100000, guid: 03aaf4a0031973740968da37fbbbcb4d, type: 3}
+--- !u!114 &738907235158402475 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4232026964832599017, guid: 03aaf4a0031973740968da37fbbbcb4d,
+    type: 3}
+  m_PrefabInstance: {fileID: 3529148844554952258}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82c30528f3b75b646a95a4de90416cc3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GodMode.Kit.UI::GodMode.Kit.UI.MRButtonPanel
+--- !u!1 &3572226811445014419 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 101638265628783057, guid: 03aaf4a0031973740968da37fbbbcb4d,
+    type: 3}
+  m_PrefabInstance: {fileID: 3529148844554952258}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4271262339280352693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3572226811445014419}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19007617e57fc04aa297a11a534e9a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GodMode.Kit.UI::GodMode.Kit.UI.MRStatusBar
+  m_Panel: {fileID: 738907235158402475}
+  m_Root: {fileID: 0}
+  m_RecentreOnChange: 1

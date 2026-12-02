@@ -1,0 +1,15 @@
+{
+    "name": "Evaveo.MRKit.Media",
+    "rootNamespace": "Evaveo.MRKit.Media",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

@@ -1,0 +1,16 @@
+{
+    "name": "Evaveo.MRKit.Lighting",
+    "rootNamespace": "Evaveo.MRKit.Lighting",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Evaveo.MRKit.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

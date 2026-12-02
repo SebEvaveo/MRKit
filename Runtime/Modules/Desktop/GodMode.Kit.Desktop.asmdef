@@ -1,0 +1,17 @@
+{
+    "name": "Evaveo.MRKit.Desktop",
+    "rootNamespace": "Evaveo.MRKit.Desktop",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.UI",
+        "Unity.InputSystem",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.Management"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

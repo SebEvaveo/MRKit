@@ -1,0 +1,19 @@
+{
+    "links": [
+        {
+            "table": "BuildYourPlate",
+            "spreadsheetId": "1dQ3Bcn14KSUZa_2tRJIeDXF6OWqk4ZlN1JLTqGmptss",
+            "tab": "UI"
+        },
+        {
+            "table": "BuildYourPlate Aliments",
+            "spreadsheetId": "1dQ3Bcn14KSUZa_2tRJIeDXF6OWqk4ZlN1JLTqGmptss",
+            "tab": "Aliments"
+        },
+        {
+            "table": "BuildYourPlate Pays",
+            "spreadsheetId": "1dQ3Bcn14KSUZa_2tRJIeDXF6OWqk4ZlN1JLTqGmptss",
+            "tab": "Pays"
+        }
+    ]
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Platform.Meta.Tests.EditMode",
+    "rootNamespace": "Evaveo.MRKit.Platform.Meta.Tests",
+    "references": ["Evaveo.MRKit.Platform.Meta", "Evaveo.MRKit.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "MRKIT_META_OPENXR"],
+    "versionDefines": [{"name": "com.unity.xr.meta-openxr", "expression": "", "define": "MRKIT_META_OPENXR"}]
+}

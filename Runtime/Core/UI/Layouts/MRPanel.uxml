@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="panel" class="mr-panel">
+        <ui:Label name="title" class="mr-title" />
+        <ui:Label name="body" class="mr-body" />
+        <ui:VisualElement name="actions" class="mr-actions" />
+    </ui:VisualElement>
+    <ui:VisualElement name="grab-row" class="mr-grab-row" picking-mode="Ignore">
+        <ui:VisualElement name="grab" class="mr-grab" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

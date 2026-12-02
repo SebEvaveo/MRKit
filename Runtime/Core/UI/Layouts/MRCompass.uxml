@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="panel" class="mr-panel mr-compass">
+        <ui:VisualElement class="mr-compass-rose" picking-mode="Ignore">
+            <ui:Image name="needle" class="mr-needle" picking-mode="Ignore" />
+            <ui:Label name="north-label" class="mr-north-label" text="N" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Button name="sun" class="mr-sun">
+            <ui:Image name="sun-icon" class="mr-sun-icon" picking-mode="Ignore" />
+        </ui:Button>
+    </ui:VisualElement>
+</ui:UXML>

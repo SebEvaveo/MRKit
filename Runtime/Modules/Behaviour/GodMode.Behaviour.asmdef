@@ -1,0 +1,7 @@
+{
+    "name": "Evaveo.MRKit.Behaviour",
+    "rootNamespace": "Evaveo.MRKit.Behaviour",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

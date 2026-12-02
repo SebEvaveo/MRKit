@@ -1,0 +1,148 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &8676569680015171014
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2152663780671724488, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3750408031970226559, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_Body
+      value: 'Tendez la main devant vous : un rayon en part.'
+      objectReference: {fileID: 0}
+    - target: {fileID: 3750408031970226559, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_Title
+      value: "1 \xB7 Viser"
+      objectReference: {fileID: 0}
+    - target: {fileID: 3750408031970226559, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_Actions.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3750408031970226559, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_Actions.Array.data[0].Label
+      value: Passer
+      objectReference: {fileID: 0}
+    - target: {fileID: 3750408031970226559, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_Actions.Array.data[0].Primary
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8257393764541629223, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      propertyPath: m_Name
+      value: PF_MRTutorial
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8257393764541629223, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6703589692526682430}
+  m_SourcePrefab: {fileID: 100100000, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93, type: 3}
+--- !u!1 &788545302490324705 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8257393764541629223, guid: 97a3b96b01f8e9b4689aa4b36fbb6f93,
+    type: 3}
+  m_PrefabInstance: {fileID: 8676569680015171014}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6703589692526682430
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 788545302490324705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11b92e6a0f3997f42aea9d8e5a1323f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GodMode.Kit.UI::GodMode.Kit.UI.MRTutorial
+  m_Aim:
+    Title: "1 \xB7 Viser"
+    Body: 'Tendez la main vers ce panneau : un rayon part de votre main. Posez-le
+      sur le panneau.'
+    Button: 
+    WrongWay: 
+  m_Pinch:
+    Title: "2 \xB7 Pincer"
+    Body: "De loin, visez le bouton ci-dessous avec le rayon, puis rapprochez le
+      pouce et l'index (manette : la g\xE2chette)."
+    Button: Pincez-moi
+    WrongWay: Presque ! Celui-ci se fait de loin, avec le rayon.
+  m_Touch:
+    Title: "3 \xB7 Toucher"
+    Body: Approchez-vous et appuyez du bout de l'index sur le bouton ci-dessous,
+      comme sur un vrai bouton.
+    Button: Touchez-moi
+    WrongWay: "Presque ! Celui-ci se touche du doigt, de pr\xE8s."
+  m_Done:
+    Title: C'est parti !
+    Body: Vous savez viser, pincer et toucher.
+    Button: Fermer
+    WrongWay: 
+  m_SkipLabel: Passer
+  m_AimHold: 0.5
+  m_ButtonGuard: 0.8
+  m_DoneLinger: 3
+  m_LockLayer: 30
+  m_Distance: 0.55
+  m_EyeOffset: -0.12
+  m_SideOffset: 0.15

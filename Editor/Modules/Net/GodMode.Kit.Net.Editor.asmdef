@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Net.Editor",
+    "rootNamespace": "Evaveo.MRKit.Net.Editor",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

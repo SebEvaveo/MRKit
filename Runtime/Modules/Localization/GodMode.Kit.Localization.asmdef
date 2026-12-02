@@ -1,0 +1,25 @@
+{
+    "name": "Evaveo.MRKit.Localization",
+    "rootNamespace": "Evaveo.MRKit.Localization",
+    "references": [
+        "Unity.Localization",
+        "Unity.ResourceManager",
+        "Evaveo.MRKit.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false,
+    "defineConstraints": [
+        "MRKIT_LOCALIZATION"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.localization",
+            "expression": "",
+            "define": "MRKIT_LOCALIZATION"
+        }
+    ]
+}

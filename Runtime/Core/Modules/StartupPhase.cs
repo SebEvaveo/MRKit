@@ -1,0 +1,26 @@
+namespace Evaveo.MRKit.Core.Modules
+{
+    /// <summary>Ordre des étapes de démarrage : par phase, puis par ordre d'apparition.</summary>
+    public enum StartupPhase
+    {
+        Permissions = 0,
+        Space = 1,
+        Session = 2,
+        Placement = 3,
+        Content = 4,
+    }
+
+    /// <summary>Une sortie qu'une étape sait prendre (ex. « Réessayer », « Continuer seul »).</summary>
+    public readonly struct StepExit
+    {
+        public StepExit(string id, string label)
+        {
+            Id = id;
+            Label = label;
+        }
+
+        public string Id { get; }
+
+        public string Label { get; }
+    }
+}

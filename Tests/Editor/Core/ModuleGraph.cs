@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Evaveo.MRKit.Core.Tests
+{
+    /// <summary>
+    /// Graphe déclaré des modules du Kit (spec paquet MR, 5.4, colonne « Dépend de ») : préfixe d'assembly → préfixes
+    /// d'assemblies qu'il peut référencer. Un préfixe couvre l'assembly du même nom et ses sous-assemblies
+    /// (<c>Evaveo.MRKit.Colocation.Editor</c>…). Un module peut toujours référencer le socle ; le socle ne référence
+    /// aucun module, seulement ses propres assemblies dans l'ordre déclaré ici.
+    /// </summary>
+    public static class ModuleGraph
+    {
+        /// <summary>Assemblies du socle.</summary>
+        public static readonly IReadOnlyCollection<string> Socle = new[]
+        {
+            "Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions", "Evaveo.MRKit.Rig", "Evaveo.MRKit.UI", "Evaveo.MRKit.Flow",
+        };
+
+        /// <summary>Outils Editor communs (Studio) : tout <c>*.Editor</c> du Kit peut s'y brancher.</summary>
+        public const string Studio = "Evaveo.MRKit.Editor";
+
+        static readonly IReadOnlyDictionary<string, string[]> k_SocleInner = new Dictionary<string, string[]>
+        {
+            ["Evaveo.MRKit.Core"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Permissions"] = new[] { "Evaveo.MRKit.Core" },
+            ["Evaveo.MRKit.Rig"] = new[] { "Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions" },
+            ["Evaveo.MRKit.UI"] = new[] { "Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions", "Evaveo.MRKit.Rig" },
+            ["Evaveo.MRKit.Flow"] = new[] { "Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions", "Evaveo.MRKit.Rig", "Evaveo.MRKit.UI" },
+        };
+
+        public static readonly IReadOnlyDictionary<string, string[]> Allowed = new Dictionary<string, string[]>
+        {
+            ["Evaveo.MRKit.Platform.Meta"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Space"] = new[] { "Evaveo.MRKit.Platform.Meta" },
+            ["Evaveo.MRKit.Table"] = new[] { "Evaveo.MRKit.Space" },
+            ["Evaveo.MRKit.Net"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Colocation"] = new[] { "Evaveo.MRKit.Table", "Evaveo.MRKit.Net", "Evaveo.MRKit.Space" },
+            ["Evaveo.MRKit.Hands"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Occlusion"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Localization"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Media"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Poi"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Lighting"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Behaviour"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.VR"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Desktop"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Video360"] = new[] { "Evaveo.MRKit.Media" },
+            ["Evaveo.MRKit.Studio.RemoteBuild"] = new[] { Studio },
+            ["Evaveo.MRKit.Evabox.Editor"] = new[] { Studio },
+        };
+
+        public static bool IsSocle(string name) => Socle.Contains(name);
+
+        /// <summary>Le lien <paramref name="from"/> → <paramref name="to"/> est permis par le graphe.</summary>
+        public static bool Permits(string from, string to)
+        {
+            if (from == to || from.StartsWith(to + ".", StringComparison.Ordinal) && IsInner(from.Substring(to.Length)))
+                return true;
+            if (IsSocle(from)) return k_SocleInner.TryGetValue(from, out var inner) && inner.Contains(to);
+            // Un module voit ses propres sous-assemblies (Colocation → Colocation.Sync).
+            if (to.StartsWith(from + ".", StringComparison.Ordinal)) return true;
+            if (IsSocle(to)) return true;
+            if (from.EndsWith(".Editor", StringComparison.Ordinal) && to == Studio) return true;
+            return Allowed.Any(entry => Covers(entry.Key, from) && entry.Value.Any(target => Covers(target, to)));
+        }
+
+        static bool IsInner(string suffix) => suffix == ".Editor" || suffix == ".Unity" || suffix == ".Android";
+
+        static bool Covers(string prefix, string name) =>
+            name == prefix || name.StartsWith(prefix + ".", StringComparison.Ordinal);
+    }
+}

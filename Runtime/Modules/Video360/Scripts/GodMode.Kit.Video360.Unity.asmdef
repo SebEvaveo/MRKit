@@ -1,0 +1,16 @@
+{
+    "name": "Evaveo.MRKit.Video360.Unity",
+    "rootNamespace": "Evaveo.MRKit.Video360",
+    "references": [
+        "Evaveo.MRKit.Video360",
+        "Evaveo.MRKit.Core",
+        "Unity.Addressables",
+        "Unity.ResourceManager"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

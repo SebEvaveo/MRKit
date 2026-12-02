@@ -1,0 +1,30 @@
+.mod-row { flex-direction: row; align-items: center; padding: 3px 0; }
+.mod-row--off { opacity: 0.5; }
+.mod-icon { width: 16px; height: 16px; margin-right: 6px; }
+.mod-name { -unity-font-style: bold; flex-grow: 1; flex-shrink: 1; margin: 0; padding: 0; }
+.mod-version { color: rgb(140, 146, 160); font-size: 10px; margin: 0 8px; }
+.mod-sub { color: rgb(140, 146, 160); font-size: 10px; white-space: normal; margin: 0 0 2px 22px; }
+.mod-settings { margin: 2px 0 8px 22px; padding: 6px 8px; background-color: rgb(34, 35, 41); border-radius: 5px; }
+.mod-category { font-size: 10px; letter-spacing: 1px; color: rgb(140, 146, 160); -unity-font-style: bold; margin-top: 8px; }
+.mod-banner { background-color: rgba(74, 144, 255, 0.18); border-radius: 5px; padding: 6px 10px; margin-bottom: 8px; white-space: normal; }
+.mod-socle { color: rgb(170, 176, 190); white-space: normal; }
+
+.pill { font-size: 10px; -unity-font-style: bold; padding: 1px 7px; border-radius: 8px; margin: 0 4px; }
+.pill--ready { background-color: rgba(110, 200, 130, 0.2); color: rgb(130, 215, 150); }
+.pill--setting { background-color: rgba(240, 180, 70, 0.2); color: rgb(240, 190, 90); }
+.pill--exit { background-color: rgba(240, 140, 60, 0.22); color: rgb(245, 160, 90); }
+.pill--package { background-color: rgba(240, 95, 85, 0.2); color: rgb(245, 120, 110); }
+.pill--upgrade { background-color: rgba(74, 144, 255, 0.2); color: rgb(140, 185, 255); }
+
+.step-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.step-chip { margin: 2px 4px 2px 0; }
+.step-chip--faulty { border-color: rgb(240, 140, 60); color: rgb(245, 160, 90); }
+.step-chip--on { background-color: rgba(74, 144, 255, 0.25); }
+.step-arrow { color: rgb(110, 115, 128); margin: 0 2px; }
+.step-detail { margin-top: 6px; padding: 6px 8px; background-color: rgb(34, 35, 41); border-radius: 5px; }
+
+.cat-popup { padding: 8px; background-color: rgb(30, 31, 36); color: rgb(222, 225, 232); flex-grow: 1; }
+.cat-card { padding: 6px 8px; margin-top: 6px; background-color: rgb(38, 40, 46); border-radius: 5px; }
+.cat-chips { flex-direction: row; flex-wrap: wrap; margin: 6px 0 2px 0; }
+.cat-chip { font-size: 10px; padding: 1px 6px; margin: 0 4px 4px 0; border-radius: 8px; }
+.cat-chip--on { background-color: rgba(74, 144, 255, 0.35); }

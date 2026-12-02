@@ -1,0 +1,23 @@
+{
+    "name": "Evaveo.MRKit.Editor.Tests",
+    "rootNamespace": "Evaveo.MRKit.Editor.Tests",
+    "references": [
+        "Evaveo.MRKit.Editor",
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.Flow",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Evaveo.MRKit.Studio.RemoteBuild"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

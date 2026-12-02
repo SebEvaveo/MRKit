@@ -1,0 +1,7 @@
+{
+    "name": "Evaveo.MRKit.Behaviour.Editor",
+    "rootNamespace": "Evaveo.MRKit.Behaviour.Editor",
+    "references": ["Evaveo.MRKit.Behaviour"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

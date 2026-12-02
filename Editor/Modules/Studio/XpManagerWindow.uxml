@@ -1,0 +1,93 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ue="UnityEditor.UIElements">
+    <ui:VisualElement class="xp-window">
+        <ui:VisualElement class="xp-body">
+            <!-- Colonne 1 : catalogue des XP -->
+            <ui:VisualElement class="xp-sidebar">
+                <ui:Label text="EXPÉRIENCES" class="xp-sidebar-title" />
+                <ui:TextField name="xp-search" class="xp-search" tooltip="Filtrer par id ou nom" />
+                <ui:ListView name="xp-list" fixed-item-height="44" selection-type="Single" class="xp-list" />
+                <ui:VisualElement class="xp-new">
+                    <ui:TextField name="new-id" class="xp-grow" tooltip="Identifiant de la nouvelle XP (ex. Egypte)" />
+                    <ui:Button name="btn-new" text="+ Nouvelle" class="xp-btn-accent" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Colonne 2 : XP sélectionnée -->
+            <ui:VisualElement class="xp-main">
+                <ui:VisualElement name="xp-header" class="xp-header">
+                    <ui:VisualElement name="header-swatch" class="xp-header-swatch" />
+                    <ui:VisualElement class="xp-grow">
+                        <ui:Label name="header-name" text="Aucune XP sélectionnée" class="xp-header-name" />
+                        <ui:VisualElement class="xp-row-tight">
+                            <ui:Label name="header-version" class="xp-chip" />
+                            <ui:Label name="header-buildscene" text="SCÈNE DE BUILD" class="xp-chip xp-chip-accent" />
+                            <ui:Label name="header-package" class="xp-header-sub" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Button name="btn-open" text="Ouvrir la scène" tooltip="Ouvre la scène de l'XP." />
+                    <ui:Button name="btn-scene" text="Scène de build" tooltip="Fait de la scène de cette XP la seule scène du build." />
+                    <ui:Button name="btn-header-run" text="▶  Builder et lancer" class="xp-btn-primary" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="xp-content">
+                    <ui:VisualElement name="xp-nav" class="xp-nav" />
+                    <ui:VisualElement name="xp-pages" class="xp-pages">
+                        <ui:ScrollView name="page-presentation" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page">
+                            <ui:Label text="Plateau et thème" class="xp-title" />
+                            <ui:VisualElement class="xp-row">
+                                <ui:TextField name="board-name" label="Nom du plateau" value="Plateau" class="xp-grow" />
+                                <ui:Button name="btn-board" text="Créer un plateau" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="xp-row">
+                                <ui:Button name="btn-theme" text="Appliquer les couleurs au thème" />
+                            </ui:VisualElement>
+                            <ui:Label text="Fiche de l'XP" class="xp-title" />
+                            <ui:VisualElement name="xp-inspector" />
+                        </ui:ScrollView>
+
+                        <ui:ScrollView name="modules-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
+
+                        <ui:ScrollView name="tab-build" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page">
+                            <ui:Label text="Build Android" class="xp-title" />
+                            <ui:Label name="build-info" class="xp-build-info xp-info-block" />
+                            <ui:VisualElement class="xp-row">
+                                <ui:Toggle name="build-dev" label="Development build" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="xp-row">
+                                <ui:Button name="btn-build-run" text="▶  Builder et lancer" class="xp-btn-primary" />
+                                <ui:Button name="btn-build" text="Builder" />
+                                <ui:Button name="btn-apk" text="Builder sous…" />
+                                <ui:Button name="btn-folder" text="Dossier des APK" />
+                            </ui:VisualElement>
+
+                            <ui:Label text="Casques" class="xp-title" />
+                            <ui:VisualElement name="device-list" class="xp-row xp-devices" />
+                            <ui:VisualElement class="xp-row">
+                                <ui:Button name="btn-install" text="Installer le dernier APK" />
+                                <ui:Button name="btn-launch" text="Relancer" />
+                                <ui:Button name="btn-installed" text="Version installée" />
+                                <ui:Button name="btn-measure" text="Mesurer 30 s" tooltip="Relance l'XP, attend 10 s puis lit 30 s de performances (i/s, GPU, CPU) ; rangé dans l'historique du build installé." />
+                                <ui:Button name="btn-devices" text="↻ Rafraîchir" />
+                            </ui:VisualElement>
+
+                            <ui:Label text="Options et variantes" class="xp-title" />
+                            <ui:VisualElement name="build-extra" />
+
+                            <ui:VisualElement name="build-after" />
+                        </ui:ScrollView>
+
+                        <ui:ScrollView name="optimisation-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Barre de statut : dernier message, journal dépliable -->
+        <ui:VisualElement name="status" class="xp-status">
+            <ui:Label name="status-icon" class="xp-status-icon" />
+            <ui:Label name="message" class="xp-message" />
+            <ui:Button name="btn-log" text="Journal" class="xp-btn-flat" />
+        </ui:VisualElement>
+        <ui:ScrollView name="log" class="xp-log" />
+    </ui:VisualElement>
+</ui:UXML>

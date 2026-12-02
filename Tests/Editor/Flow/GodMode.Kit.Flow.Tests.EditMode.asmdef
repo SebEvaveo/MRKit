@@ -1,0 +1,10 @@
+{
+    "name": "Evaveo.MRKit.Flow.Tests.EditMode",
+    "rootNamespace": "Evaveo.MRKit.Flow.Tests",
+    "references": ["Evaveo.MRKit.Flow", "Evaveo.MRKit.Core", "Evaveo.MRKit.Net", "Evaveo.MRKit.Net.Tests.EditMode", "Evaveo.MRKit.Table", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

@@ -1,0 +1,20 @@
+{
+    "name": "Evaveo.MRKit.UI",
+    "rootNamespace": "Evaveo.MRKit.UI",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.XR.CoreUtils",
+        "Unity.TextMeshPro",
+        "Evaveo.MRKit.Rig"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

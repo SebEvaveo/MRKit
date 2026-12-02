@@ -1,0 +1,33 @@
+{
+    "name": "Evaveo.MRKit.Localization.Tests.EditMode",
+    "rootNamespace": "Evaveo.MRKit.Localization.Tests",
+    "references": [
+        "Evaveo.MRKit.Localization",
+        "Evaveo.MRKit.Localization.Editor",
+        "Evaveo.MRKit.Core",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "MRKIT_LOCALIZATION"
+    ],
+    "noEngineReferences": false,
+    "versionDefines": [
+        {
+            "name": "com.unity.localization",
+            "expression": "",
+            "define": "MRKIT_LOCALIZATION"
+        }
+    ]
+}

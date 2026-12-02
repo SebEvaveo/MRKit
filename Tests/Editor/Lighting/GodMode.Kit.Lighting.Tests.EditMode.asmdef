@@ -1,0 +1,25 @@
+{
+    "name": "Evaveo.MRKit.Lighting.Tests.EditMode",
+    "rootNamespace": "Evaveo.MRKit.Lighting.Tests",
+    "references": [
+        "Evaveo.MRKit.Lighting",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Evaveo.MRKit.Lighting.Editor",
+        "Evaveo.MRKit.Core"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "noEngineReferences": false
+}

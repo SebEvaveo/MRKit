@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Video360",
+    "rootNamespace": "Evaveo.MRKit.Video360",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

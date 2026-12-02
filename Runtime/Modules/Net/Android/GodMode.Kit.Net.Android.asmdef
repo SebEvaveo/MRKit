@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Net.Android",
+    "rootNamespace": "Evaveo.MRKit.Net",
+    "references": ["Evaveo.MRKit.Net", "Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

@@ -1,0 +1,20 @@
+{
+    "name": "Evaveo.MRKit.Editor",
+    "rootNamespace": "Evaveo.MRKit.Editor",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.Flow",
+        "Unity.XR.Management",
+        "Unity.XR.Management.Editor",
+        "Unity.Addressables",
+        "Unity.Addressables.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

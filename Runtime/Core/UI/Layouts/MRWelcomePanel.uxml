@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="panel" class="mr-panel mr-welcome">
+        <ui:Label name="title" class="mr-title" />
+        <ui:Label name="step" class="mr-body" />
+        <ui:VisualElement name="roles" class="mr-actions">
+            <ui:Button name="role-admin" class="mr-button mr-button--primary" />
+            <ui:Button name="role-participant" class="mr-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="table-actions" class="mr-actions">
+            <ui:Button name="rescan" text="Relancer le scan" class="mr-button" />
+            <ui:Button name="front" text="Poser devant moi" class="mr-button" />
+        </ui:VisualElement>
+        <!-- Participant whose scan does not find the host's table: never stuck (alignment keeps trying by itself). -->
+        <ui:VisualElement name="join-actions" class="mr-actions">
+            <ui:Button name="join-unaligned" text="Rejoindre quand même" class="mr-button mr-button--primary" />
+            <ui:Button name="join-rescan" text="Relancer le scan" class="mr-button" />
+        </ui:VisualElement>
+        <!-- Heading of the table: two corners of the presenter's edge pinched with the ray. -->
+        <ui:VisualElement name="corner-actions" class="mr-actions">
+            <ui:Button name="corners-restart" text="Recommencer les coins" class="mr-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="grab-row" class="mr-grab-row" picking-mode="Ignore">
+        <ui:VisualElement name="grab" class="mr-grab" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

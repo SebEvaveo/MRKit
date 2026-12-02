@@ -1,0 +1,27 @@
+{
+    "name": "Evaveo.MRKit.Occlusion",
+    "rootNamespace": "Evaveo.MRKit.Occlusion",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.XR.OpenXR",
+        "Unity.XR.MetaOpenXR"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false,
+    "defineConstraints": [
+        "MRKIT_META_OPENXR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.meta-openxr",
+            "expression": "",
+            "define": "MRKIT_META_OPENXR"
+        }
+    ]
+}

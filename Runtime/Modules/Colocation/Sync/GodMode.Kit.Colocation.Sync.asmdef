@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Colocation.Sync",
+    "rootNamespace": "Evaveo.MRKit.Table",
+    "references": ["Evaveo.MRKit.Table", "Evaveo.MRKit.Net"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

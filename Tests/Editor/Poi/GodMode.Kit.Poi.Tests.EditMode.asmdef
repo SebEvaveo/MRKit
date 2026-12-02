@@ -1,0 +1,13 @@
+{
+    "name": "Evaveo.MRKit.Poi.Tests.EditMode",
+    "rootNamespace": "Evaveo.MRKit.Poi.Tests",
+    "references": ["Evaveo.MRKit.Poi", "Evaveo.MRKit.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "noEngineReferences": false
+}

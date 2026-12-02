@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73ef025d488483141b4591b659972efa, type: 3}
+  m_Name: MD_StudioRemoteBuild
+  m_EditorClassIdentifier: GodMode.Kit.Core::GodMode.Kit.Core.Modules.ModuleDescriptor
+  m_Id: Studio.RemoteBuild
+  m_DisplayName: Build sur le serveur
+  m_Category: 7
+  m_Icon: {fileID: 0}
+  m_Description: "Lance le build de l XP sur un PC de build du r\xE9seau (depuis
+    le gestionnaire de versions), t\xE9l\xE9charge et installe l APK."
+  m_Keywords:
+  - build
+  - serveur
+  - apk
+  m_Version: 1.0.0
+  m_RequiredModules:
+  - Studio
+  m_RequiredPackages: []
+  m_MinCoreVersion: 
+  m_DocPath: 
+  m_Obsolete: 0
+  m_ConfigType: Evaveo.MRKit.Core.Modules.RemoteBuildConfig

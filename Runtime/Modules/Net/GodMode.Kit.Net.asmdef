@@ -1,0 +1,13 @@
+{
+    "name": "Evaveo.MRKit.Net",
+    "rootNamespace": "Evaveo.MRKit.Net",
+    "references": [
+        "Evaveo.MRKit.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
