@@ -29,6 +29,6 @@ MonoBehaviour:
   - Name: com.unity.xr.meta-openxr
     MinVersion: 2.5.1
   m_MinCoreVersion: 
-  m_DocPath: 
+  m_DocPath: Documentation~/Platform.Meta.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Platform.Meta.MetaPlatformConfig

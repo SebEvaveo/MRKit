@@ -25,6 +25,6 @@ MonoBehaviour:
   - Net
   m_RequiredPackages: []
   m_MinCoreVersion: 
-  m_DocPath: docs/kit/README.md
+  m_DocPath: Documentation~/Colocation.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Colocation.ColocationConfig

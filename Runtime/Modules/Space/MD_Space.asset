@@ -27,6 +27,6 @@ MonoBehaviour:
   - Platform.Meta
   m_RequiredPackages: []
   m_MinCoreVersion: 
-  m_DocPath: 
+  m_DocPath: Documentation~/Space.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Table.SpaceConfig

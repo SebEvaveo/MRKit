@@ -22,6 +22,6 @@ MonoBehaviour:
   m_RequiredModules: []
   m_RequiredPackages: []
   m_MinCoreVersion: 
-  m_DocPath: docs/kit/README.md
+  m_DocPath: Documentation~/Hands.Physics.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Hands.PhysicsHandsConfig
