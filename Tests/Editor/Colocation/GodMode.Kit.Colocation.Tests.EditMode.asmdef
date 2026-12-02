@@ -23,6 +23,14 @@
     ],
     "autoReferenced": false,
     "defineConstraints": [
-        "UNITY_INCLUDE_TESTS"
+        "UNITY_INCLUDE_TESTS",
+        "MRKIT_META_OPENXR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.meta-openxr",
+            "expression": "",
+            "define": "MRKIT_META_OPENXR"
+        }
     ]
 }

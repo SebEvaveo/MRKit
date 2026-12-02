@@ -18,5 +18,15 @@
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "autoReferenced": true,
-    "noEngineReferences": false
+    "noEngineReferences": false,
+    "defineConstraints": [
+        "MRKIT_META_OPENXR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.meta-openxr",
+            "expression": "",
+            "define": "MRKIT_META_OPENXR"
+        }
+    ]
 }
