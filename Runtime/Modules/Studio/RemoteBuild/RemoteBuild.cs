@@ -40,6 +40,9 @@ namespace Evaveo.MRKit.Editor
         /// <summary>Préfixe des EditorPrefs (réglages par poste) ; changé par les tests.</summary>
         internal static string Prefix = "GodMode.RemoteBuild.";
         const string k_VrMethod = "Evaveo.MRKit.Editor.XpBuild.BuildVr";
+        // Méthodes envoyées à chaque build : le catalogue du serveur peut porter un ancien nom (GodMode.Kit.Editor…).
+        const string k_MrMethod = "Evaveo.MRKit.Editor.XpBuild.BuildDefault";
+        const string k_WebGLMethod = "Evaveo.MRKit.Editor.XpBuild.BuildWebGL";
 
         public static string ServerUrl
         {
@@ -224,6 +227,8 @@ namespace Evaveo.MRKit.Editor
             if (!string.IsNullOrEmpty(branch)) body.Append(",\"branch\":").Append(Json(branch));
             body.Append(",\"params\":{\"xp\":").Append(Json(xpId)).Append('}');
             body.Append(",\"requestedBy\":").Append(Json("GodMode " + Environment.UserName));
+            if (mode == RemoteBuildMode.Mr) body.Append(",\"method\":").Append(Json(k_MrMethod));
+            if (mode == RemoteBuildMode.WebGL) body.Append(",\"method\":").Append(Json(k_WebGLMethod));
             if (mode == RemoteBuildMode.Vr)
             {
                 var name = string.IsNullOrWhiteSpace(xp.StudioRead().ProductName) ? xp.Id : xp.StudioRead().ProductName;
