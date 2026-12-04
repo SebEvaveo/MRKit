@@ -53,6 +53,7 @@ namespace Evaveo.MRKit.Content
         ContentPanelView m_PanelView;
         ContentMediaView m_MediaView;
         ContentFocusView m_FocusView;
+        ContentStateView m_StateView;
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
         bool m_Begun;
@@ -92,6 +93,7 @@ namespace Evaveo.MRKit.Content
             if (m_Panel != null)
                 m_PanelView = new ContentPanelView(Runtime, texts, m_Points, m_Panel, m_Leader,
                     new ContentPanelView.Layout { AnchorOffset = m_PanelOffset, Board = ctx.Board });
+            m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
             foreach (var p in viewProblems) MRKitLog.Warn("Content : " + p);
             var zoom = ctx.Board != null ? ctx.Board.GetComponentInChildren<IBoardFocus>(true) : null;
             m_FocusView = new ContentFocusView(Runtime, zoom, m_ZoomStep);
@@ -154,6 +156,8 @@ namespace Evaveo.MRKit.Content
         public void End()
         {
             if (m_Ctx != null) m_Ctx.RoleChanged -= OnRoleChanged;
+            m_StateView?.Dispose();
+            m_StateView = null;
             m_FocusView?.Dispose();
             m_FocusView = null;
             m_MediaView?.Dispose();

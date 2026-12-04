@@ -73,6 +73,14 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
   (`_GMBoardClipOn`, `_GMBoardClip` lus par les shaders de la maquette). Sans `IBoardFocus`, pas de zoom (et pas de
   boutons Zoom dans la fiche).
 
+## États
+
+- Composant `states` (`values`, `initial`, `selectToggles`) et états globaux (`globals`). Ce qu'une valeur fait à
+  l'écran est réglé dans la maquette avec `StateTarget` : sur l'ancrage de l'entité, ou n'importe où avec son champ
+  « Global » pour un état global. Par valeur : `Show`, `Hide`, `RenderOff` (renderers coupés, objet actif), paramètre
+  d'`Animator` (booléen ou trigger), teinte (`MaterialPropertyBlock` sur `_BaseColor` / `_Color`), `Entered`
+  (UnityEvent, pour brancher un effet). Passer à une valeur défait d'abord ce que les autres avaient changé.
+
 ## Médias
 
 - `media` : `kind` (`video`, `360`), `clip` (adresse Addressables — ni dossier ni extension —, sinon chemin
