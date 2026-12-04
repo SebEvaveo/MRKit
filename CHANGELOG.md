@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content : cartes (composant `card`, `ContentCardView` sur `MRStoryCard` : titre, message, détail, voix, vidéo, boutons ; `local` = chaque casque la ferme par `dismiss`), clé `xp.card`, actions `openCard` / `closeCard` / `resetTour`, condition `card`. Experis en données : cartes d'accueil et de fin, « Fin du parcours » / « Nouveau parcours ». Shaders de coupe d'Experis : coupe aussi à la fenêtre de `BoardZoomPan` (`_GMBoardClip`).
 - Content : **vidéo d'étape figée sur sa première image** corrigée (`ContentMediaView`) : le recalage relançait un saut à chaque image avant que le précédent aboutisse ; il attend maintenant 1,5 s et la première image décodée.
 - Content : plusieurs barres de contrôle (`controlPanels`), condition `zoom` ; une barre se reconstruit aussi quand un libellé change (Lecture / Pause). Experis en données : barre d'étape sur le plateau, fiche sans boutons, comme la version livrée.
 - Content : fiche avec `subtitle`, `image`, `icon` et icône par chiffre clé (adresses Addressables, `ContentAssets`), légende de média `caption` ; `MRStepPanel` : en-tête icône + titre + sous-titre ; outil Editor `ContentAddressables.Register` (groupe local non compressé créé au besoin).

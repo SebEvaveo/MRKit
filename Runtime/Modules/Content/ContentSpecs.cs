@@ -269,3 +269,39 @@ namespace Evaveo.MRKit.Content
         }
     }
 }
+
+namespace Evaveo.MRKit.Content
+{
+    /// <summary>
+    /// Composant <c>card</c> : une carte (accueil, fin) : <c>title</c>, <c>message</c>, <c>detail</c> (clés), <c>voice</c>
+    /// (adresse d'un AudioClip), <c>video</c> (adresse ou fichier), <c>buttons</c> (ids ; <c>dismiss</c> ferme une carte
+    /// <c>local</c> sur ce casque seulement, <c>replay</c> relance voix et vidéo), <c>primary</c> (bouton mis en avant).
+    /// </summary>
+    public sealed class CardSpec
+    {
+        public string Title, Message, Detail, Voice, Video, Primary;
+        public bool Local;
+        public readonly System.Collections.Generic.List<string> Buttons = new System.Collections.Generic.List<string>();
+
+        public static CardSpec Read(ContentEntity e)
+        {
+            var o = e?.Get("card") as System.Collections.Generic.Dictionary<string, object>;
+            if (o == null) return null;
+            var c = new CardSpec
+            {
+                Title = Evaveo.MRKit.Json.MiniJson.Str(o, "title"),
+                Message = Evaveo.MRKit.Json.MiniJson.Str(o, "message"),
+                Detail = Evaveo.MRKit.Json.MiniJson.Str(o, "detail"),
+                Voice = Evaveo.MRKit.Json.MiniJson.Str(o, "voice"),
+                Video = Evaveo.MRKit.Json.MiniJson.Str(o, "video"),
+                Primary = Evaveo.MRKit.Json.MiniJson.Str(o, "primary"),
+                Local = o.TryGetValue("local", out var l) && l is bool b && b,
+            };
+            var buttons = Evaveo.MRKit.Json.MiniJson.Arr(o, "buttons");
+            if (buttons != null)
+                foreach (var x in buttons)
+                    if (x is string s) c.Buttons.Add(s);
+            return c;
+        }
+    }
+}

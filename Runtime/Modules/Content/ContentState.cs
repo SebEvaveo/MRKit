@@ -134,7 +134,7 @@ namespace Evaveo.MRKit.Content
     public static class ContentConditions
     {
         public static bool IsKnown(string key) =>
-            key == "step" || key == "focus" || key == "panel" || key == "mode" || key == "filter" || key == "quiz" ||
+            key == "step" || key == "focus" || key == "panel" || key == "mode" || key == "filter" || key == "quiz" || key == "card" ||
             key == "media" || key == "playing" || key == "zoom" || key == "role" || (key != null && (key.StartsWith("state.") || key.StartsWith("global.")));
 
         /// <summary>Valeur courante d'une clé de condition ; <paramref name="role"/> pour « role ».</summary>
@@ -147,6 +147,7 @@ namespace Evaveo.MRKit.Content
                 case "panel": return state.Get(ContentKeys.Panel);
                 case "filter": return state.Get(ContentKeys.Filter);
                 case "quiz": return state.Get(ContentKeys.Quiz);
+                case "card": return state.Get(ContentKeys.Card);
                 case "media": return state.Get(ContentKeys.Media);
                 case "playing": return state.Get(ContentKeys.Playing);
                 case "zoom": return state.Get(ContentKeys.Zoom);

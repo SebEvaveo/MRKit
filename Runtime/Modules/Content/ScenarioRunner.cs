@@ -185,6 +185,12 @@ namespace Evaveo.MRKit.Content
                     break;
                 case ContentVocabulary.OpenQuiz: SetIfEntity(ContentKeys.Quiz, EntityArg(), a.Do); break;
                 case ContentVocabulary.CloseQuiz: m_State.Set(ContentKeys.Quiz, null); break;
+                case ContentVocabulary.OpenCard: SetIfEntity(ContentKeys.Card, EntityArg(), a.Do); break;
+                case ContentVocabulary.CloseCard: m_State.Set(ContentKeys.Card, null); break;
+                case ContentVocabulary.ResetTour:
+                    GoToStep(null);
+                    m_State.Set(ContentKeys.LastStep, null);
+                    break;
                 case ContentVocabulary.SetMode:
                     var mode = Arg("mode");
                     if (mode != ContentKeys.ModeFree && mode != ContentKeys.ModePresentation)

@@ -47,18 +47,22 @@ namespace Evaveo.MRKit.Content
         public const string OpenQuiz = "openQuiz";
         public const string CloseQuiz = "closeQuiz";
         public const string SetMode = "setMode";
+        public const string OpenCard = "openCard";
+        public const string CloseCard = "closeCard";
+        /// <summary>Nouveau parcours : fin de visite et visite séquencée remise à son premier point.</summary>
+        public const string ResetTour = "resetTour";
         /// <summary>Réservée à l'interpréteur Lua / JS (spec §9) : refusée tant qu'il n'existe pas.</summary>
         public const string Script = "script";
 
         public static readonly IReadOnlyCollection<string> Actions = new HashSet<string>
         {
             GoToStep, Next, Previous, EndTour, OpenPanel, ClosePanel, PlayMedia, PauseMedia, ResumeMedia, TogglePlay, StopMedia, Focus, Unfocus,
-            Zoom, SetState, ToggleState, Show, Hide, SetFilter, OpenQuiz, CloseQuiz, SetMode, Script,
+            Zoom, SetState, ToggleState, Show, Hide, SetFilter, OpenQuiz, CloseQuiz, SetMode, OpenCard, CloseCard, ResetTour, Script,
         };
 
         public static readonly IReadOnlyCollection<string> Components = new HashSet<string>
         {
-            "poi", "panel", "media", "focus", "states", "quiz",
+            "poi", "panel", "media", "focus", "states", "quiz", "card",
         };
 
         /// <summary>Variables utilisables dans les arguments d'une action.</summary>

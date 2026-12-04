@@ -29,7 +29,8 @@ namespace Evaveo.MRKit.Content
                 case ContentKeys.Focus:
                 case ContentKeys.Panel:
                 case ContentKeys.Media:
-                case ContentKeys.Quiz: return doc.Find(value) != null;
+                case ContentKeys.Quiz:
+                case ContentKeys.Card: return doc.Find(value) != null;
                 case ContentKeys.Mode: return value == ContentKeys.ModeFree || value == ContentKeys.ModePresentation;
                 case ContentKeys.Playing:
                 case ContentKeys.Started: return value == "0" || value == "1";

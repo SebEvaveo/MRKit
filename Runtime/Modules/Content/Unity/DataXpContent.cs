@@ -62,6 +62,7 @@ namespace Evaveo.MRKit.Content
         ContentMediaView m_MediaView;
         ContentFocusView m_FocusView;
         ContentStateView m_StateView;
+        ContentCardView m_CardView;
         readonly List<ContentControlView> m_ControlViews = new List<ContentControlView>();
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
@@ -106,6 +107,7 @@ namespace Evaveo.MRKit.Content
                         AnchorOffset = m_PanelOffset, Board = ctx.Board, ZoomedLift = m_ZoomedPanelLift, ZoomedBack = m_ZoomedPanelBack,
                     });
             m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
+            m_CardView = new ContentCardView(Runtime, texts, transform, ctx.Definition != null ? ctx.Definition.Theme : null);
             // Panneaux au thème de la fiche.
             var theme = ctx.Definition != null ? ctx.Definition.Theme : null;
             if (theme != null && m_Panel != null) MRThemes.Apply(MRGrabbablePanel.RootOf(m_Panel).gameObject, theme);
@@ -189,6 +191,8 @@ namespace Evaveo.MRKit.Content
             m_ControlViews.Clear();
             m_StateView?.Dispose();
             m_StateView = null;
+            m_CardView?.Dispose();
+            m_CardView = null;
             m_FocusView?.Dispose();
             m_FocusView = null;
             m_MediaView?.Dispose();

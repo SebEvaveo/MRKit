@@ -21,6 +21,8 @@ namespace Evaveo.MRKit.Content
         public const string Playing = "xp.playing";
         public const string Filter = "xp.filter";
         public const string Quiz = "xp.quiz";
+        /// <summary>Entité dont la carte est ouverte (accueil, fin), vide = aucune.</summary>
+        public const string Card = "xp.card";
         /// <summary><see cref="ModePresentation"/> (défaut, clé absente) ou <see cref="ModeFree"/>.</summary>
         public const string Mode = "xp.mode";
         /// <summary>« 1 » une fois les actions de départ jouées : une reprise d'hôte ne les rejoue pas.</summary>

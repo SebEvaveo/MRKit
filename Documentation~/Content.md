@@ -81,6 +81,13 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
   d'`Animator` (booléen ou trigger), teinte (`MaterialPropertyBlock` sur `_BaseColor` / `_Color`), `Entered`
   (UnityEvent, pour brancher un effet). Passer à une valeur défait d'abord ce que les autres avaient changé.
 
+## Cartes
+
+`card` : `title`, `message`, `detail` (clés), `voice` (adresse AudioClip), `video` (adresse ou fichier), `buttons`
+(`dismiss` ferme une carte `local` sur ce casque seulement, `replay` relance voix et vidéo, les autres → `button`),
+`primary`. Clé `xp.card`, actions `openCard` / `closeCard`, `resetTour` (fin de visite + séquence remise au premier
+point). Une carte rouverte après fermeture se remontre sur tous les casques.
+
 ## Médias
 
 - `media` : `kind` (`video`, `360`), `clip` (adresse Addressables — ni dossier ni extension —, sinon chemin
