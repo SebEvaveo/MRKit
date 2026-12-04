@@ -554,7 +554,22 @@ namespace Evaveo.MRKit.Editor
             });
         }
 
+        /// <summary>Marque visée par un APK, d'après son nom (<see cref="DefaultApkPath"/> : « -Pico- » = PICO).</summary>
+        internal static Core.Modules.XrHeadset ApkHeadset(string apk) =>
+            Path.GetFileName(apk).IndexOf("-Pico", StringComparison.OrdinalIgnoreCase) >= 0
+                ? Core.Modules.XrHeadset.Pico
+                : Core.Modules.XrHeadset.Quest;
+
+        /// <summary>
+        /// Un APK n'embarque qu'un chargeur OpenXR : un APK Quest sur un PICO (ou l'inverse) démarre mais tourne mal
+        /// (pas d'immersif propre, pas de mains). Le casque d'une autre marque est donc ignoré, jamais installé.
+        /// </summary>
         static string InstallOn(string fullApk, string package, string device) =>
+            ApkHeadset(fullApk) is var apkHeadset && apkHeadset != DeviceHeadset(device)
+                ? $"OK ignoré : APK {apkHeadset}, casque d'une autre marque."
+                : InstallOnUnchecked(fullApk, package, device);
+
+        static string InstallOnUnchecked(string fullApk, string package, string device) =>
             Adb($"-s {device} install -r \"{fullApk}\"", out var output, 300000) && output.Contains("Success")
                 ? $"{Path.GetFileName(fullApk)} : {LaunchOn(package, device)}"
                 : $"ERREUR installation de {Path.GetFileName(fullApk)} : {Last(output)}";
@@ -576,7 +591,9 @@ namespace Evaveo.MRKit.Editor
             if (string.IsNullOrEmpty(apk) || !File.Exists(apk)) return $"ERREUR APK introuvable : {apk}";
             var full = Path.GetFullPath(apk);
             return OnAllDevices($"{Path.GetFileName(apk)} installé{(string.IsNullOrEmpty(package) ? "" : " et lancé")}", device =>
-                Adb($"-s {device} install -r \"{full}\"", out var output, 300000) && output.Contains("Success")
+                ApkHeadset(full) != DeviceHeadset(device)
+                    ? $"OK ignoré : APK {ApkHeadset(full)}, casque d'une autre marque."
+                    : Adb($"-s {device} install -r \"{full}\"", out var output, 300000) && output.Contains("Success")
                     ? (string.IsNullOrEmpty(package) ? "OK installé." : LaunchOn(package, device))
                     : $"ERREUR installation : {Last(output)}");
         }

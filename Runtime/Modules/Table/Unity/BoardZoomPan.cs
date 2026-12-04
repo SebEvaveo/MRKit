@@ -54,6 +54,17 @@ namespace Evaveo.MRKit.Table
         [Tooltip("Profondeur gardée sous le plan de la fenêtre (m) : le dessus de table. En dessous, tout est coupé.")]
         [SerializeField, Min(0.001f)] float m_ClipBottom = 0.035f;
 
+        [Header("Découpe à la forme d'une zone (Focus avec forme)")]
+        [Tooltip("Marge gardée autour de la forme de la zone, dans le repère de la maquette (unités de m_Content à l'échelle 1).")]
+        [SerializeField, Min(0f)] float m_ZoneMargin = 0.012f;
+        [Tooltip("Résolution du masque de zone (plus grand côté, en pixels).")]
+        [SerializeField, Range(64, 2048)] int m_ZoneMaskSize = 512;
+        [Tooltip("Zoomé sur une zone : hauteur (repère de la maquette, échelle 1) au-dessus de laquelle les murs (matériau à " +
+                 "_WallCut = 1) sont coupés. 0 = murs entiers.")]
+        [SerializeField, Min(0f)] float m_ZoneWallTop;
+        [Tooltip("Zoomé sur une zone : part de la fenêtre que la zone occupe (1 = bord à bord).")]
+        [SerializeField, Range(0.5f, 1f)] float m_ZoneFill = 0.95f;
+
         [Header("Touches 3D (optionnel)")]
         [Tooltip("Touches PF_MRKey du Kit posées où l'XP veut (ex. un pupitre sur le bord de la table). Vides = ignorées.")]
         [SerializeField] MRKey m_KeyZoomIn;
@@ -111,6 +122,7 @@ namespace Evaveo.MRKit.Table
         /// <summary>Vrai quand la découpe est publiée (zoomé, ou toujours si m_ClipOnlyWhenZoomed est faux).</summary>
         public bool ClipActive { get; private set; }
 
+        readonly BoardZoneMask m_ZoneMask = new BoardZoneMask();
         Vector3[] m_PinLocal;         // position de chaque épingle dans le repère de la maquette
         readonly List<Vector3> m_Hands = new List<Vector3>();
         Vector3 m_PrevA, m_PrevB;
@@ -308,17 +320,73 @@ namespace Evaveo.MRKit.Table
         /// <summary>
         /// Centre la carte sur n'importe quel objet de la maquette au zoom donné (module Content, <c>IBoardFocus</c>).
         /// </summary>
-        public void Focus(Transform target, double zoom)
+        public void Focus(Transform target, double zoom) => Focus(target, zoom, null, null);
+
+        /// <summary>
+        /// Centre la carte sur <paramref name="target"/> et coupe la maquette à la forme de la zone (<see cref="BoardZoneMask"/>,
+        /// marge <see cref="m_ZoneMargin"/>) en plus de la fenêtre. Forme nulle : la fenêtre seule.
+        /// </summary>
+        public void Focus(Transform target, double zoom, Renderer shape, IReadOnlyList<BoxCollider> extensions)
         {
             if (!m_Ready || target == null) return;
+            if (shape == null || !m_ZoneMask.Use(m_Content, shape, extensions, m_ZoneMargin, m_ZoneMaskSize, m_ZoneWallTop))
+                m_ZoneMask.Clear();
+            else if (FrameZone(shape, extensions, out var centre, out var frameZoom))
+            {
+                // La zone entière dans la fenêtre : ce que la coupe garde est cadré, son bord se voit sur tous les côtés.
+                // zoom = multiplicateur du cadrage (Zoom + / −).
+                Model.SetZoom(frameZoom * zoom);
+                Model.SetFocus(centre.x, centre.y);
+                return;
+            }
             var local = m_Content.InverseTransformPoint(target.position);
             var q = m_RestWindowPos + m_RestWindowRot * Vector3.Scale(m_RestScale, local);
             Model.SetZoom(zoom);
             Model.SetFocus(q.x, q.z);
         }
 
+        /// <summary>
+        /// Cadrage d'une zone : centre (repère fenêtre, au repos) et zoom qui fait tenir la forme et ses extensions dans la
+        /// fenêtre, à <see cref="m_ZoneFill"/> près.
+        /// </summary>
+        bool FrameZone(Renderer shape, IReadOnlyList<BoxCollider> extensions, out Vector2 centre, out double zoom)
+        {
+            var lo = new Vector2(float.MaxValue, float.MaxValue);
+            var hi = new Vector2(float.MinValue, float.MinValue);
+            void Grow(Vector3 world)
+            {
+                var local = m_Content.InverseTransformPoint(world);
+                var q = m_RestWindowPos + m_RestWindowRot * Vector3.Scale(m_RestScale, local);
+                lo = Vector2.Min(lo, new Vector2(q.x, q.z));
+                hi = Vector2.Max(hi, new Vector2(q.x, q.z));
+            }
+            var lb = shape.localBounds;
+            for (var i = 0; i < 8; i++)
+                Grow(shape.localToWorldMatrix.MultiplyPoint3x4(lb.center + Vector3.Scale(lb.extents,
+                    new Vector3(i % 2 == 0 ? -1 : 1, i / 2 % 2 == 0 ? -1 : 1, i < 4 ? -1 : 1))));
+            if (extensions != null)
+                foreach (var box in extensions)
+                {
+                    if (box == null) continue;
+                    var m = box.transform.localToWorldMatrix;
+                    for (var i = 0; i < 8; i++)
+                        Grow(m.MultiplyPoint3x4(box.center + Vector3.Scale(box.size * 0.5f,
+                            new Vector3(i % 2 == 0 ? -1 : 1, i / 2 % 2 == 0 ? -1 : 1, i < 4 ? -1 : 1))));
+                }
+            centre = (lo + hi) * 0.5f;
+            var half = (hi - lo) * 0.5f;
+            zoom = 1;
+            if (half.x < 1e-5f || half.y < 1e-5f) return false;
+            zoom = Mathf.Min(m_HalfSize.x / half.x, m_HalfSize.y / half.y) * m_ZoneFill;
+            return true;
+        }
+
         /// <summary>Vue d'ensemble (<c>IBoardFocus</c>).</summary>
-        public void ResetFocus() => ResetView();
+        public void ResetFocus()
+        {
+            m_ZoneMask.Clear();
+            ResetView();
+        }
 
         // ------------------------------------------------------------------ animation + découpe
 
@@ -342,6 +410,7 @@ namespace Evaveo.MRKit.Table
                                                     1f / Mathf.Max(1e-4f, m_HalfSize.y + m_ClipMargin)));
                 Shader.SetGlobalMatrix(k_Clip, s * WindowToWorld.inverse);
             }
+            m_ZoneMask.Refresh();
             UpdatePins();
         }
 
@@ -356,6 +425,7 @@ namespace Evaveo.MRKit.Table
         {
             ClipActive = false;
             Shader.SetGlobalFloat(k_ClipOn, 0f);
+            m_ZoneMask.Clear();
             if (!m_Ready || m_Content == null || m_Window == null) return;
             m_Zoom = 1f; m_Focus = Vector2.zero;
             Apply(1f, Vector2.zero);
@@ -363,6 +433,8 @@ namespace Evaveo.MRKit.Table
             UpdatePins();
             foreach (var pin in m_Pins) if (pin != null) pin.gameObject.SetActive(true);
         }
+
+        void OnDestroy() => m_ZoneMask.Dispose();
 
         void OnEnable()
         {

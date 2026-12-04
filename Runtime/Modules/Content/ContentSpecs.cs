@@ -256,16 +256,25 @@ namespace Evaveo.MRKit.Content
     {
         public double Scale = 2;
         public string Point;
+        /// <summary>Forme de la zone (chemin d'un renderer sous l'ancre) : coupe la maquette à sa forme. Vide = la fenêtre seule.</summary>
+        public string Shape;
+        /// <summary>Boîtes gardées en plus de la forme (chemins de BoxCollider sous l'ancre).</summary>
+        public System.Collections.Generic.List<string> Extend = new System.Collections.Generic.List<string>();
 
         public static FocusSpec Read(ContentEntity e)
         {
             var o = e?.Get("focus") as System.Collections.Generic.Dictionary<string, object>;
             if (o == null) return null;
-            return new FocusSpec
+            var spec = new FocusSpec
             {
                 Scale = System.Math.Max(1, Evaveo.MRKit.Json.MiniJson.Num(o, "scale") ?? 2),
                 Point = Evaveo.MRKit.Json.MiniJson.Str(o, "point"),
+                Shape = Evaveo.MRKit.Json.MiniJson.Str(o, "shape"),
             };
+            if (o.TryGetValue("extend", out var extend) && extend is System.Collections.Generic.List<object> list)
+                foreach (var item in list)
+                    if (item is string path && path.Length > 0) spec.Extend.Add(path);
+            return spec;
         }
     }
 }

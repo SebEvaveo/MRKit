@@ -15,10 +15,14 @@ namespace Evaveo.MRKit.Content
         readonly ContentRuntime m_Runtime;
         readonly IBoardFocus m_Focus;
         readonly float m_Step;
+        readonly Transform m_Board;
         string m_Applied = "";
 
-        public ContentFocusView(ContentRuntime runtime, IBoardFocus focus, float step)
+        /// <param name="board">Racine de la maquette : les chemins <c>shape</c> / <c>extend</c> qui ne sont pas sous l'ancre de
+        /// l'entité y sont cherchés.</param>
+        public ContentFocusView(ContentRuntime runtime, IBoardFocus focus, float step, Transform board = null)
         {
+            m_Board = board;
             m_Runtime = runtime;
             m_Focus = focus;
             m_Step = Mathf.Max(1.01f, step);
@@ -51,7 +55,26 @@ namespace Evaveo.MRKit.Content
             }
             var anchor = m_Runtime.Anchor(entity);
             var target = anchor != null && !string.IsNullOrEmpty(spec.Point) ? anchor.Find(spec.Point) : null;
-            m_Focus.Focus(target != null ? target : anchor, spec.Scale * Math.Pow(m_Step, level - 1));
+            var shapeAt = Under(anchor, spec.Shape);
+            var shape = shapeAt != null ? shapeAt.GetComponent<Renderer>() : null;
+            var extensions = new System.Collections.Generic.List<BoxCollider>();
+            foreach (var path in spec.Extend)
+            {
+                var t = Under(anchor, path);
+                var box = t != null ? t.GetComponent<BoxCollider>() : null;
+                if (box != null) extensions.Add(box);
+            }
+            // Avec une forme, la maquette cadre la zone : le niveau ne fait que multiplier ce cadrage.
+            var zoom = (shape != null ? 1 : spec.Scale) * Math.Pow(m_Step, level - 1);
+            m_Focus.Focus(target != null ? target : anchor, zoom, shape, extensions);
+        }
+
+        /// <summary>Chemin sous l'ancre de l'entité, sinon sous la maquette.</summary>
+        Transform Under(Transform anchor, string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            var t = anchor != null ? anchor.Find(path) : null;
+            return t != null ? t : m_Board != null ? m_Board.Find(path) : null;
         }
 
         public void Dispose() => m_Runtime.Changed -= OnChanged;

@@ -23,7 +23,25 @@ namespace Evaveo.MRKit.UI
         StatusModel m_Model;
         string m_LastSignature;
 
+        bool m_Muted;
+
         GameObject Root => m_Root != null ? m_Root : gameObject;
+
+        /// <summary>
+        /// Hidden while another panel shows the same thing (the welcome panel of <c>XpBootstrap</c> carries the step
+        /// and its exits during start-up); shown again with the current message when unmuted.
+        /// </summary>
+        public bool Muted
+        {
+            get => m_Muted;
+            set
+            {
+                if (m_Muted == value) return;
+                m_Muted = value;
+                m_LastSignature = null;
+                Render();
+            }
+        }
 
         public void Attach(StatusModel model)
         {
@@ -51,7 +69,7 @@ namespace Evaveo.MRKit.UI
         void Render()
         {
             if (this == null) return;
-            if (m_Model == null || !m_Model.Visible || m_Panel == null)
+            if (m_Muted || m_Model == null || !m_Model.Visible || m_Panel == null)
             {
                 Root.SetActive(false);
                 m_LastSignature = null;

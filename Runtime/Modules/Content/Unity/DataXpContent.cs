@@ -128,7 +128,7 @@ namespace Evaveo.MRKit.Content
             }
             foreach (var p in viewProblems) MRKitLog.Warn("Content : " + p);
             var zoom = ctx.Board != null ? ctx.Board.GetComponentInChildren<IBoardFocus>(true) : null;
-            m_FocusView = new ContentFocusView(Runtime, zoom, m_ZoomStep);
+            m_FocusView = new ContentFocusView(Runtime, zoom, m_ZoomStep, ctx.Board);
             if (m_PanelView != null) m_PanelView.HasZoom = m_FocusView.HasZoom;
             m_MediaView = new ContentMediaView(Runtime, m_PanelView, new ContentMediaView.Settings
             {

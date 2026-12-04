@@ -32,6 +32,10 @@ namespace Evaveo.MRKit.Flow
             var welcome = !running || NeedsCorners;
 
             var active = admin || welcome;
+            // One start-up panel: the welcome panel shows the step and its exits, the status bar waits (browser:
+            // the welcome panel is docked hidden, the bar stays).
+            if (m_StatusBar != null)
+                m_StatusBar.Muted = welcome && !Evaveo.MRKit.Desktop.DesktopMode.Active;
             if (m_WelcomePanel.gameObject.activeSelf != active)
             {
                 m_WelcomePanel.gameObject.SetActive(active);
@@ -135,10 +139,37 @@ namespace Evaveo.MRKit.Flow
             if (root.languageDirection != direction)
                 root.languageDirection = direction;
             Show(root, "roles", CurrentStepId == StartupStepIds.Role);
-            // Rescan / front / join anyway: exits of the steps, offered on the status bar.
-            Show(root, "table-actions", false);
-            Show(root, "join-actions", false);
+            RefreshExits(root);
             Show(root, "corner-actions", NeedsCorners);
+        }
+
+        string m_ExitsShown;   // Exits last drawn on the welcome panel (ids), to rebuild only on change.
+
+        /// <summary>
+        /// The current step's exits (Retry, Go on alone, Place in front…) as buttons of the welcome panel: one panel
+        /// during start-up, themed by the sheet. The status bar keeps quiet while this panel is up.
+        /// </summary>
+        void RefreshExits(VisualElement root)
+        {
+            var row = root.Q("step-exits");
+            if (row == null || m_Status == null)
+                return;
+            var exits = m_Status.Exits;
+            var signature = string.Join("|", System.Linq.Enumerable.Select(exits, e => e.Id + "=" + e.Label));
+            if (signature == m_ExitsShown && row.childCount == exits.Count)
+                return;
+            m_ExitsShown = signature;
+            row.Clear();
+            for (var i = 0; i < exits.Count; i++)
+            {
+                var id = exits[i].Id;
+                var button = new Button(() => m_Status?.Choose(id)) { text = exits[i].Label };
+                button.AddToClassList("mr-button");
+                if (i == 0)
+                    button.AddToClassList("mr-button--primary");
+                row.Add(button);
+            }
+            row.style.display = exits.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         static string L(string key) => TextSources.Current.Get(k_KitTable, key, key);

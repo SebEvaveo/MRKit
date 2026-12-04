@@ -6,15 +6,8 @@
             <ui:Button name="role-admin" class="mr-button mr-button--primary" />
             <ui:Button name="role-participant" class="mr-button" />
         </ui:VisualElement>
-        <ui:VisualElement name="table-actions" class="mr-actions">
-            <ui:Button name="rescan" text="Relancer le scan" class="mr-button" />
-            <ui:Button name="front" text="Poser devant moi" class="mr-button" />
-        </ui:VisualElement>
-        <!-- Participant whose scan does not find the host's table: never stuck (alignment keeps trying by itself). -->
-        <ui:VisualElement name="join-actions" class="mr-actions">
-            <ui:Button name="join-unaligned" text="Rejoindre quand même" class="mr-button mr-button--primary" />
-            <ui:Button name="join-rescan" text="Relancer le scan" class="mr-button" />
-        </ui:VisualElement>
+        <!-- Exits of the current start-up step (Retry, Go on alone…), filled by XpBootstrap from the StatusModel. -->
+        <ui:VisualElement name="step-exits" class="mr-actions" />
         <!-- Heading of the table: two corners of the presenter's edge pinched with the ray. -->
         <ui:VisualElement name="corner-actions" class="mr-actions">
             <ui:Button name="corners-restart" text="Recommencer les coins" class="mr-button" />
