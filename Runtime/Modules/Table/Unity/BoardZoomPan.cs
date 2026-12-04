@@ -21,7 +21,7 @@ namespace Evaveo.MRKit.Table
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class BoardZoomPan : MonoBehaviour
+    public sealed class BoardZoomPan : MonoBehaviour, Evaveo.MRKit.Core.Modules.IBoardFocus
     {
         static readonly int k_ClipOn = Shader.PropertyToID("_GMBoardClipOn");
         static readonly int k_Clip = Shader.PropertyToID("_GMBoardClip");
@@ -304,6 +304,21 @@ namespace Evaveo.MRKit.Table
             Model.SetZoom(zoom);
             Model.SetFocus(q.x, q.z);
         }
+
+        /// <summary>
+        /// Centre la carte sur n'importe quel objet de la maquette au zoom donné (module Content, <c>IBoardFocus</c>).
+        /// </summary>
+        public void Focus(Transform target, double zoom)
+        {
+            if (!m_Ready || target == null) return;
+            var local = m_Content.InverseTransformPoint(target.position);
+            var q = m_RestWindowPos + m_RestWindowRot * Vector3.Scale(m_RestScale, local);
+            Model.SetZoom(zoom);
+            Model.SetFocus(q.x, q.z);
+        }
+
+        /// <summary>Vue d'ensemble (<c>IBoardFocus</c>).</summary>
+        public void ResetFocus() => ResetView();
 
         // ------------------------------------------------------------------ animation + découpe
 

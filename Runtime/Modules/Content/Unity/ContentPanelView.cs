@@ -66,6 +66,9 @@ namespace Evaveo.MRKit.Content
             if (m_Spec != null && !m_QuizShown) m_Panel.SetPicture(texture);
         }
 
+        /// <summary>La maquette sait zoomer (sinon les boutons Zoom sont retirés).</summary>
+        public bool HasZoom { get; set; } = true;
+
         /// <summary>L'entité dont la fiche est ouverte, null sinon.</summary>
         public string Entity => m_Entity;
 
@@ -171,7 +174,7 @@ namespace Evaveo.MRKit.Content
                 {
                     if (id == "quiz" && m_Quiz == null) continue;
                     if ((id == "play" || id == "replay") && string.IsNullOrEmpty(m_Spec.Media)) continue;
-                    if ((id == "zoomIn" || id == "zoomOut") && !m_Runtime.Document.Find(m_Entity).Has("focus")) continue;
+                    if ((id == "zoomIn" || id == "zoomOut") && (!m_Runtime.Document.Find(m_Entity).Has("focus") || !HasZoom)) continue;
                     var key = id == "play" && m_Runtime.State.Get(ContentKeys.Playing) == "1" ? "btn.pause" : "btn." + id;
                     m_ButtonIds.Add(id);
                     entries.Add(new MRPanel.Entry { Label = m_Texts.Get(key, DefaultLabel(key)) });

@@ -48,6 +48,7 @@ namespace Evaveo.MRKit.Content.Tests
             Assert.IsTrue(quiz.IsRight(1));
             Assert.IsNull(quiz.Problem());
             Assert.IsNull(PanelSpec.Read(m_Doc.Find("b")));
+            Assert.IsNull(FocusSpec.Read(m_Doc.Find("b")));
         }
 
         [Test]

@@ -64,6 +64,15 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
   Textes du verdict : `quiz.right`, `quiz.wrong` (repli français).
 - Textes : table `texts` du contenu (défaut : l'id de l'XP), clé affichée si absente.
 
+## Zoom
+
+- `focus` : `scale` (zoom du niveau 1), `point` (chemin sous l'ancrage, vide = l'ancrage). Actions `focus` /
+  `unfocus` / `zoom` (`by`) ; niveau n = `scale` × `m_ZoomStep`^(n−1).
+- Appliqué par le premier `IBoardFocus` de la maquette (`BoardZoomPan` du module Table, à poser et régler sur le
+  prefab : fenêtre, contenu qui glisse). La découpe de ce qui sort de la table est celle de `BoardZoomPan`
+  (`_GMBoardClipOn`, `_GMBoardClip` lus par les shaders de la maquette). Sans `IBoardFocus`, pas de zoom (et pas de
+  boutons Zoom dans la fiche).
+
 ## Médias
 
 - `media` : `kind` (`video`, `360`), `clip` (adresse Addressables — ni dossier ni extension —, sinon chemin

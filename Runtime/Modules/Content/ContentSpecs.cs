@@ -233,3 +233,24 @@ namespace Evaveo.MRKit.Content
         }
     }
 }
+
+namespace Evaveo.MRKit.Content
+{
+    /// <summary>Composant <c>focus</c> (spec §4.4) : échelle du zoom sur l'entité, point visé (chemin sous l'ancrage, vide = l'ancrage).</summary>
+    public sealed class FocusSpec
+    {
+        public double Scale = 2;
+        public string Point;
+
+        public static FocusSpec Read(ContentEntity e)
+        {
+            var o = e?.Get("focus") as System.Collections.Generic.Dictionary<string, object>;
+            if (o == null) return null;
+            return new FocusSpec
+            {
+                Scale = System.Math.Max(1, Evaveo.MRKit.Json.MiniJson.Num(o, "scale") ?? 2),
+                Point = Evaveo.MRKit.Json.MiniJson.Str(o, "point"),
+            };
+        }
+    }
+}

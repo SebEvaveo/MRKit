@@ -27,6 +27,10 @@ namespace Evaveo.MRKit.Content
         [Tooltip("Décalage de la fiche depuis le point (m) : x vers le côté libre, y vers le haut.")]
         [SerializeField] Vector2 m_PanelOffset = new Vector2(0.24f, 0.18f);
 
+        [Header("Zoom")]
+        [Tooltip("Chaque niveau de zoom au-delà du premier multiplie l'échelle par ce pas.")]
+        [SerializeField, Range(1.05f, 3f)] float m_ZoomStep = 1.5f;
+
         [Header("Médias")]
         [Tooltip("Lecteur de la vidéo d'étape (vide : ajouté sur cet objet).")]
         [SerializeField] UnityEngine.Video.VideoPlayer m_VideoPlayer;
@@ -48,6 +52,7 @@ namespace Evaveo.MRKit.Content
         ContentPoiView m_Points;
         ContentPanelView m_PanelView;
         ContentMediaView m_MediaView;
+        ContentFocusView m_FocusView;
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
         bool m_Begun;
@@ -88,6 +93,9 @@ namespace Evaveo.MRKit.Content
                 m_PanelView = new ContentPanelView(Runtime, texts, m_Points, m_Panel, m_Leader,
                     new ContentPanelView.Layout { AnchorOffset = m_PanelOffset, Board = ctx.Board });
             foreach (var p in viewProblems) MRKitLog.Warn("Content : " + p);
+            var zoom = ctx.Board != null ? ctx.Board.GetComponentInChildren<IBoardFocus>(true) : null;
+            m_FocusView = new ContentFocusView(Runtime, zoom, m_ZoomStep);
+            if (m_PanelView != null) m_PanelView.HasZoom = m_FocusView.HasZoom;
             m_MediaView = new ContentMediaView(Runtime, m_PanelView, new ContentMediaView.Settings
             {
                 Player = m_VideoPlayer != null ? m_VideoPlayer : GetOrAdd<UnityEngine.Video.VideoPlayer>(gameObject),
@@ -146,6 +154,8 @@ namespace Evaveo.MRKit.Content
         public void End()
         {
             if (m_Ctx != null) m_Ctx.RoleChanged -= OnRoleChanged;
+            m_FocusView?.Dispose();
+            m_FocusView = null;
             m_MediaView?.Dispose();
             m_MediaView = null;
             m_PanelView?.Dispose();
