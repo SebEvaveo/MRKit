@@ -36,6 +36,7 @@ namespace Evaveo.MRKit.Content
         bool m_QuizShown;
         int m_Answer = -1;
         readonly List<string> m_ButtonIds = new List<string>();
+        Texture m_MediaTexture;
         bool m_Placed;
         Vector3 m_PlacedPosition;
         Quaternion m_PlacedRotation;
@@ -58,12 +59,20 @@ namespace Evaveo.MRKit.Content
             Apply();
         }
 
+        /// <summary>Rendu du média de la fiche (vidéo d'étape), null = pas d'image.</summary>
+        public void SetMediaTexture(Texture texture)
+        {
+            m_MediaTexture = texture;
+            if (m_Spec != null && !m_QuizShown) m_Panel.SetPicture(texture);
+        }
+
         /// <summary>L'entité dont la fiche est ouverte, null sinon.</summary>
         public string Entity => m_Entity;
 
         void OnChanged(string key, string value)
         {
-            if (key == ContentKeys.Panel || key == ContentKeys.Quiz || key == ContentKeys.Playing || key == ContentKeys.Mode)
+            if (key == ContentKeys.Panel || key == ContentKeys.Quiz || key == ContentKeys.Playing || key == ContentKeys.Mode ||
+                key == ContentKeys.Media)
                 Apply();
         }
 
@@ -72,7 +81,9 @@ namespace Evaveo.MRKit.Content
             var entity = m_Runtime.State.Get(ContentKeys.Panel);
             var e = m_Runtime.Document.Find(entity);
             var spec = PanelSpec.Read(e);
-            if (spec == null)
+            // Pendant une vidéo 360, la fiche s'efface (on est dans la vidéo).
+            var media = MediaSpec.Read(m_Runtime.Document.Find(m_Runtime.State.Get(ContentKeys.Media)));
+            if (spec == null || (media != null && media.Is360))
             {
                 Close();
                 return;
@@ -116,6 +127,7 @@ namespace Evaveo.MRKit.Content
             }
             else
             {
+                m_Panel.SetPicture(m_MediaTexture);
                 var figures = new List<MRStepPanel.Figure>();
                 foreach (var f in m_Spec.Figures)
                     figures.Add(new MRStepPanel.Figure { Value = f.Value, Label = m_Texts.Get(f.Label) });
@@ -159,6 +171,7 @@ namespace Evaveo.MRKit.Content
                 {
                     if (id == "quiz" && m_Quiz == null) continue;
                     if ((id == "play" || id == "replay") && string.IsNullOrEmpty(m_Spec.Media)) continue;
+                    if ((id == "zoomIn" || id == "zoomOut") && !m_Runtime.Document.Find(m_Entity).Has("focus")) continue;
                     var key = id == "play" && m_Runtime.State.Get(ContentKeys.Playing) == "1" ? "btn.pause" : "btn." + id;
                     m_ButtonIds.Add(id);
                     entries.Add(new MRPanel.Entry { Label = m_Texts.Get(key, DefaultLabel(key)) });

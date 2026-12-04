@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (étape 3 du pilote) : système Media (`ContentMediaView`) : vidéo d'étape dans la fiche (extrait `start` → `end`, boucle tant que la voix off parle, son baissé, `NarrationMix`), vidéo 360 au lecteur du Kit (maquette et fiche cachées pendant la vidéo), calage sur l'horloge partagée avec tolérance, fin signalée au scénario ; `MediaSpec` (adresses Addressables ou fichiers).
 - Content (étape 2 du pilote) : systèmes Poi (`ContentPoiView` : point de la maquette repris ou `PF_PoiPoint` posé, visibilité `PoiVisibility` : séquence, fiche ouverte, thème, invité, condition) et Panel + Quiz (`ContentPanelView`, fiche accrochée au point, réponse locale) ; `PoiSpec` / `PanelSpec` / `QuizSpec` ; table de textes `texts` ; clés `xp.last`, `xp.mpos` ; actions `togglePlay`, `resumeMedia` (pause à la même position sur tous les casques) ; conditions `playing` et négation `!` ; règles choisies au moment du déclencheur.
 - UI : `MRStepPanel` (+ `MRStepPanel.uxml`, `PF_MRStepPanel`, styles `mr-step-*`), fiche d'étape générique reprise d'Experis.
 - Json : `MiniJsonWriter` (export JSON indenté).

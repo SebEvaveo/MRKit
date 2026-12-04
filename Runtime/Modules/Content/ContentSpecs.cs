@@ -187,3 +187,49 @@ namespace Evaveo.MRKit.Content
             long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
     }
 }
+
+namespace Evaveo.MRKit.Content
+{
+    /// <summary>
+    /// Composant <c>media</c> (spec §4.4) : <c>kind</c> (<c>video</c>, <c>360</c>, <c>audio</c>), <c>clip</c> (adresse
+    /// Addressables sans dossier ni extension, sinon chemin StreamingAssets ou URL), extrait <c>start</c> → <c>end</c>
+    /// (secondes, 0 = jusqu'au bout), voix off <c>voice</c> (adresse d'un AudioClip) : l'image boucle tant qu'elle parle.
+    /// </summary>
+    public sealed class MediaSpec
+    {
+        public string Kind = "video";
+        public string Clip;
+        public double Start;
+        public double End;
+        public string Voice;
+
+        public bool Is360 => Kind == "360";
+
+        public static MediaSpec Read(ContentEntity e)
+        {
+            var o = e?.Get("media") as System.Collections.Generic.Dictionary<string, object>;
+            if (o == null) return null;
+            return new MediaSpec
+            {
+                Kind = Evaveo.MRKit.Json.MiniJson.Str(o, "kind") ?? "video",
+                Clip = Evaveo.MRKit.Json.MiniJson.Str(o, "clip"),
+                Start = Evaveo.MRKit.Json.MiniJson.Num(o, "start") ?? 0,
+                End = Evaveo.MRKit.Json.MiniJson.Num(o, "end") ?? 0,
+                Voice = Evaveo.MRKit.Json.MiniJson.Str(o, "voice"),
+            };
+        }
+
+        /// <summary>Adresse Addressables (pas de dossier, pas d'extension) plutôt que fichier ou URL.</summary>
+        public static bool IsAddress(string clip) =>
+            !string.IsNullOrEmpty(clip) && clip.IndexOfAny(new[] { '/', '\\', ':' }) < 0 && !System.IO.Path.HasExtension(clip);
+
+        /// <summary>Secondes écoulées depuis le début du média d'après l'état (horloge partagée), 0 sans début connu.</summary>
+        public static double Elapsed(IContentState state)
+        {
+            if (state.Get(ContentKeys.Playing) != "1")
+                return ContentNumbers.Long(state.Get(ContentKeys.MediaPos)) / 1000.0;
+            var start = ContentNumbers.Long(state.Get(ContentKeys.MediaStart));
+            return start > 0 ? System.Math.Max(0, state.NowMs - start) / 1000.0 : 0;
+        }
+    }
+}

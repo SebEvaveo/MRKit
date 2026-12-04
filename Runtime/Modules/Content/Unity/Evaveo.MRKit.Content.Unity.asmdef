@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Content.Unity",
     "rootNamespace": "Evaveo.MRKit.Content",
-    "references": ["Evaveo.MRKit.Content", "Evaveo.MRKit.Json", "Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.UI", "Evaveo.MRKit.Poi"],
+    "references": ["Evaveo.MRKit.Content", "Evaveo.MRKit.Json", "Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.UI", "Evaveo.MRKit.Poi", "Evaveo.MRKit.Media", "Evaveo.MRKit.Video360", "Evaveo.MRKit.Video360.Unity", "Unity.Addressables", "Unity.ResourceManager"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

@@ -27,9 +27,27 @@ namespace Evaveo.MRKit.Content
         [Tooltip("Décalage de la fiche depuis le point (m) : x vers le côté libre, y vers le haut.")]
         [SerializeField] Vector2 m_PanelOffset = new Vector2(0.24f, 0.18f);
 
+        [Header("Médias")]
+        [Tooltip("Lecteur de la vidéo d'étape (vide : ajouté sur cet objet).")]
+        [SerializeField] UnityEngine.Video.VideoPlayer m_VideoPlayer;
+        [Tooltip("Son de la vidéo d'étape (vide : ajouté sur cet objet).")]
+        [SerializeField] AudioSource m_VideoAudio;
+        [Tooltip("Voix off (vide : ajoutée sur un enfant de cet objet).")]
+        [SerializeField] AudioSource m_VoiceSource;
+        [Tooltip("Lecteur 360 du Kit (objet « Video 360 » de la scène). Vide : pas de vidéo 360.")]
+        [SerializeField] Evaveo.MRKit.Video360.MRVideo360Player m_Video360;
+        [Tooltip("Cacher la maquette pendant une vidéo 360.")]
+        [SerializeField] bool m_HideBoardDuring360 = true;
+        [Tooltip("Écart (s) au-delà duquel un casque se recale sur la position partagée.")]
+        [SerializeField, Range(0.1f, 3f)] float m_SyncTolerance = 0.6f;
+        [Tooltip("Volume du son de la vidéo tant qu'il y a une voix off (fraction).")]
+        [SerializeField, Range(0f, 1f)] float m_VideoDuck = 0.02f;
+        [SerializeField, Range(0f, 1f)] float m_Volume = 1f;
+
         XpContext m_Ctx;
         ContentPoiView m_Points;
         ContentPanelView m_PanelView;
+        ContentMediaView m_MediaView;
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
         bool m_Begun;
@@ -70,6 +88,17 @@ namespace Evaveo.MRKit.Content
                 m_PanelView = new ContentPanelView(Runtime, texts, m_Points, m_Panel, m_Leader,
                     new ContentPanelView.Layout { AnchorOffset = m_PanelOffset, Board = ctx.Board });
             foreach (var p in viewProblems) MRKitLog.Warn("Content : " + p);
+            m_MediaView = new ContentMediaView(Runtime, m_PanelView, new ContentMediaView.Settings
+            {
+                Player = m_VideoPlayer != null ? m_VideoPlayer : GetOrAdd<UnityEngine.Video.VideoPlayer>(gameObject),
+                VideoAudio = m_VideoAudio != null ? m_VideoAudio : GetOrAdd<AudioSource>(gameObject),
+                VoiceSource = m_VoiceSource != null ? m_VoiceSource : GetOrAdd<AudioSource>(VoiceHolder()),
+                Video360 = m_Video360,
+                HideDuring360 = m_HideBoardDuring360 && ctx.Board != null ? ctx.Board.gameObject : null,
+                Tolerance = m_SyncTolerance,
+                Duck = m_VideoDuck,
+                Volume = m_Volume,
+            });
 
             ctx.RoleChanged += OnRoleChanged;
             StartIfPresenter();
@@ -77,7 +106,23 @@ namespace Evaveo.MRKit.Content
 
         string Role() => IsPresenter ? "presenter" : "guest";
 
-        void LateUpdate() => m_PanelView?.Tick(Camera.main);
+        void LateUpdate()
+        {
+            m_MediaView?.Tick();
+            m_PanelView?.Tick(Camera.main);
+        }
+
+        static T GetOrAdd<T>(GameObject go) where T : Component => go.TryGetComponent<T>(out var c) ? c : go.AddComponent<T>();
+
+        /// <summary>La voix off a sa propre AudioSource (le son de la vidéo prend celle de cet objet).</summary>
+        GameObject VoiceHolder()
+        {
+            var t = transform.Find("Voix off");
+            if (t != null) return t.gameObject;
+            var go = new GameObject("Voix off");
+            go.transform.SetParent(transform, false);
+            return go;
+        }
 
         /// <summary>Hôte ou seul : c'est le présentateur.</summary>
         bool IsPresenter => m_Ctx != null && !m_Ctx.IsParticipant;
@@ -101,6 +146,8 @@ namespace Evaveo.MRKit.Content
         public void End()
         {
             if (m_Ctx != null) m_Ctx.RoleChanged -= OnRoleChanged;
+            m_MediaView?.Dispose();
+            m_MediaView = null;
             m_PanelView?.Dispose();
             m_PanelView = null;
             m_Points?.Dispose();

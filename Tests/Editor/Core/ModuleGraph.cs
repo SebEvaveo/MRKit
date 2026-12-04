@@ -51,7 +51,7 @@ namespace Evaveo.MRKit.Core.Tests
             ["Evaveo.MRKit.Desktop"] = Array.Empty<string>(),
             ["Evaveo.MRKit.Video360"] = new[] { "Evaveo.MRKit.Media" },
             ["Evaveo.MRKit.Plateau3D"] = new[] { "Evaveo.MRKit.Plateau3D" },   // Editor → Unity
-            ["Evaveo.MRKit.Content"] = new[] { "Evaveo.MRKit.Poi" },
+            ["Evaveo.MRKit.Content"] = new[] { "Evaveo.MRKit.Poi", "Evaveo.MRKit.Media", "Evaveo.MRKit.Video360" },
             ["Evaveo.MRKit.Studio.RemoteBuild"] = new[] { Studio },
             ["Evaveo.MRKit.Evabox.Editor"] = new[] { Studio },
         };

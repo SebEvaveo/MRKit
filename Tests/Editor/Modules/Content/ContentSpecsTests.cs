@@ -129,5 +129,20 @@ namespace Evaveo.MRKit.Content.Tests
             runner.Button("q");
             Assert.IsNull(state.Get(ContentKeys.Quiz));
         }
+
+        [Test]
+        public void Elapsed_FollowsSharedClock_AndPausePosition()
+        {
+            long now = 10000;
+            var state = new MemoryContentState(() => now);
+            state.Set(ContentKeys.MediaStart, "4000");
+            state.Set(ContentKeys.Playing, "1");
+            Assert.AreEqual(6.0, MediaSpec.Elapsed(state), 1e-9);
+            state.Set(ContentKeys.Playing, "0");
+            state.Set(ContentKeys.MediaPos, "2500");
+            Assert.AreEqual(2.5, MediaSpec.Elapsed(state), 1e-9);
+            Assert.IsTrue(MediaSpec.IsAddress("01_Dechargement"));
+            Assert.IsFalse(MediaSpec.IsAddress("Experis/pole1.mp4"));
+        }
     }
 }

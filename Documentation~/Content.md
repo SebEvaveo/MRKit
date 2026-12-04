@@ -64,6 +64,16 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
   Textes du verdict : `quiz.right`, `quiz.wrong` (repli français).
 - Textes : table `texts` du contenu (défaut : l'id de l'XP), clé affichée si absente.
 
+## Médias
+
+- `media` : `kind` (`video`, `360`), `clip` (adresse Addressables — ni dossier ni extension —, sinon chemin
+  StreamingAssets ou URL), `start` / `end` (secondes, extrait d'un long fichier), `voice` (adresse d'un AudioClip).
+- Vidéo d'étape : dans la fiche ; l'extrait boucle tant que la voix parle, le son de la vidéo reste baissé
+  (`m_VideoDuck`) quand il y a une voix ; fin = déclencheur `mediaEnd` (`kind` = `video`).
+- Vidéo 360 : lecteur du Kit `MRVideo360Player` branché sur `DataXpContent` ; maquette (`m_HideBoardDuring360`) et
+  fiche cachées pendant la vidéo ; fin = `mediaEnd` (`kind` = `360`).
+- Chaque casque joue d'après `xp.mstart` / `xp.mpos` sur l'horloge partagée et se recale au-delà de `m_SyncTolerance`.
+
 ## État
 
 Toute action est une écriture de clés : `xp.step`, `xp.focus`, `xp.zoom`, `xp.panel`, `xp.media`, `xp.mstart` (début
