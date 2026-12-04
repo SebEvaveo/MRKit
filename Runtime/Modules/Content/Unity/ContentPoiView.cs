@@ -28,6 +28,11 @@ namespace Evaveo.MRKit.Content
         readonly Func<string> m_Role;
         readonly ContentTexts m_Texts;
         readonly List<Item> m_Items = new List<Item>();
+        // Parcours en pointillés (PoiPath de la maquette) entre les points de la visite, dans l'ordre des pas.
+        PoiPath m_Path;
+        readonly List<Transform> m_PathPoints = new List<Transform>();
+        readonly List<Item> m_PathItems = new List<Item>();
+        readonly List<bool> m_PathVisible = new List<bool>();
 
         public ContentPoiView(ContentRuntime runtime, GameObject pointPrefab, Color color, ContentTexts texts, Func<string> role,
             List<string> problems)
@@ -67,6 +72,19 @@ namespace Evaveo.MRKit.Content
                 item.Point.Activated += item.OnActivated;
                 m_Items.Add(item);
             }
+            foreach (var step in runtime.Document.Scenario.Steps)
+            {
+                var item = m_Items.Find(i => i.Entity.Id == step.Entity);
+                if (item == null) continue;
+                m_PathItems.Add(item);
+                m_PathPoints.Add(item.Point.Anchor);
+            }
+            if (m_PathItems.Count > 1 && m_Items.Count > 0)
+            {
+                var root = m_Items[0].Point.transform.root;
+                m_Path = root.GetComponentInChildren<PoiPath>(true);
+                if (m_Path != null) m_Path.SetColor(color);
+            }
             Relabel();
             Refresh();
             m_Runtime.Changed += OnChanged;
@@ -91,6 +109,12 @@ namespace Evaveo.MRKit.Content
                 if (i.Point == null) continue;
                 var visible = PoiVisibility.IsVisible(m_Runtime.Document, i.Entity, i.Spec, m_Runtime.State, canAct, role);
                 if (i.Point.gameObject.activeSelf != visible) i.Point.gameObject.SetActive(visible);
+            }
+            if (m_Path != null)
+            {
+                m_PathVisible.Clear();
+                foreach (var i in m_PathItems) m_PathVisible.Add(i.Point != null && i.Point.gameObject.activeInHierarchy);
+                m_Path.Show(m_PathPoints, m_PathVisible);
             }
         }
 
@@ -122,6 +146,7 @@ namespace Evaveo.MRKit.Content
 
         public void Dispose()
         {
+            if (m_Path != null) m_Path.Hide();
             m_Runtime.Changed -= OnChanged;
             TextSources.Changed -= Relabel;
             foreach (var i in m_Items)

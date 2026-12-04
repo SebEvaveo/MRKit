@@ -139,6 +139,11 @@ namespace Evaveo.MRKit.Content
                 Duck = m_VideoDuck,
                 Volume = m_Volume,
             });
+            foreach (var v in m_ControlViews)
+            {
+                v.Muted = () => m_MediaView != null && m_MediaView.Muted;
+                v.SetMuted = muted => { if (m_MediaView != null) m_MediaView.Muted = muted; };
+            }
 
             ctx.RoleChanged += OnRoleChanged;
             StartIfPresenter();

@@ -103,7 +103,8 @@ point). Une carte rouverte après fermeture se remontre sur tous les casques.
 `controlPanel` (une barre) et / ou `controlPanels` (liste, une barre chacun) : `bar` (chemin d'une barre `MRTabBar` dans la maquette, ou `DataXpContent.m_ControlBar`), `buttons` :
 `id`, `label` (clé, défaut `btn.<id>`), `for` (`presenter` par défaut, ou `actors` = qui peut agir), `when` (condition :
 montré), `active` (condition : allumé), `class` (style du thème). Un appui = déclencheur `button`. Barre cachée sans
-bouton ; panneaux (barre, fiche) au thème de la fiche.
+bouton ; panneaux (barre, fiche) au thème de la fiche. Bouton réservé `mute` : local, coupe / remet le son sur ce
+casque (libellés `btn.mute` / `btn.unmute`). Un `PoiPath` posé dans la maquette relie les points des pas visibles.
 
 ## État
 

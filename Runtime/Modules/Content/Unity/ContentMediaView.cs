@@ -50,6 +50,11 @@ namespace Evaveo.MRKit.Content
         // d'aboutir, il ne finissait jamais et l'image restait figée (même piège qu'Experis, m_SeekingBack).
         float m_SeekUntil;
 
+        /// <summary>Son coupé sur ce casque seulement (bouton local « mute »).</summary>
+        public bool Muted { get; set; }
+
+        float Volume => Muted ? 0f : m_Settings.Volume;
+
         public ContentMediaView(ContentRuntime runtime, ContentPanelView panel, Settings settings)
         {
             m_Runtime = runtime;
@@ -145,7 +150,7 @@ namespace Evaveo.MRKit.Content
             var voiceLength = m_Voice != null && m_Voice.HasClip ? m_Voice.Length : 0f;
             var end = m_Spec.End > m_Spec.Start ? m_Spec.End : m_Screen.Length;
             var at = NarrationMix.At(elapsed, voiceLength, m_Spec.Start, end);
-            var volume = NarrationMix.VideoVolume(m_Settings.Volume, voiceLength > 0f, m_Settings.Duck);
+            var volume = NarrationMix.VideoVolume(Volume, voiceLength > 0f, m_Settings.Duck);
 
             // Recalage : seulement une fois la vidéo lancée (une image sortie) et le saut précédent laissé finir ; pendant un
             // saut, time vaut encore l'ancienne position.
@@ -159,12 +164,13 @@ namespace Evaveo.MRKit.Content
 
             if (m_Voice != null && m_Voice.HasClip)
             {
+                m_Voice.SetVolume(Volume);
                 if (!playing || at.NarrationOver)
                 {
-                    if (m_Voice.IsPlaying) m_Voice.SetPlaying(false, m_Settings.Volume);
+                    if (m_Voice.IsPlaying) m_Voice.SetPlaying(false, Volume);
                 }
                 else if (!m_Voice.IsPlaying || Math.Abs(m_Voice.Time - at.NarrationTime) > m_Settings.Tolerance)
-                    m_Voice.PlayFrom(at.NarrationTime, m_Settings.Volume);
+                    m_Voice.PlayFrom(at.NarrationTime, Volume);
             }
 
             if (playing && !at.VideoPlaying && (voiceLength <= 0f || at.NarrationOver) && !m_Ended)

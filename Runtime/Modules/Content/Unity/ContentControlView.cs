@@ -17,6 +17,10 @@ namespace Evaveo.MRKit.Content
         readonly ContentTexts m_Texts;
         readonly Func<bool> m_Presenter;
         readonly Func<string> m_Role;
+
+        /// <summary>Bouton local « mute » : coupe ou remet le son sur ce casque (ni état partagé ni scénario).</summary>
+        public Func<bool> Muted;
+        public Action<bool> SetMuted;
         List<ContentControls.Button> m_Shown = new List<ContentControls.Button>();
         string m_Signature;
 
@@ -73,7 +77,10 @@ namespace Evaveo.MRKit.Content
             }
             var tabs = new List<MRTabBar.Tab>();
             foreach (var b in m_Shown)
-                tabs.Add(new MRTabBar.Tab { Label = m_Texts.Get(b.Label, b.Id), Class = b.Class });
+            {
+                var label = b.Id == "mute" && Muted != null && Muted() ? m_Texts.Get("btn.unmute", "Son") : m_Texts.Get(b.Label, b.Id);
+                tabs.Add(new MRTabBar.Tab { Label = label, Class = b.Class });
+            }
             var show = tabs.Count > 0;
             if (m_Bar.gameObject.activeSelf != show) m_Bar.gameObject.SetActive(show);
             if (show) m_Bar.SetTabs(tabs, active);
@@ -83,6 +90,13 @@ namespace Evaveo.MRKit.Content
         {
             if (index < 0 || index >= m_Shown.Count) return;
             var id = m_Shown[index].Id;
+            if (id == "mute" && SetMuted != null && Muted != null)
+            {
+                SetMuted(!Muted());
+                m_Signature = null;
+                Rebuild(-1);
+                return;
+            }
             m_Runtime.Button(id);
             m_Signature = null;   // l'onglet allumé suit l'état, pas le dernier appui
             Refresh();
