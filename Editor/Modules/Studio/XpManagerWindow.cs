@@ -18,6 +18,9 @@ namespace Evaveo.MRKit.Editor
         const string Folder = "Packages/com.evaveo.mrkit/Editor/Modules/Studio";
         const string k_TabPref = "GodMode.XpManager.Tab";
         const string k_SelectedPref = "GodMode.XpManager.Selected";
+
+        /// <summary>Id de l'XP sélectionnée dans la fenêtre (vide si aucune).</summary>
+        internal static string SelectedId => EditorPrefs.GetString(k_SelectedPref, "");
         const int k_LogMax = 50;
 
         /// <summary>Pages de la navigation : (nom de l'élément de page, libellé, icône intégrée de l'Editor).</summary>
@@ -245,8 +248,11 @@ namespace Evaveo.MRKit.Editor
             text.Add(sub);
             var star = new Label("BUILD") { name = "star", tooltip = "Scène de cette XP = scène du build." };
             star.AddToClassList("xp-item-star");
+            var delivery = new Label { name = "delivery" };
+            delivery.AddToClassList("xp-item-star");
             item.Add(dot);
             item.Add(text);
+            item.Add(delivery);
             item.Add(star);
             return item;
         }
@@ -259,6 +265,13 @@ namespace Evaveo.MRKit.Editor
             item.Q<Label>("sub").text = def == null ? id : (display == id ? $"v{def.StudioRead().AppVersion}" : $"{id} · v{def.StudioRead().AppVersion}");
             item.Q("dot").style.backgroundColor = def != null ? def.Primary : Color.gray;
             item.Q("star").style.display = def != null && IsBuildScene(def) ? DisplayStyle.Flex : DisplayStyle.None;
+            // Livraison : APK propre, données pour le Hub, ou le Hub lui-même (choix dans l'onglet Build).
+            var delivery = item.Q<Label>("delivery");
+            var mode = def?.Studio()?.Delivery;
+            delivery.text = mode == Core.Modules.XpDelivery.Data ? "HUB" : mode == Core.Modules.XpDelivery.Host ? "APK UNIQUE" : "APK";
+            delivery.tooltip = mode == Core.Modules.XpDelivery.Data ? "Livrée en données dans la bibliothèque du Hub."
+                : mode == Core.Modules.XpDelivery.Host ? "C'est l'APK unique (bibliothèque)." : "Livrée dans son propre APK.";
+            delivery.style.display = def?.Studio() != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         static bool IsBuildScene(Core.ExperienceDefinition def)

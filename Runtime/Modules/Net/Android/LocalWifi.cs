@@ -57,7 +57,7 @@ namespace Evaveo.MRKit.Net
             }
             catch (System.Exception e)
             {
-                SandboxLog.Warn($"lan: cannot read the network interfaces ({e.Message})");
+                MRKitLog.Warn($"lan: cannot read the network interfaces ({e.Message})");
             }
             return false;
         }
@@ -76,19 +76,19 @@ namespace Evaveo.MRKit.Net
                     s_Lock = wifi.Call<AndroidJavaObject>("createMulticastLock", "experis-lan");
                     s_Lock.Call("setReferenceCounted", false);
                     s_Lock.Call("acquire");
-                    SandboxLog.Info("lan: Wi-Fi multicast lock held");
+                    MRKitLog.Info("lan: Wi-Fi multicast lock held");
                 }
                 else if (!hold && s_Lock != null)
                 {
                     s_Lock.Call("release");
                     s_Lock.Dispose();
                     s_Lock = null;
-                    SandboxLog.Info("lan: Wi-Fi multicast lock released");
+                    MRKitLog.Info("lan: Wi-Fi multicast lock released");
                 }
             }
             catch (System.Exception e)
             {
-                SandboxLog.Error($"lan: multicast lock failed ({e.Message}) -- beacons may not be received");
+                MRKitLog.Error($"lan: multicast lock failed ({e.Message}) -- beacons may not be received");
             }
 #endif
         }

@@ -40,7 +40,7 @@ namespace Evaveo.MRKit.UI
             m_Interactable = GetComponent<XRBaseInteractable>();
             if (m_Interactable == null)
             {
-                SandboxLog.Warn($"outline: '{name}' has no interactable, nothing to follow");
+                MRKitLog.Warn($"outline: '{name}' has no interactable, nothing to follow");
                 enabled = false;
                 return;
             }
@@ -49,7 +49,7 @@ namespace Evaveo.MRKit.UI
             if (m_Held == null)
                 m_Held = Resources.Load<Material>("MROutlineHeld");
             if (m_Hover == null || m_Held == null)
-                SandboxLog.Error("outline: Resources/MROutlineHover or MROutlineHeld missing");
+                MRKitLog.Error("outline: Resources/MROutlineHover or MROutlineHeld missing");
 
             m_Interactable.hoverEntered.AddListener(_ => Refresh());
             m_Interactable.hoverExited.AddListener(_ => Refresh());

@@ -29,7 +29,9 @@ namespace Evaveo.MRKit.Editor
         readonly List<BundledAssetGroupSchema> m_Excluded = new List<BundledAssetGroupSchema>();
         public readonly List<string> Report = new List<string>();
 
-        public XpBuildContentFilter(string id)
+        /// <param name="keepStreamingAssets">XP dont les StreamingAssets restent dans l'APK (APK unique : ses XP en
+        /// données lisent leurs fichiers StreamingAssets, ex. vidéos des pôles d'Experis).</param>
+        public XpBuildContentFilter(string id, ICollection<string> keepStreamingAssets = null)
         {
             var others = OtherXpIds(id);
             if (others.Count == 0) return;
@@ -56,6 +58,7 @@ namespace Evaveo.MRKit.Editor
                 {
                     var name = Path.GetFileName(dir);
                     if (!others.Contains(name)) continue;
+                    if (keepStreamingAssets != null && keepStreamingAssets.Contains(name)) continue;
                     var target = Path.Combine(k_Stash, name);
                     Directory.CreateDirectory(k_Stash);
                     if (Directory.Exists(target)) continue; // reste d'un build interrompu : RestoreStash s'en charge

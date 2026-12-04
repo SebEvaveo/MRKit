@@ -1,0 +1,316 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace Evaveo.MRKit.Content
+{
+    /// <summary>
+    /// Joue le scénario d'un <see cref="ContentDocument"/> (spec §4.6) : reçoit les déclencheurs, vérifie les règles et
+    /// leurs conditions, exécute les actions. **Toute action est une écriture de clés d'état** (<see cref="ContentKeys"/>) :
+    /// les systèmes d'affichage (points, fiches, médias, zoom, états) ne font que montrer l'état, sur chaque casque.
+    /// Ne tourne que sur le casque qui a la main (<see cref="ContentAuthority.CanAct"/>). Logique pure.
+    /// </summary>
+    public sealed class ScenarioRunner
+    {
+        /// <summary>Au-delà, une boucle de déclencheurs (pas qui relance un pas…) est coupée et signalée.</summary>
+        public const int MaxDepth = 16;
+
+        readonly ContentDocument m_Doc;
+        readonly IContentState m_State;
+        readonly Func<string> m_Role;
+        int m_Depth;
+
+        public ScenarioRunner(ContentDocument doc, IContentState state, Func<string> role = null)
+        {
+            m_Doc = doc ?? throw new ArgumentNullException(nameof(doc));
+            m_State = state ?? throw new ArgumentNullException(nameof(state));
+            m_Role = role ?? (() => null);
+        }
+
+        public ContentDocument Document => m_Doc;
+        public IContentState State => m_State;
+
+        /// <summary>Problème à l'exécution (entité ou valeur inattendue, boucle) ; le scénario continue.</summary>
+        public event Action<string> Problem;
+
+        /// <summary>
+        /// Départ : pose les états globaux et initiaux absents, puis joue <c>scenario.start</c> et le déclencheur
+        /// <c>start</c> **une seule fois par session** (une reprise d'hôte ou un retour ne les rejoue pas).
+        /// </summary>
+        public void Begin()
+        {
+            foreach (var kv in m_Doc.Globals)
+                if (string.IsNullOrEmpty(m_State.Get(ContentKeys.Global(kv.Key))))
+                    m_State.Set(ContentKeys.Global(kv.Key), kv.Value);
+            foreach (var e in m_Doc.AllEntities)
+                if (e.InitialState != null && string.IsNullOrEmpty(m_State.Get(ContentKeys.State(e.Id))))
+                    m_State.Set(ContentKeys.State(e.Id), e.InitialState);
+            if (m_State.Get(ContentKeys.Started) == "1") return;
+            m_State.Set(ContentKeys.Started, "1");
+            Run(m_Doc.Scenario.Start, Vars());
+            Fire(ContentVocabulary.Start);
+        }
+
+        /// <summary>L'entité a été touchée ou visée : bascule son état si <c>selectToggles</c>, puis déclencheur <c>select</c>.</summary>
+        public void Select(string entity)
+        {
+            var e = m_Doc.Find(entity);
+            if (e == null)
+            {
+                Problem?.Invoke($"select : entité inconnue « {entity} ».");
+                return;
+            }
+            if (e.SelectToggles) ToggleState(e);
+            Fire(ContentVocabulary.Select, ("entity", entity));
+        }
+
+        /// <summary>Un bouton (panneau de contrôle, fiche) a été pressé.</summary>
+        public void Button(string id, string entity = null) =>
+            Fire(ContentVocabulary.Button, ("id", id), ("entity", entity ?? m_State.Get(ContentKeys.Panel)));
+
+        /// <summary>Un média est arrivé au bout.</summary>
+        public void MediaEnded(string entity, string kind) =>
+            Fire(ContentVocabulary.MediaEnd, ("entity", entity), ("kind", kind));
+
+        /// <summary>Un déclencheur, avec ses arguments (comparés aux filtres des règles).</summary>
+        public void Fire(string trigger, params (string key, string value)[] args)
+        {
+            if (!Enter($"déclencheur {trigger}")) return;
+            try
+            {
+                var map = new Dictionary<string, string>();
+                foreach (var (k, v) in args) map[k] = v;
+                foreach (var rule in m_Doc.Scenario.Rules)
+                {
+                    if (rule.On != trigger || !Matches(rule.Filters, map)) continue;
+                    if (!ContentConditions.Holds(rule.If, m_State, m_Role())) continue;
+                    var vars = Vars();
+                    if (map.TryGetValue("entity", out var entity)) vars[ContentVocabulary.VarEntity] = entity;
+                    Run(rule.Do, vars);
+                }
+            }
+            finally
+            {
+                m_Depth--;
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------- actions
+        void Run(IEnumerable<ContentAction> actions, Dictionary<string, string> vars)
+        {
+            foreach (var a in actions)
+                if (ContentConditions.Holds(a.If, m_State, m_Role()))
+                    Execute(a, vars);
+        }
+
+        /// <summary>Exécute une action (outils, tests). Arguments « $… » remplacés par les variables du moment.</summary>
+        public void Execute(ContentAction a, IReadOnlyDictionary<string, string> vars = null)
+        {
+            var v = vars ?? Vars();
+            string Arg(string name) => Resolve(a.Arg(name), v);
+            string EntityArg() => a.HasArg("entity") ? Arg("entity") : Resolve(ContentVocabulary.VarEntity, v);
+
+            switch (a.Do)
+            {
+                case ContentVocabulary.GoToStep: GoToStep(Arg("step")); break;
+                case ContentVocabulary.Next: Move(+1); break;
+                case ContentVocabulary.Previous: Move(-1); break;
+                case ContentVocabulary.EndTour: GoToStep(null); break;
+                case ContentVocabulary.OpenPanel: SetIfEntity(ContentKeys.Panel, EntityArg(), a.Do); break;
+                case ContentVocabulary.ClosePanel: m_State.Set(ContentKeys.Panel, null); break;
+                case ContentVocabulary.PlayMedia:
+                    var media = EntityArg();
+                    if (!Known(media, a.Do)) break;
+                    m_State.Set(ContentKeys.Media, media);
+                    m_State.Set(ContentKeys.MediaStart, m_State.NowMs.ToString(CultureInfo.InvariantCulture));
+                    m_State.Set(ContentKeys.Playing, "1");
+                    break;
+                case ContentVocabulary.PauseMedia: m_State.Set(ContentKeys.Playing, "0"); break;
+                case ContentVocabulary.StopMedia:
+                    m_State.Set(ContentKeys.Playing, null);
+                    m_State.Set(ContentKeys.MediaStart, null);
+                    m_State.Set(ContentKeys.Media, null);
+                    break;
+                case ContentVocabulary.Focus:
+                    if (!SetIfEntity(ContentKeys.Focus, EntityArg(), a.Do)) break;
+                    m_State.Set(ContentKeys.Zoom, "1");
+                    break;
+                case ContentVocabulary.Unfocus:
+                    m_State.Set(ContentKeys.Focus, null);
+                    m_State.Set(ContentKeys.Zoom, null);
+                    break;
+                case ContentVocabulary.Zoom:
+                    int.TryParse(m_State.Get(ContentKeys.Zoom), NumberStyles.Integer, CultureInfo.InvariantCulture, out var level);
+                    int.TryParse(Arg("by") ?? "1", NumberStyles.Integer, CultureInfo.InvariantCulture, out var by);
+                    level = Math.Max(0, level + by);
+                    m_State.Set(ContentKeys.Zoom, level == 0 ? null : level.ToString(CultureInfo.InvariantCulture));
+                    break;
+                case ContentVocabulary.SetState:
+                    if (a.HasArg("global")) SetGlobal(Arg("global"), Arg("value"));
+                    else SetState(m_Doc.Find(EntityArg()), Arg("value"), a.Do);
+                    break;
+                case ContentVocabulary.ToggleState:
+                    var target = m_Doc.Find(EntityArg());
+                    if (target == null) Problem?.Invoke($"toggleState : entité inconnue « {EntityArg()} ».");
+                    else ToggleState(target);
+                    break;
+                case ContentVocabulary.Show: SetIfEntity(ContentKeys.Visible(EntityArg()), EntityArg(), a.Do, "1"); break;
+                case ContentVocabulary.Hide: SetIfEntity(ContentKeys.Visible(EntityArg()), EntityArg(), a.Do, "0"); break;
+                case ContentVocabulary.SetFilter:
+                    var tag = Arg("tag");
+                    if (m_State.Get(ContentKeys.Filter) == (string.IsNullOrEmpty(tag) ? null : tag)) break;
+                    m_State.Set(ContentKeys.Filter, tag);
+                    Fire(ContentVocabulary.FilterChanged, ("tag", tag));
+                    break;
+                case ContentVocabulary.OpenQuiz: SetIfEntity(ContentKeys.Quiz, EntityArg(), a.Do); break;
+                case ContentVocabulary.CloseQuiz: m_State.Set(ContentKeys.Quiz, null); break;
+                case ContentVocabulary.SetMode:
+                    var mode = Arg("mode");
+                    if (mode != ContentKeys.ModeFree && mode != ContentKeys.ModePresentation)
+                    {
+                        Problem?.Invoke($"setMode : mode inconnu « {mode} ».");
+                        break;
+                    }
+                    m_State.Set(ContentKeys.Mode, mode == ContentKeys.ModePresentation ? null : mode);
+                    break;
+                default:
+                    Problem?.Invoke($"action non exécutable « {a.Do} ».");
+                    break;
+            }
+        }
+
+        // ---------------------------------------------------------------------------------------------- pas
+        /// <summary>Change de pas : sortie de l'ancien (actions, <c>stepExit</c>), puis entrée du nouveau. Null = fin de visite.</summary>
+        public void GoToStep(string id)
+        {
+            if (string.IsNullOrEmpty(id)) id = null;
+            var next = m_Doc.Scenario.FindStep(id);
+            if (id != null && next == null)
+            {
+                Problem?.Invoke($"goToStep : pas inconnu « {id} ».");
+                return;
+            }
+            var currentId = m_State.Get(ContentKeys.Step);
+            if (currentId == id) return;
+            if (!Enter($"goToStep {id}")) return;
+            try
+            {
+                var current = m_Doc.Scenario.FindStep(currentId);
+                if (current != null)
+                {
+                    Run(current.Exit, Vars(current.Entity));
+                    Fire(ContentVocabulary.StepExit, ("step", current.Id), ("entity", current.Entity));
+                }
+                m_State.Set(ContentKeys.Step, id);
+                if (next == null) return;
+                Run(next.Enter, Vars(next.Entity));
+                Fire(ContentVocabulary.StepEnter, ("step", next.Id), ("entity", next.Entity));
+            }
+            finally
+            {
+                m_Depth--;
+            }
+        }
+
+        void Move(int delta)
+        {
+            var steps = m_Doc.Scenario.Steps;
+            if (steps.Count == 0) return;
+            var i = m_Doc.Scenario.IndexOf(m_State.Get(ContentKeys.Step));
+            var target = i < 0 ? (delta > 0 ? 0 : -1) : i + delta;
+            GoToStep(target >= 0 && target < steps.Count ? steps[target].Id : null);
+        }
+
+        // -------------------------------------------------------------------------------------------- états
+        void SetState(ContentEntity e, string value, string action)
+        {
+            if (e == null)
+            {
+                Problem?.Invoke($"{action} : entité inconnue.");
+                return;
+            }
+            if (!e.StateValues.Contains(value))
+            {
+                Problem?.Invoke($"{action} : état « {value} » absent des values de « {e.Id} ».");
+                return;
+            }
+            var key = ContentKeys.State(e.Id);
+            if (m_State.Get(key) == value) return;
+            m_State.Set(key, value);
+            Fire(ContentVocabulary.StateChanged, ("entity", e.Id), ("value", value));
+        }
+
+        void ToggleState(ContentEntity e)
+        {
+            var values = e.StateValues;
+            if (values.Count == 0)
+            {
+                Problem?.Invoke($"toggleState : « {e.Id} » n'a pas de composant states.");
+                return;
+            }
+            var i = -1;
+            var current = m_State.Get(ContentKeys.State(e.Id)) ?? e.InitialState;
+            for (var k = 0; k < values.Count; k++)
+                if (values[k] == current) i = k;
+            SetState(e, values[(i + 1) % values.Count], "toggleState");
+        }
+
+        void SetGlobal(string name, string value)
+        {
+            if (string.IsNullOrEmpty(name)) return;
+            var key = ContentKeys.Global(name);
+            if (m_State.Get(key) == (string.IsNullOrEmpty(value) ? null : value)) return;
+            m_State.Set(key, value);
+            Fire(ContentVocabulary.StateChanged, ("global", name), ("value", value));
+        }
+
+        // ---------------------------------------------------------------------------------------------- outils
+        bool Known(string entity, string action)
+        {
+            if (m_Doc.Find(entity) != null) return true;
+            Problem?.Invoke($"{action} : entité inconnue « {entity} ».");
+            return false;
+        }
+
+        bool SetIfEntity(string key, string entity, string action, string value = null)
+        {
+            if (!Known(entity, action)) return false;
+            m_State.Set(key, value ?? entity);
+            return true;
+        }
+
+        bool Enter(string what)
+        {
+            if (m_Depth >= MaxDepth)
+            {
+                Problem?.Invoke($"Scénario : boucle coupée ({what}).");
+                return false;
+            }
+            m_Depth++;
+            return true;
+        }
+
+        Dictionary<string, string> Vars(string entity = null) => new Dictionary<string, string>
+        {
+            [ContentVocabulary.VarEntity] = entity,
+            [ContentVocabulary.VarStep] = m_State.Get(ContentKeys.Step),
+            [ContentVocabulary.VarFocus] = m_State.Get(ContentKeys.Focus),
+            [ContentVocabulary.VarPanel] = m_State.Get(ContentKeys.Panel),
+        };
+
+        static string Resolve(string value, IReadOnlyDictionary<string, string> vars) =>
+            value != null && value.StartsWith("$") ? (vars.TryGetValue(value, out var v) ? v : null) : value;
+
+        static bool Matches(IReadOnlyDictionary<string, string> filters, Dictionary<string, string> args)
+        {
+            foreach (var kv in filters)
+            {
+                if (kv.Value == "*") continue;
+                args.TryGetValue(kv.Key, out var actual);
+                if (actual != kv.Value) return false;
+            }
+            return true;
+        }
+    }
+}

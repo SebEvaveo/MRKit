@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Plateau3D.Tests.EditMode",
     "rootNamespace": "Evaveo.MRKit.Plateau3D.Tests",
-    "references": ["Evaveo.MRKit.Plateau3D", "Evaveo.MRKit.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Evaveo.MRKit.Plateau3D", "Evaveo.MRKit.Json", "Evaveo.MRKit.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

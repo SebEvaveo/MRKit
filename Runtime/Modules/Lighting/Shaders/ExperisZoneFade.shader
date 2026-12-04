@@ -33,7 +33,7 @@ Shader "MRKit/ExperisZoneFade"
             #define USE_FULL_PRECISION_BLIT_TEXTURE
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             // The real room's depth (hands included), the same the Kit's occlusion writes.
-            #include "Packages/com.evaveo.mrkit/Runtime/Modules/Occlusion/Resources/SandboxEnvDepthCore.hlsl"
+            #include "Packages/com.evaveo.mrkit/Runtime/Modules/Occlusion/Resources/EnvDepthCore.hlsl"
 
             // Set by ExperisBoard, shared with GodMode/ExperisSiteClip: world -> board, the half size of the board
             // (xy) and the slab of board-space height the fade applies to (zw), and where the fade starts.

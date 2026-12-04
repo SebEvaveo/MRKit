@@ -25,6 +25,9 @@ namespace Evaveo.MRKit.Editor
         static readonly string[] k_BuildButtons = { "btn-build", "btn-build-run", "btn-apk", "btn-webgl" };
 
         VisualElement m_Root;
+        DropdownField m_Delivery;
+        bool m_Updating;
+        static readonly string[] k_DeliveryLabels = { "APK propre (standalone)", "Bibliothèque du Hub (données)", "APK unique (le Hub)" };
         Label m_Info;
         VisualElement m_Checks;
         VisualElement m_History;
@@ -38,6 +41,28 @@ namespace Evaveo.MRKit.Editor
         {
             m_Root = root;
             var extra = root.Q("build-extra");
+
+            // Livraison de l'XP : son propre APK, ou des données dans la bibliothèque du Hub (APK unique).
+            var deliveryRow = new VisualElement();
+            deliveryRow.AddToClassList("xp-row");
+            m_Delivery = new DropdownField("Livraison", new List<string>(k_DeliveryLabels), 0)
+            {
+                tooltip = "APK propre : l'XP se builde seule. Bibliothèque du Hub : scène et assets publiés en données, " +
+                          "son code part dans l'APK unique. APK unique : cette fiche est le Hub.",
+            };
+            m_Delivery.RegisterValueChangedCallback(e =>
+            {
+                if (m_Updating) return;
+                // L'XP sélectionnée dans la fenêtre, pas la dernière montrée par cet onglet.
+                var xp = XpCatalog.Find(XpManagerWindow.SelectedId);
+                if (xp == null) return;
+                var index = Array.IndexOf(k_DeliveryLabels, e.newValue);
+                say(XpBuild.SetDelivery(xp.Id, ((Core.Modules.XpDelivery)index).ToString()));
+                Show(xp);
+                root.panel?.visualTree.Q<ListView>("xp-list")?.RefreshItems();
+            });
+            deliveryRow.Add(m_Delivery);
+            extra.Add(deliveryRow);
             m_Info = new Label { name = "build-more" };
             m_Info.AddToClassList("xp-build-info");
             extra.Add(m_Info);
@@ -96,6 +121,30 @@ namespace Evaveo.MRKit.Editor
             web.Add(webStop);
             extra.Add(web);
 
+            // Single APK: XPs delivered as data (Studio module, « Livraison »), published apart from any APK.
+            var data = new VisualElement();
+            data.AddToClassList("xp-row");
+            data.Add(new Button(() =>
+            {
+                // L'XP sélectionnée dans la fenêtre, et elle seule.
+                var id = XpManagerWindow.SelectedId;
+                if (string.IsNullOrEmpty(id)) return;
+                say($"Publication de {id} pour la bibliothèque du Hub en cours…");
+                EditorApplication.delayCall += () => { say(XpBuild.PublishData(id)); Show(XpCatalog.Find(id)); };
+            }) { name = "btn-publish-data", text = "Publier cette XP dans le Hub", tooltip = "Scène et assets de CETTE XP → Builds/XpData/Android/<Id> (ses bundles, son catalogue, son entrée dans xps.json). Les autres XP publiées ne bougent pas. Une XP en « APK propre » passe en « Bibliothèque du Hub »." });
+            data.Add(new Button(() =>
+            {
+                say("Publication de toutes les XP en « Bibliothèque du Hub » en cours…");
+                EditorApplication.delayCall += () => { say(XpDataPublisher.PublishAll()); Show(XpCatalog.Find(XpManagerWindow.SelectedId)); };
+            }) { text = "Publier toutes les XP du Hub", tooltip = "Chaque XP en « Bibliothèque du Hub », l'une après l'autre, chacune dans son dossier." });
+            data.Add(new Button(() =>
+            {
+                var dir = Path.GetFullPath(XpDataPublisher.OutputRoot);
+                Directory.CreateDirectory(dir);
+                EditorUtility.RevealInFinder(dir + "/");
+            }) { text = "Dossier des données" });
+            extra.Add(data);
+
             m_Say = say;
             m_Sections = new VisualElement { name = "build-sections" };
             extra.Add(m_Sections);   // Sections des modules (build sur le serveur…), IXpToolSection.Tab = "build".
@@ -131,7 +180,19 @@ namespace Evaveo.MRKit.Editor
             var apk = XpBuild.LastApk(xp.Id);
             var apkInfo = string.IsNullOrEmpty(apk) ? "aucun" : $"{Path.GetFileName(apk)} — {Mb(new FileInfo(apk).Length)}, {File.GetLastWriteTime(apk):yyyy-MM-dd HH:mm}";
             var web = XpBuild.LastWebGL(xp.Id);
-            m_Info.text = $"Dernier APK : {apkInfo}"
+            var studio = xp.StudioRead();
+            m_Updating = true;
+            m_Delivery.SetValueWithoutNotify(k_DeliveryLabels[(int)studio.Delivery]);
+            m_Delivery.SetEnabled(xp.Studio() != null);
+            m_Updating = false;
+            var delivery = studio.Delivery switch
+            {
+                Core.Modules.XpDelivery.Data => $"Données pour l'APK unique (publication d{studio.DataVersion})",
+                Core.Modules.XpDelivery.Host => $"APK unique ({studio.DataUrl})",
+                _ => "APK propre (standalone)",
+            };
+            m_Info.text = $"Livraison : {delivery}"
+                          + $"\nDernier APK : {apkInfo}"
                           + $"\nDernier WebGL : {(string.IsNullOrEmpty(web) ? "aucun" : $"{Path.GetFileName(web)}, {Directory.GetLastWriteTime(web):yyyy-MM-dd HH:mm}")}"
                           + $"\nDernier build : {(last == null ? "aucun enregistré" : $"{last.Date}, {Duration(last.Seconds)}, {(last.Success ? "réussi" : "raté")}")}"
                           + $"\nCache des shaders : {Mb(FolderBytes("Library/ShaderCache"))} (le vider rallonge le build suivant)";

@@ -29,7 +29,7 @@ namespace Evaveo.MRKit.UI
             {
                 var go = new GameObject("EventSystem", typeof(EventSystem), typeof(XRUIInputModule));
                 go.transform.SetParent(parent, false);
-                SandboxLog.Info("created an EventSystem with XRUIInputModule");
+                MRKitLog.Info("created an EventSystem with XRUIInputModule");
                 return;
             }
 
@@ -38,7 +38,7 @@ namespace Evaveo.MRKit.UI
             if (module == null)
             {
                 existing.gameObject.AddComponent<XRUIInputModule>();
-                SandboxLog.Info("added the missing XRUIInputModule");
+                MRKitLog.Info("added the missing XRUIInputModule");
                 return;
             }
 
@@ -46,7 +46,7 @@ namespace Evaveo.MRKit.UI
                 return;
 
             module.enabled = true;
-            SandboxLog.Ok("XRUIInputModule was DISABLED -- enabled it");
+            MRKitLog.Ok("XRUIInputModule was DISABLED -- enabled it");
         }
 
         /// <summary>
@@ -60,7 +60,7 @@ namespace Evaveo.MRKit.UI
 
             if (interactors.Length == 0)
             {
-                SandboxLog.Warn("no NearFarInteractor in the scene -- pointing will not work");
+                MRKitLog.Warn("no NearFarInteractor in the scene -- pointing will not work");
                 return;
             }
 
@@ -73,7 +73,7 @@ namespace Evaveo.MRKit.UI
                 switchedOn++;
             }
 
-            SandboxLog.Ok($"{interactors.Length} Near-Far interactors found, far casting enabled on {switchedOn}");
+            MRKitLog.Ok($"{interactors.Length} Near-Far interactors found, far casting enabled on {switchedOn}");
         }
 
         /// <summary>
@@ -124,7 +124,7 @@ namespace Evaveo.MRKit.UI
         {
             if (prefab == null)
             {
-                SandboxLog.Error($"{owner}: no panel prefab (PF_MRButtonPanel expected)");
+                MRKitLog.Error($"{owner}: no panel prefab (PF_MRButtonPanel expected)");
                 return null;
             }
             var root = Object.Instantiate(prefab);
@@ -132,7 +132,7 @@ namespace Evaveo.MRKit.UI
             var panel = root.GetComponentInChildren<MRButtonPanel>(true);
             if (panel == null)
             {
-                SandboxLog.Error($"{owner}: the panel prefab has no MRButtonPanel");
+                MRKitLog.Error($"{owner}: the panel prefab has no MRButtonPanel");
                 Object.Destroy(root);
                 return null;
             }

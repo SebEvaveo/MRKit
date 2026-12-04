@@ -4,15 +4,15 @@ using UnityEngine;
 namespace Evaveo.MRKit.Table
 {
     /// <summary>
-    /// <see cref="ITableDriver"/> sur <see cref="SandboxRoom"/> / <see cref="SandboxTable"/>, posé par le module
+    /// <see cref="ITableDriver"/> sur <see cref="RoomScan"/> / <see cref="TablePlacement"/>, posé par le module
     /// Placement.Table sur l'objet hôte. Porté de <c>XpBootstrap</c> (<c>SpawnVrRoom</c>, <c>TickFront</c>,
     /// <c>TickFallbackTable</c>) : un plateau demandé devant est reposé tant que la tête n'est pas suivie, une table
     /// scannée trouvée plus tard le prend (<c>AutoTable</c>), et la table de repli n'apparaît que sur « Table virtuelle ».
     /// </summary>
-    public sealed class SandboxTableDriver : MonoBehaviour, ITableDriver
+    public sealed class TablePlacementDriver : MonoBehaviour, ITableDriver
     {
-        SandboxRoom m_Room;
-        SandboxTable m_Table;
+        RoomScan m_Room;
+        TablePlacement m_Table;
         TableSettings m_Settings;
         Transform m_Board;
         VrTable m_VrTable;
@@ -20,15 +20,15 @@ namespace Evaveo.MRKit.Table
         bool m_FrontWanted;
         GameObject m_FallbackTable;
 
-        /// <summary>Le plateau, une fois instancié par <see cref="SandboxTable"/> (null avant).</summary>
+        /// <summary>Le plateau, une fois instancié par <see cref="TablePlacement"/> (null avant).</summary>
         public Transform Board => m_Board;
 
-        public bool OnTable => m_Table != null && m_Table.Current == SandboxTable.Source.Table;
+        public bool OnTable => m_Table != null && m_Table.Current == TablePlacement.Source.Table;
 
         /// <summary>VR seulement : la table de la pièce virtuelle (pièce instanciée au premier appel).</summary>
         public bool HasVrTable => VrMode.Active && VrTableOrNull() != null;
 
-        public void Bind(SandboxRoom room, SandboxTable table, TableSettings settings)
+        public void Bind(RoomScan room, TablePlacement table, TableSettings settings)
         {
             m_Room = room;
             m_Table = table;
@@ -61,7 +61,7 @@ namespace Evaveo.MRKit.Table
             if (m_Table == null)
                 return;
             // Demandé devant mais rien de posé (tête pas encore suivie) : réessayé à chaque frame.
-            if (m_FrontWanted && m_Table.Current == SandboxTable.Source.None)
+            if (m_FrontWanted && m_Table.Current == TablePlacement.Source.None)
                 PlaceFront();
             TickFallbackTable();
         }
@@ -86,7 +86,7 @@ namespace Evaveo.MRKit.Table
             var prefab = VrMode.ResolveRoom(m_Settings?.VrRoom, VrMode.DefaultRoom);
             if (prefab == null)
             {
-                Debug.LogWarning("SandboxTableDriver: full VR without a room (sheet and VRShell empty), board in front.", this);
+                Debug.LogWarning("TablePlacementDriver: full VR without a room (sheet and VRShell empty), board in front.", this);
                 return null;
             }
             var room = Instantiate(prefab, Vector3.zero, Quaternion.identity);
@@ -107,7 +107,7 @@ namespace Evaveo.MRKit.Table
                 return;
             // Comme avant le plan 2 : la table de repli porte le plateau dès qu'il est posé devant (navigateur,
             // autorisation refusée, table introuvable, « Devant moi » ou « Table virtuelle ») — cahier BYMP §5.
-            var wanted = m_Table.Current == SandboxTable.Source.Front;
+            var wanted = m_Table.Current == TablePlacement.Source.Front;
             if (wanted && m_FallbackTable == null)
             {
                 m_FallbackTable = Instantiate(prefab, m_Board, false);

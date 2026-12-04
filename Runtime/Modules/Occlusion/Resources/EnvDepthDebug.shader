@@ -3,7 +3,7 @@
 // dark line every 10 cm. No colour = no depth data there (nothing will be occluded).
 // Checks: both eyes show the same colour on the same object; a hand is red/orange, the far wall
 // blue/violet; bands follow real surfaces and do not slide when the head turns.
-Shader "MRKit/Sandbox/EnvironmentDepthDebug"
+Shader "MRKit/Occlusion/EnvironmentDepthDebug"
 {
     Properties
     {
@@ -26,7 +26,7 @@ Shader "MRKit/Sandbox/EnvironmentDepthDebug"
             #pragma fragment FragDebug
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "SandboxEnvDepth.hlsl"
+            #include "EnvDepth.hlsl"
 
             float _Opacity;
 

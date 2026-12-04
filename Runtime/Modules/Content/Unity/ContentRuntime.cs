@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Evaveo.MRKit.Content
+{
+    /// <summary>
+    /// Le contenu en cours, pour les systèmes du Kit (points, fiches, médias, zoom, états) : enregistré dans le contexte
+    /// des modules par <see cref="DataXpContent"/>. Les systèmes **lisent** <see cref="State"/> et suivent
+    /// <see cref="Changed"/> pour afficher ; ils **signalent** les gestes par <see cref="Select"/>, <see cref="Button"/>,
+    /// <see cref="MediaEnded"/>, ignorés quand ce casque n'a pas la main.
+    /// </summary>
+    public sealed class ContentRuntime
+    {
+        readonly ScenarioRunner m_Runner;
+        readonly Func<bool> m_CanAct;
+        readonly Dictionary<string, Transform> m_Anchors;
+
+        internal ContentRuntime(ContentDocument doc, ContentStateRouter state, ScenarioRunner runner, Func<bool> canAct,
+            Dictionary<string, Transform> anchors)
+        {
+            Document = doc;
+            State = state;
+            m_Runner = runner;
+            m_CanAct = canAct;
+            m_Anchors = anchors;
+            state.Changed += (k, v) => Changed?.Invoke(k, v);
+        }
+
+        public ContentDocument Document { get; }
+        /// <summary>Ce que montre ce casque (vue partagée, ou vue locale en mode Libre).</summary>
+        public ContentStateRouter State { get; }
+        /// <summary>Ce casque peut agir (présentateur, ou mode Libre).</summary>
+        public bool CanAct => m_CanAct();
+        /// <summary>Une clé d'état a changé pour ce casque.</summary>
+        public event Action<string, string> Changed;
+
+        /// <summary>Ancrage de l'entité dans la maquette ; null s'il manque (signalé au départ).</summary>
+        public Transform Anchor(string entity) => entity != null && m_Anchors.TryGetValue(entity, out var t) ? t : null;
+
+        public void Select(string entity)
+        {
+            if (CanAct) m_Runner.Select(entity);
+        }
+
+        public void Button(string id, string entity = null)
+        {
+            if (CanAct) m_Runner.Button(id, entity);
+        }
+
+        public void MediaEnded(string entity, string kind)
+        {
+            if (CanAct) m_Runner.MediaEnded(entity, kind);
+        }
+
+        /// <summary>
+        /// Ancrages des entités sous <paramref name="board"/> : un chemin (« a/b ») ou un nom cherché d'abord sous
+        /// l'ancrage du parent, puis dans toute la maquette. Les absents vont dans <paramref name="missing"/>.
+        /// </summary>
+        public static Dictionary<string, Transform> ResolveAnchors(ContentDocument doc, Transform board, List<string> missing)
+        {
+            var map = new Dictionary<string, Transform>();
+            if (board == null) return map;
+            foreach (var e in doc.AllEntities)
+            {
+                Transform scope = null;
+                if (e.Parent != null) map.TryGetValue(e.Parent.Id, out scope);
+                var t = (scope != null ? Find(scope, e.Anchor) : null) ?? Find(board, e.Anchor);
+                if (t != null) map[e.Id] = t;
+                else missing?.Add($"{e.Id} → {e.Anchor}");
+            }
+            return map;
+        }
+
+        static Transform Find(Transform root, string anchor)
+        {
+            if (string.IsNullOrEmpty(anchor)) return null;
+            if (anchor.Contains("/")) return root.Find(anchor);
+            if (root.name == anchor) return root;
+            foreach (Transform child in root)
+            {
+                var found = Find(child, anchor);
+                if (found != null) return found;
+            }
+            return null;
+        }
+    }
+}

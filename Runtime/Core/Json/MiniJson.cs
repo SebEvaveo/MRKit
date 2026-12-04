@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Evaveo.MRKit.Plateau3D
+namespace Evaveo.MRKit.Json
 {
     /// <summary>
-    /// Petit lecteur JSON (Kit Plateau3D, 2026-12-01) : objets → <see cref="Dictionary{TKey,TValue}"/>, tableaux →
+    /// Petit lecteur JSON du Kit (Plateau3D 2026-12-01, commun depuis le 2026-12-04 : Content) : objets → <see cref="Dictionary{TKey,TValue}"/>, tableaux →
     /// <see cref="List{T}"/>, nombres → <see cref="double"/>, plus string, bool et null. Sert à lire les fichiers du kit
     /// Plateau 3D (carte, packs, faits), dont les objets à clés libres (états par époque) ne passent pas par
     /// <c>JsonUtility</c>. Logique pure, testée. Lève <see cref="FormatException"/> sur un JSON mal formé.

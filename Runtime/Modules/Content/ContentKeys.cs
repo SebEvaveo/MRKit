@@ -1,0 +1,55 @@
+namespace Evaveo.MRKit.Content
+{
+    /// <summary>
+    /// Clés d'état d'une XP en données (spec §6). Les mêmes en partagé (Présentation) et en local (mode Libre).
+    /// Vide = « rien » (pas de pas actif, pas de zoom, pas de fiche…).
+    /// </summary>
+    public static class ContentKeys
+    {
+        public const string Step = "xp.step";
+        public const string Focus = "xp.focus";
+        public const string Zoom = "xp.zoom";
+        public const string Panel = "xp.panel";
+        public const string Media = "xp.media";
+        /// <summary>Début du média sur l'horloge partagée (ms) ; 0 ou vide = inconnu.</summary>
+        public const string MediaStart = "xp.mstart";
+        /// <summary>« 1 » en lecture, « 0 » en pause.</summary>
+        public const string Playing = "xp.playing";
+        public const string Filter = "xp.filter";
+        public const string Quiz = "xp.quiz";
+        /// <summary><see cref="ModePresentation"/> (défaut, clé absente) ou <see cref="ModeFree"/>.</summary>
+        public const string Mode = "xp.mode";
+        /// <summary>« 1 » une fois les actions de départ jouées : une reprise d'hôte ne les rejoue pas.</summary>
+        public const string Started = "xp.started";
+
+        public const string ModePresentation = "presentation";
+        public const string ModeFree = "free";
+
+        const string StatePrefix = "s.";
+        const string GlobalPrefix = "g.";
+        const string VisiblePrefix = "v.";
+
+        /// <summary>État d'une entité (composant <c>states</c>).</summary>
+        public static string State(string entity) => StatePrefix + entity;
+
+        /// <summary>État global.</summary>
+        public static string Global(string name) => GlobalPrefix + name;
+
+        /// <summary>Visibilité forcée d'une entité (<c>show</c> / <c>hide</c>) : « 1 », « 0 », vide = règle du composant.</summary>
+        public static string Visible(string entity) => VisiblePrefix + entity;
+
+        /// <summary>Clé propre aux XP en données (toutes celles ci-dessus).</summary>
+        public static bool IsContentKey(string key) =>
+            key != null && (key.StartsWith("xp.") || key.StartsWith(StatePrefix) || key.StartsWith(GlobalPrefix) || key.StartsWith(VisiblePrefix));
+
+        internal static bool TryEntityOf(string key, string prefix, out string entity)
+        {
+            entity = key != null && key.StartsWith(prefix) ? key.Substring(prefix.Length) : null;
+            return !string.IsNullOrEmpty(entity);
+        }
+
+        internal static bool TryStateEntity(string key, out string entity) => TryEntityOf(key, StatePrefix, out entity);
+        internal static bool TryGlobal(string key, out string name) => TryEntityOf(key, GlobalPrefix, out name);
+        internal static bool TryVisibleEntity(string key, out string entity) => TryEntityOf(key, VisiblePrefix, out entity);
+    }
+}

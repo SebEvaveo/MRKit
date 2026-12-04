@@ -14,7 +14,7 @@ Pas d'étape propre ; utilisé par `Placement.Table`.
 
 ## Services
 
-`SandboxRoom` (séquence autorisation → présence d'une pièce → capture).
+`RoomScan` (séquence autorisation → présence d'une pièce → capture).
 
 ## Paquets requis
 

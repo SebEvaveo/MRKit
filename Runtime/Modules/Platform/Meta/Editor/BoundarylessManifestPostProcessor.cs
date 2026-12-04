@@ -25,6 +25,11 @@ namespace Evaveo.MRKit.Platform.Meta.Editor
 
         public void OnPostGenerateGradleAndroidProject(string path)
         {
+            // APK d'un autre casque (fiche PICO : « Meta Quest Support » décochée le temps du build) : rien de Meta.
+            var openXr = UnityEngine.XR.OpenXR.OpenXRSettings.GetSettingsForBuildTargetGroup(UnityEditor.BuildTargetGroup.Android);
+            if (openXr != null && !System.Linq.Enumerable.Any(openXr.GetFeatures(), f => f.enabled && f.GetType().Name == "MetaQuestFeature"))
+                return;
+
             var manifestPath = Path.Combine(path, "src", "main", "AndroidManifest.xml");
             if (!File.Exists(manifestPath))
             {

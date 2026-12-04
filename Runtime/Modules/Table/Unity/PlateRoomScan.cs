@@ -29,6 +29,18 @@ namespace Evaveo.MRKit.Table
         static void Read(ARBoundingBoxManager boxes, List<ScannedTable> tables, bool tablesOnly)
         {
             tables.Clear();
+            // Casque sans AR Foundation pour le scan (PICO) : sa source donne déjà les formes plates.
+            if (RoomSources.Current is { } source)
+            {
+                if (tablesOnly)
+                {
+                    source.ReadTables(tables);
+                    tables.RemoveAll(t => t.LongSide < k_MinTableTop.x || t.ShortSide < k_MinTableTop.y);
+                }
+                else
+                    source.ReadFurniture(tables);
+                return;
+            }
             if (boxes == null)
                 return;
 
@@ -78,6 +90,11 @@ namespace Evaveo.MRKit.Table
         public static void ReadWalls(ARPlaneManager planes, List<WallSegment> walls)
         {
             walls.Clear();
+            if (RoomSources.Current is { } source)
+            {
+                source.ReadWalls(walls);
+                return;
+            }
             if (planes == null)
                 return;
 

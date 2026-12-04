@@ -11,8 +11,8 @@ namespace Evaveo.MRKit.Table
     /// <summary>
     /// Module « Placement.Table » : étapes <see cref="PermissionStep"/> (accès à la pièce scannée) puis
     /// <see cref="TableStep"/> (plateau sur la table scannée, devant le joueur, ou sur la table de la pièce VR).
-    /// Pose <see cref="SandboxRoom"/> / <see cref="SandboxTable"/> / <see cref="SharedTablePlacement"/> (ceux de la scène
-    /// s'il y en a) et <see cref="SandboxTableDriver"/> sur <see cref="MRHost.Root"/> ; enregistre <see cref="TableStartup"/>,
+    /// Pose <see cref="RoomScan"/> / <see cref="TablePlacement"/> / <see cref="SharedTablePlacement"/> (ceux de la scène
+    /// s'il y en a) et <see cref="TablePlacementDriver"/> sur <see cref="MRHost.Root"/> ; enregistre <see cref="TableStartup"/>,
     /// <see cref="ITableDriver"/>, <see cref="ITablePlacement"/> et <see cref="IContentAnchor"/> (<see cref="TableMeasure"/>),
     /// ainsi que les trois composants de scan / placement pour la colocalisation.
     /// </summary>
@@ -46,10 +46,10 @@ namespace Evaveo.MRKit.Table
                 if (settings.VrRoom == null) settings.VrRoom = def.GetModule<Evaveo.MRKit.VR.VrConfig>()?.Room;
             }
 
-            var room = GetOrAdd<SandboxRoom>(host.Root);
-            var table = GetOrAdd<SandboxTable>(host.Root);
+            var room = GetOrAdd<RoomScan>(host.Root);
+            var table = GetOrAdd<TablePlacement>(host.Root);
             var placement = GetOrAdd<SharedTablePlacement>(host.Root);
-            var driver = host.Ensure<SandboxTableDriver>();
+            var driver = host.Ensure<TablePlacementDriver>();
             driver.Bind(room, table, settings);
 
             var state = new TableStartup();
@@ -100,13 +100,13 @@ namespace Evaveo.MRKit.Table
         }
     }
 
-    /// <summary><see cref="IBoardSurface"/> lu sur <see cref="SandboxTable.Current"/>.</summary>
+    /// <summary><see cref="IBoardSurface"/> lu sur <see cref="TablePlacement.Current"/>.</summary>
     sealed class TableSurface : IBoardSurface
     {
-        readonly SandboxTable m_Table;
+        readonly TablePlacement m_Table;
 
-        public TableSurface(SandboxTable table) => m_Table = table;
+        public TableSurface(TablePlacement table) => m_Table = table;
 
-        public string Surface => m_Table == null || m_Table.Current == SandboxTable.Source.None ? null : m_Table.Current.ToString();
+        public string Surface => m_Table == null || m_Table.Current == TablePlacement.Source.None ? null : m_Table.Current.ToString();
     }
 }

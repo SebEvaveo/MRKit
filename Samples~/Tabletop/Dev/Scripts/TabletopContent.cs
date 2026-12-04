@@ -15,7 +15,7 @@ namespace Evaveo.MRKit.Samples.Tabletop
             m_Context = ctx;
             XrUiSetup.EnsureEventSystem(transform);
             XrUiSetup.EnableFarPointing();
-            SandboxLog.Ok("tabletop: started");
+            MRKitLog.Ok("tabletop: started");
         }
 
         public void End()

@@ -33,7 +33,7 @@ namespace Evaveo.MRKit.Media
             m_Player.renderMode = VideoRenderMode.RenderTexture;
             m_Player.audioOutputMode = VideoAudioOutputMode.AudioSource;
             m_Player.SetTargetAudioSource(0, m_Audio);
-            m_Player.errorReceived += (_, message) => SandboxLog.Error($"{logName}: video error: {message}");
+            m_Player.errorReceived += (_, message) => MRKitLog.Error($"{logName}: video error: {message}");
             m_Player.loopPointReached += _ => Ended?.Invoke();
             // One long video can serve several parts: start on this part as soon as the file is ready.
             m_Player.prepareCompleted += _ => m_Player.time = m_StartTime;
@@ -83,7 +83,7 @@ namespace Evaveo.MRKit.Media
                 if (string.IsNullOrWhiteSpace(file))
                 {
                     MissingFile = true;
-                    SandboxLog.Error($"media: clip '{clip.name}' sans fichier StreamingAssets pour WebGL, vidéo non jouée.");
+                    MRKitLog.Error($"media: clip '{clip.name}' sans fichier StreamingAssets pour WebGL, vidéo non jouée.");
                     return false;
                 }
                 clip = null;

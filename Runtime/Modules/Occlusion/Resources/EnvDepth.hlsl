@@ -1,9 +1,9 @@
-// Shared by SandboxEnvDepth (writes the depth) and SandboxEnvDepthDebug (shows it in colour),
+// Shared by EnvDepth (writes the depth) and EnvDepthDebug (shows it in colour),
 // so the debug view displays exactly what the occlusion uses. The depth math itself lives in
-// SandboxEnvDepthCore.hlsl, shared with every pass that rewrites the depth buffer.
-#ifndef SANDBOX_ENV_DEPTH_INCLUDED
-#define SANDBOX_ENV_DEPTH_INCLUDED
-#include "SandboxEnvDepthCore.hlsl"
+// EnvDepthCore.hlsl, shared with every pass that rewrites the depth buffer.
+#ifndef MRKIT_ENV_DEPTH_INCLUDED
+#define MRKIT_ENV_DEPTH_INCLUDED
+#include "EnvDepthCore.hlsl"
 
 struct Attributes
 {

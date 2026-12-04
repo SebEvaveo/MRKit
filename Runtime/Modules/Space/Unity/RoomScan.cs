@@ -22,7 +22,7 @@ namespace Evaveo.MRKit.Table
     /// bounding box ever shows up, silently.
     /// </para>
     /// </summary>
-    public class SandboxRoom : MonoBehaviour
+    public class RoomScan : MonoBehaviour
     {
 
         [SerializeField]
@@ -40,6 +40,7 @@ namespace Evaveo.MRKit.Table
         ARPlaneManager m_Planes;
         bool m_Paused;
         Coroutine m_WakeCheck;
+        IRoomSource m_Source;
 
         /// <summary>True while the room is being checked again after a wake.</summary>
         public bool IsRecheckingAfterWake => m_WakeCheck != null;
@@ -57,18 +58,18 @@ namespace Evaveo.MRKit.Table
         {
             if (Evaveo.MRKit.Desktop.DesktopMode.Active)
             {
-                SandboxLog.Info("room: browser variant, no room, no anchors");
+                MRKitLog.Info("room: browser variant, no room, no anchors");
                 return;
             }
             if (Evaveo.MRKit.VR.VrMode.Active)
             {
-                SandboxLog.Info("room: full VR, no scan (virtual room)");
+                MRKitLog.Info("room: full VR, no scan (virtual room)");
                 return;
             }
             var origin = FindAnyObjectByType<XROrigin>();
             if (origin == null)
             {
-                SandboxLog.Error("room: no XROrigin, anchors and room scan unavailable");
+                MRKitLog.Error("room: no XROrigin, anchors and room scan unavailable");
                 return;
             }
 
@@ -76,23 +77,31 @@ namespace Evaveo.MRKit.Table
             if (m_Session == null)
             {
                 m_Session = new GameObject("AR Session", typeof(ARSession)).GetComponent<ARSession>();
-                SandboxLog.Info("room: created an ARSession");
+                MRKitLog.Info("room: created an ARSession");
             }
 
             if (FindAnyObjectByType<ARAnchorManager>() == null)
             {
                 origin.gameObject.AddComponent<ARAnchorManager>();
-                SandboxLog.Info("room: added an ARAnchorManager to the XROrigin");
+                MRKitLog.Info("room: added an ARAnchorManager to the XROrigin");
             }
 
             m_Boxes = FindAnyObjectByType<ARBoundingBoxManager>();
             if (m_Boxes == null)
             {
                 m_Boxes = origin.gameObject.AddComponent<ARBoundingBoxManager>();
-                SandboxLog.Info("room: added an ARBoundingBoxManager to the XROrigin");
+                MRKitLog.Info("room: added an ARBoundingBoxManager to the XROrigin");
             }
             m_Boxes.trackablesChanged.AddListener(OnBoxesChanged);
             m_Planes = FindAnyObjectByType<ARPlaneManager>();
+
+            // Casque dont le scan ne passe pas par AR Foundation (PICO) : sa source remplace boîtes et plans.
+            m_Source = RoomSources.Current;
+            if (m_Source != null)
+            {
+                m_Source.Changed += OnSourceChanged;
+                MRKitLog.Info($"room: scan read from {m_Source.GetType().Name}");
+            }
 
             // Ask up front, so the room already scanned on this headset shows up without a button press.
             RequestPermission(null);
@@ -102,7 +111,11 @@ namespace Evaveo.MRKit.Table
         {
             if (m_Boxes != null)
                 m_Boxes.trackablesChanged.RemoveListener(OnBoxesChanged);
+            if (m_Source != null)
+                m_Source.Changed -= OnSourceChanged;
         }
+
+        void OnSourceChanged() => BoxesAddedOrRemoved?.Invoke();
 
         /// <summary>
         /// Headset slept and woke: the Device origin may have moved and the board, panels and anchors
@@ -124,6 +137,15 @@ namespace Evaveo.MRKit.Table
             // The Editor has no Quest runtime to relocalise: nothing to re-check there.
             if (!m_RecheckOnWake || Application.isEditor)
                 return;
+            // A permission dialog paused the app, the headset did not sleep: re-checking would ask again, reopen the
+            // dialog and pause again, forever (Hub, 2026-12-03: the image flickered and passthrough was lost).
+            if (Evaveo.MRKit.Permissions.PermissionQueue.IsAsking ||
+                (Evaveo.MRKit.Permissions.PermissionQueue.LastAnsweredAt >= 0f &&
+                 Time.realtimeSinceStartup - Evaveo.MRKit.Permissions.PermissionQueue.LastAnsweredAt < 2f))
+            {
+                MRKitLog.Info("room: resumed from a permission dialog, not a sleep: no re-check");
+                return;
+            }
 
             if (m_WakeCheck != null)
                 StopCoroutine(m_WakeCheck);
@@ -132,7 +154,7 @@ namespace Evaveo.MRKit.Table
 
         System.Collections.IEnumerator RecheckAfterWake()
         {
-            SandboxLog.Info("room: woke from sleep, re-checking the room before trusting any pose");
+            MRKitLog.Info("room: woke from sleep, re-checking the room before trusting any pose");
 
             var granted = false;
             RequestPermission(() => granted = true);
@@ -145,14 +167,14 @@ namespace Evaveo.MRKit.Table
             {
                 if (!scanRequested && Time.unscaledTime >= deadline)
                 {
-                    SandboxLog.Warn("room: the scanned room did not come back after wake, launching Space Setup");
+                    MRKitLog.Warn("room: the scanned room did not come back after wake, launching Space Setup");
                     RequestScan();
                     scanRequested = true;
                 }
                 yield return null;
             }
 
-            SandboxLog.Ok("room: room tracked again after wake, placing everything again");
+            MRKitLog.Ok("room: room tracked again after wake, placing everything again");
             m_WakeCheck = null;
             RoomFoundAfterWake?.Invoke();
         }
@@ -160,6 +182,8 @@ namespace Evaveo.MRKit.Table
         /// <summary>The room counts once one of its scanned pieces (box or plane) is actively tracked.</summary>
         bool IsRoomTracked()
         {
+            if (m_Source != null)
+                return m_Source.IsRoomTracked;
             if (m_Boxes != null)
                 foreach (var box in m_Boxes.trackables)
                     if (box.trackingState == TrackingState.Tracking)
@@ -175,6 +199,12 @@ namespace Evaveo.MRKit.Table
 
         public string Describe()
         {
+            if (m_Source != null)
+            {
+                var found = new System.Collections.Generic.List<ScannedTable>();
+                m_Source.ReadTables(found);
+                return $"{m_Source.GetType().Name}   tables: {found.Count}";
+            }
             if (m_Boxes == null)
                 return "no box manager";
 
@@ -188,37 +218,45 @@ namespace Evaveo.MRKit.Table
         /// <summary>Permission first, then Meta's Space Setup. Fire-and-forget: results arrive as boxes.</summary>
         public void RequestScan()
         {
-            RequestPermission(() =>
+            // An explicit action: asks again even after a refusal in this session (not after « don't ask again »).
+            RequestPermission(askAgain: true, granted: () =>
             {
+                if (m_Source != null)
+                {
+                    MRKitLog.Info(m_Source.RequestScan() ? "room: headset room capture launched" : "room: room capture refused");
+                    return;
+                }
 #if UNITY_WEBGL
-                SandboxLog.Warn("room: no room scan in a browser build");
+                MRKitLog.Warn("room: no room scan in a browser build");
 #else
                 if (m_Session == null || m_Session.subsystem is not MetaOpenXRSessionSubsystem meta)
                 {
-                    SandboxLog.Error("room: no Meta OpenXR session subsystem, cannot launch the scan");
+                    MRKitLog.Error("room: no Meta OpenXR session subsystem, cannot launch the scan");
                     return;
                 }
 
-                SandboxLog.Info(meta.TryRequestSceneCapture()
+                MRKitLog.Info(meta.TryRequestSceneCapture()
                     ? "room: Space Setup launched"
                     : "room: Space Setup request refused by the runtime");
 #endif
             });
         }
 
-        static void RequestPermission(System.Action granted)
+        void RequestPermission(System.Action granted, bool askAgain = false)
         {
-            // Through the queue: asked while another dialog is up, Android drops the request with no dialog.
-            PermissionQueue.Request(Evaveo.MRKit.Platform.Meta.MetaScene.ScenePermission, granted,
-                dontAskAgain => SandboxLog.Error(dontAskAgain
-                    ? "room: USE_SCENE denied for good -- grant it in Settings > Apps > Permissions"
-                    : "room: USE_SCENE denied -- no scan data will come up"));
+            var permission = m_Source?.ScenePermission ?? Evaveo.MRKit.Platform.Meta.MetaScene.ScenePermission;
+            // Through the queue: asked while another dialog is up, Android drops the request with no dialog. A refusal
+            // is remembered there: not asked again by itself, only by an explicit action (askAgain).
+            PermissionQueue.Request(permission, granted,
+                dontAskAgain => MRKitLog.Error(dontAskAgain
+                    ? $"room: {permission} denied for good -- grant it in Settings > Apps > Permissions"
+                    : $"room: {permission} denied -- no scan data will come up"), askAgain);
         }
 
         void OnBoxesChanged(ARTrackablesChangedEventArgs<ARBoundingBox> args)
         {
             foreach (var box in args.added)
-                SandboxLog.Info($"room: box {box.classifications} {box.size.x:0.00}x{box.size.z:0.00} m");
+                MRKitLog.Info($"room: box {box.classifications} {box.size.x:0.00}x{box.size.z:0.00} m");
             if (args.added.Count > 0 || args.removed.Count > 0)
                 BoxesAddedOrRemoved?.Invoke();
         }

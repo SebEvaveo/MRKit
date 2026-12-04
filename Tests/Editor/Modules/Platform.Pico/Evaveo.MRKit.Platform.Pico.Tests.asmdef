@@ -1,0 +1,16 @@
+{
+    "name": "Evaveo.MRKit.Platform.Pico.Tests",
+    "rootNamespace": "Evaveo.MRKit.Platform.Pico.Tests",
+    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Platform.Pico", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "MRKIT_PLATFORM_PICO"],
+    "versionDefines": [
+        { "name": "com.unity.xr.openxr.picoxr", "expression": "", "define": "MRKIT_PLATFORM_PICO" }
+    ],
+    "noEngineReferences": false
+}

@@ -16,6 +16,10 @@ namespace Evaveo.MRKit.Core
         [Header("Identité")]
         [SerializeField] string m_Id;
         [SerializeField] string m_DisplayName;
+        [Tooltip("Quelques phrases sur l'expérience, montrées par la bibliothèque de l'APK unique.")]
+        [SerializeField, TextArea(2, 6)] string m_Description;
+        [Tooltip("Vignette de l'expérience (bibliothèque de l'APK unique), idéalement 16:9.")]
+        [SerializeField] Texture2D m_Thumbnail;
 
         [Header("Thème")]
         [SerializeField] Color m_Primary = Color.white;
@@ -42,6 +46,8 @@ namespace Evaveo.MRKit.Core
 
         public string Id => m_Id;
         public string DisplayName => m_DisplayName;
+        public string Description => m_Description;
+        public Texture2D Thumbnail => m_Thumbnail;
         public Color Primary => m_Primary;
         public Color Accent => m_Accent;
         public Color Background => m_Background;
@@ -92,7 +98,8 @@ namespace Evaveo.MRKit.Core
                 error = "Id: required, letters and digits only, starting with a letter.";
                 return false;
             }
-            if (m_Board == null)
+            // L'APK unique n'est qu'un lanceur : pas de plateau.
+            if (m_Board == null && GetModule<BuildConfig>()?.Delivery != XpDelivery.Host)
             {
                 error = "Board: a board prefab is required.";
                 return false;

@@ -1,5 +1,8 @@
 /* Direction A, "galet sable". Colours live in variables so a per-XP theme only overrides :root. */
 :root {
+    /* Police du Kit, explicite : sans elle, les panneaux tombent sur la police intégrée d'Unity, absente des bundles
+       des XP en données (textes vides dans le Hub, 2026-12-03). */
+    -unity-font-definition: url("../../Fonts/Inter-Regular UITK.asset");
     --mr-base: #F3EEE3;
     --mr-base-edge: #D9CFBB;
     --mr-text: #3A3631;
@@ -488,3 +491,56 @@
     white-space: normal;
     -unity-text-align: lower-center;
 }
+
+/* Library panel (MRLibraryPanel). Responsive: no fixed size here. The document's width is set by code
+   (MRLibraryPanel.Width), its height follows the content (MRPanelColliders). Wide: list | detail side by side;
+   narrow (mr-library--narrow, set by code under MRLibraryPanel.NarrowBelow): list above detail. Texts and
+   buttons wrap instead of overflowing; the list scrolls past its max height. */
+.mr-library { flex-direction: column; }
+.mr-library .mr-header { flex-wrap: wrap; align-items: flex-start; }
+.mr-library-heading { flex-direction: column; flex-grow: 1; flex-shrink: 1; min-width: 300px; margin-right: 24px; }
+.mr-library-heading .mr-title, .mr-library-heading .mr-subtitle { white-space: normal; }
+.mr-library-tools { flex-direction: row; flex-wrap: wrap; align-items: center; flex-shrink: 1; }
+.mr-library-tools .mr-status { white-space: normal; margin: 0 20px 12px 0; flex-shrink: 1; }
+.mr-library-tools .mr-button { margin: 0 0 12px 0; }
+
+.mr-library-body { flex-direction: row; align-items: flex-start; }
+.mr-library--narrow .mr-library-body { flex-direction: column; align-items: stretch; }
+
+.mr-library-list { width: 34%; min-width: 320px; max-height: 1000px; margin-right: 32px; flex-shrink: 0; }
+.mr-library--narrow .mr-library-list { width: auto; min-width: 0; max-height: 420px; margin: 0 0 24px 0; }
+.mr-library-list .unity-scroll-view__content-container { flex-direction: column; }
+.mr-library-item {
+    min-height: 110px; margin: 0 0 16px 0; padding: 14px 30px;
+    font-size: 34px; color: var(--mr-text); white-space: normal; -unity-text-align: middle-left;
+    background-color: var(--mr-secondary); border-width: 0; border-bottom-width: 8px;
+    border-color: var(--mr-secondary-edge); border-radius: 40px;
+}
+.mr-library-item--selected { color: var(--mr-accent-text); background-color: var(--mr-accent); border-color: var(--mr-accent-edge); }
+
+.mr-library-detail {
+    flex-grow: 1; flex-shrink: 1; min-width: 0; flex-direction: column; padding: 32px;
+    background-color: var(--mr-secondary); border-radius: 48px; overflow: hidden;
+}
+.mr-library-picture {
+    height: 280px; margin-bottom: 20px; border-radius: 32px;
+    background-color: var(--mr-base-edge); -unity-background-scale-mode: scale-and-crop;
+}
+.mr-library--narrow .mr-library-picture { height: 220px; }
+.mr-library-detail-title { font-size: 52px; -unity-font-style: bold; color: var(--mr-text); white-space: normal; }
+.mr-library-badge {
+    align-self: flex-start; font-size: 30px; padding: 6px 22px; margin: 10px 0 18px 0; white-space: normal;
+    color: var(--mr-accent-text); background-color: var(--mr-accent); border-radius: 26px;
+}
+.mr-library-badge--warning { background-color: #C9852C; }
+.mr-library-badge--muted { color: var(--mr-text); background-color: var(--mr-base-edge); }
+.mr-library-text { margin-bottom: 20px; white-space: normal; flex-shrink: 1; }
+.mr-library-facts { flex-direction: row; flex-wrap: wrap; margin-bottom: 12px; }
+.mr-library-fact { flex-direction: column; flex-grow: 0; flex-shrink: 0; width: 46%; margin: 0 4% 14px 0; }
+.mr-library-fact-label { font-size: 26px; color: var(--mr-text-soft); white-space: normal; }
+.mr-library-fact-value { font-size: 32px; color: var(--mr-text); -unity-font-style: bold; white-space: normal; }
+.mr-library-progress { height: 22px; margin-bottom: 20px; border-radius: 11px; background-color: var(--mr-base-edge); overflow: hidden; }
+.mr-library-progress-fill { height: 100%; width: 0%; background-color: var(--mr-accent); }
+.mr-library-actions { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+.mr-library-actions .mr-button { margin: 0 20px 16px 0; white-space: normal; flex-shrink: 1; }
+.mr-library-empty { font-size: 34px; color: var(--mr-text-soft); white-space: normal; }

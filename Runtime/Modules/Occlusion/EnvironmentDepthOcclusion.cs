@@ -13,11 +13,11 @@ namespace Evaveo.MRKit.Occlusion
     /// <para>
     /// AR Foundation 6 does NOT write the environment depth into the depth buffer: it only publishes
     /// it as shader globals (<see cref="ARShaderOcclusion"/>) for shaders that sample it. The board is
-    /// URP Lit, so this puts a full-screen pass on the camera (Resources/SandboxEnvDepth) drawn before
+    /// URP Lit, so this puts a full-screen pass on the camera (Resources/EnvDepth) drawn before
     /// every opaque, which writes that depth into the buffer. Ordinary ZTest then does the rest.
     /// </para>
     /// </summary>
-    public class SandboxEnvironmentDepth : MonoBehaviour
+    public class EnvironmentDepthOcclusion : MonoBehaviour
     {
         static readonly int k_WorldToTracking = Shader.PropertyToID("_SandboxWorldToTracking");
         static readonly int k_FlipV = Shader.PropertyToID("_SandboxDepthFlipV");
@@ -114,7 +114,7 @@ namespace Evaveo.MRKit.Occlusion
             // the space the environment depth matrices are expressed in.
             m_TrackingSpace = camera.transform.parent;
             Application.onBeforeRender += PushWorldToTracking;
-            SandboxLog.Info($"depth: {SystemInfo.graphicsDeviceType}, vertical flip {(m_FlipV ? "ON" : "OFF")}");
+            MRKitLog.Info($"depth: {SystemInfo.graphicsDeviceType}, vertical flip {(m_FlipV ? "ON" : "OFF")}");
             PushWorldToTracking();
 
             var go = camera.gameObject;
@@ -124,10 +124,10 @@ namespace Evaveo.MRKit.Occlusion
             if (go.GetComponent<ARShaderOcclusion>() == null)
                 go.AddComponent<ARShaderOcclusion>();
 
-            var shader = Resources.Load<Shader>("SandboxEnvDepth");
+            var shader = Resources.Load<Shader>("EnvDepth");
             if (shader == null)
             {
-                SandboxLog.Error("depth: shader Resources/SandboxEnvDepth missing");
+                MRKitLog.Error("depth: shader Resources/EnvDepth missing");
                 return;
             }
 
@@ -137,14 +137,14 @@ namespace Evaveo.MRKit.Occlusion
             m_Write = AddFullscreen(camera.transform, "Environment Depth Write", shader);
             m_WriteMaterial = m_Write.sharedMaterial;
 
-            var debugShader = Resources.Load<Shader>("SandboxEnvDepthDebug");
+            var debugShader = Resources.Load<Shader>("EnvDepthDebug");
             if (debugShader != null)
             {
                 m_Debug = AddFullscreen(camera.transform, "Environment Depth Debug", debugShader);
             }
             Apply();
 
-            SandboxLog.Ok("depth: environment depth written to the depth buffer (real objects hide the board)");
+            MRKitLog.Ok("depth: environment depth written to the depth buffer (real objects hide the board)");
         }
 
         /// <summary>
@@ -155,12 +155,12 @@ namespace Evaveo.MRKit.Occlusion
         {
             if (m_Debug == null)
             {
-                SandboxLog.Warn("depth: debug view unavailable (no camera yet, or shader SandboxEnvDepthDebug missing)");
+                MRKitLog.Warn("depth: debug view unavailable (no camera yet, or shader EnvDepthDebug missing)");
                 return;
             }
             m_ShowDebug = !m_ShowDebug;
             Apply();
-            SandboxLog.Info(m_ShowDebug
+            MRKitLog.Info(m_ShowDebug
                 ? "depth: DEBUG view on -- red <0.5 m, orange, yellow, green, cyan, blue, violet >3 m; lines every 10 cm"
                 : "depth: debug view off");
         }
@@ -170,7 +170,7 @@ namespace Evaveo.MRKit.Occlusion
         {
             m_OcclusionEnabled = !m_OcclusionEnabled;
             Apply();
-            SandboxLog.Info($"depth: occlusion {(m_OcclusionEnabled ? "ON" : "OFF (sensor stopped)")}");
+            MRKitLog.Info($"depth: occlusion {(m_OcclusionEnabled ? "ON" : "OFF (sensor stopped)")}");
         }
 
         /// <summary>Reads the depth texture the other way up (if the occlusion is upside down).</summary>
@@ -178,7 +178,7 @@ namespace Evaveo.MRKit.Occlusion
         {
             m_FlipV = !m_FlipV;
             Apply();
-            SandboxLog.Info($"depth: vertical flip {(m_FlipV ? "ON" : "OFF")} ({SystemInfo.graphicsDeviceType})");
+            MRKitLog.Info($"depth: vertical flip {(m_FlipV ? "ON" : "OFF")} ({SystemInfo.graphicsDeviceType})");
         }
 
         /// <summary>Pushes the Inspector values to the occlusion manager and the shaders.</summary>
@@ -247,14 +247,14 @@ namespace Evaveo.MRKit.Occlusion
             {
                 // Not ready yet (or unsupported): try again next frame, say it once.
                 if (!m_HandRemovalFailed)
-                    SandboxLog.Warn($"depth: hand removal {(HandRemoval ? "ON" : "OFF")} refused ({result}), retrying");
+                    MRKitLog.Warn($"depth: hand removal {(HandRemoval ? "ON" : "OFF")} refused ({result}), retrying");
                 m_HandRemovalFailed = true;
                 return;
             }
             m_HandRemovalFailed = false;
             m_HandRemovalApplied = HandRemoval;
             m_HandRemovalSet = true;
-            SandboxLog.Info($"depth: real hands {(HandRemoval ? "REMOVED from" : "kept in")} the depth");
+            MRKitLog.Info($"depth: real hands {(HandRemoval ? "REMOVED from" : "kept in")} the depth");
 #endif
         }
     }

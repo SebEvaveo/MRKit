@@ -1,6 +1,6 @@
 namespace Evaveo.MRKit.Colocation
 {
-    /// <summary>Qui tient le plateau : le placement local de <c>SandboxTable</c> ou le placement partagé.</summary>
+    /// <summary>Qui tient le plateau : le placement local de <c>TablePlacement</c> ou le placement partagé.</summary>
     public enum BoardPlacement
     {
         Local,

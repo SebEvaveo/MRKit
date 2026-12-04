@@ -1,10 +1,10 @@
 // The real room's depth (Meta environment depth, hands included) along any eye ray: the one source of truth for every
-// shader that needs to know where the real world is. Used by SandboxEnvDepth.hlsl (occlusion write + debug view) and
+// shader that needs to know where the real world is. Used by EnvDepth.hlsl (occlusion write + debug view) and
 // by any fullscreen pass that rewrites the depth buffer (e.g. Experis' zone fade): such a pass must put back the real
 // world's depth where it erases virtual content, never the far plane, or the real hand stops hiding the UI drawn after.
 // No struct, no vertex shader here: includers keep their own (blit library, fullscreen triangle...).
-#ifndef SANDBOX_ENV_DEPTH_CORE_INCLUDED
-#define SANDBOX_ENV_DEPTH_CORE_INCLUDED
+#ifndef MRKIT_ENV_DEPTH_CORE_INCLUDED
+#define MRKIT_ENV_DEPTH_CORE_INCLUDED
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
 TEXTURE2D_ARRAY(_EnvironmentDepthTexture);
@@ -19,10 +19,10 @@ int _IsOcclusionOn;
 float _SandboxDepthFlipV;
 // Editor self-test: > 0.5 replaces the sensor with a horizontal world plane at y = _SandboxSyntheticY.
 float _SandboxDepthSynthetic;
-// Reprojection steps (1..6), from SandboxEnvironmentDepth's Inspector.
+// Reprojection steps (1..6), from EnvironmentDepthOcclusion's Inspector.
 float _SandboxDepthIterations;
 float _SandboxSyntheticY;
-// Push-back (m) applied to the real surface, the same for every pass (SandboxEnvironmentDepth sets it).
+// Push-back (m) applied to the real surface, the same for every pass (EnvironmentDepthOcclusion sets it).
 float _SandboxDepthBias;
 
 float LinearFromSymmetricNdc(float ndc)

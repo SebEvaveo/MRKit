@@ -27,7 +27,14 @@ namespace Evaveo.MRKit.Editor
 
         /// <summary>Chemin par défaut, VR complète : <c>Builds/&lt;Id&gt;/&lt;Id&gt;-VR-&lt;version&gt;.apk</c>.</summary>
         public static string DefaultApkPath(string id, string version, bool vr) =>
-            Path.Combine(BuildsFolder, id, vr ? $"{id}-VR-{version}.apk" : $"{id}-{version}.apk").Replace('\\', '/');
+            DefaultApkPath(id, version, vr, Core.Modules.XrHeadset.Quest);
+
+        /// <summary>Chemin par défaut selon le casque : PICO ajoute <c>-Pico</c> (<c>&lt;Id&gt;-Pico-&lt;version&gt;.apk</c>), Quest inchangé.</summary>
+        public static string DefaultApkPath(string id, string version, bool vr, Core.Modules.XrHeadset headset)
+        {
+            var tag = (headset == Core.Modules.XrHeadset.Pico ? "-Pico" : "") + (vr ? "-VR" : "");
+            return Path.Combine(BuildsFolder, id, $"{id}{tag}-{version}.apk").Replace('\\', '/');
+        }
 
         /// <summary>Scène Kit du build VR complète (<c>Evaveo.MRKit.VR.VrShell</c>), chargée avant celle de l'XP.</summary>
         public const string VrShellScene = "Packages/com.evaveo.mrkit/Runtime/Modules/VR/VRShell.unity";
@@ -53,14 +60,35 @@ namespace Evaveo.MRKit.Editor
             return $"OK fiche {id} alignée sur v{version} (code {code}).";
         }
 
-        /// <summary>Dernier APK produit pour cette XP (vide si aucun).</summary>
-        public static string LastApk(string id)
+        /// <summary>Dernier APK produit pour cette XP et le casque de sa fiche (vide si aucun).</summary>
+        public static string LastApk(string id) => LastApk(id, HeadsetOf(XpCatalog.FindDefinition(id)));
+
+        /// <summary>Dernier APK produit pour cette XP et ce casque (vide si aucun).</summary>
+        public static string LastApk(string id, Core.Modules.XrHeadset headset)
         {
-            var path = EditorPrefs.GetString(LastApkKey(id), "");
+            var path = EditorPrefs.GetString(LastApkKey(id, headset), "");
             return File.Exists(path) ? path : "";
         }
 
-        static string LastApkKey(string id) => $"GodMode.XpBuild.LastApk.{id}";
+        // Quest garde l'ancienne clé : les APK déjà buildés restent retrouvés.
+        static string LastApkKey(string id, Core.Modules.XrHeadset headset) =>
+            headset == Core.Modules.XrHeadset.Quest ? $"GodMode.XpBuild.LastApk.{id}" : $"GodMode.XpBuild.LastApk.{id}.{headset}";
+
+        static Core.Modules.XrHeadset HeadsetOf(Core.ExperienceDefinition def) =>
+            def != null && def.StudioRead() != null ? def.StudioRead().Headset : Core.Modules.XrHeadset.Quest;
+
+        /// <summary>Pose le casque visé par la fiche : Quest ou Pico (un APK par casque).</summary>
+        public static string SetHeadset(string id, string headset)
+        {
+            var def = XpCatalog.FindDefinition(id);
+            if (def == null) return $"ERREUR aucune XP \"{id}\".";
+            if (XpSheet.MissingStudio(def) is { } noStudio) return noStudio;
+            if (!Enum.TryParse<Core.Modules.XrHeadset>(headset, true, out var value)) return $"ERREUR casque \"{headset}\" : Quest ou Pico.";
+            def.Studio().SetHeadset(value);
+            EditorUtility.SetDirty(def);
+            AssetDatabase.SaveAssetIfDirty(def);
+            return $"OK {id} buildé pour {value}.";
+        }
 
         public static string Build(string id, string outputApk) => Build(id, outputApk, false, false);
 
@@ -101,6 +129,19 @@ namespace Evaveo.MRKit.Editor
             var scenePath = XpCatalog.ScenePathOf(def);
             if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) return $"ERREUR scène de {id} introuvable.";
             if (vr && !File.Exists(VrShellScene)) return $"ERREUR scène {VrShellScene} absente.";
+            var headset = def.StudioRead().Headset;
+            if (headset == Core.Modules.XrHeadset.Pico && !def.Modules.Any(m => m != null && m.Enabled && m.ModuleId == "Platform.Pico"))
+                return $"ERREUR fiche {id} pour PICO sans le module Platform.Pico (scan de pièce, autorisation SPATIAL_DATA) : XpCli.AddModule(\"{id}\", \"Platform.Pico\").";
+            // Features OpenXR du casque visé, remises dans le finally (un APK = un chargeur OpenXR).
+            var xrSwitch = XrHeadsetSwitch.Apply(headset, out var switchError);
+            if (xrSwitch == null) return $"ERREUR build {headset} : {switchError}.";
+            try
+            {
+            // Garde-fou : un APK MR sans session AR ni passthrough Meta démarre sans réalité mixte (2026-12-03 : réglages
+            // OpenXR écrasés par un fichier neuf, tout coupé, le Hub tournait sans passthrough).
+            if (!vr && MissingMrFeatures(headset) is { Length: > 0 } missing)
+                return $"ERREUR réglages OpenXR Android : {missing} désactivé(s) (Project Settings > XR Plug-in Management > OpenXR > Android). " +
+                       "Sans eux, pas de passthrough ni de session AR : build refusé.";
             var buildScenes = BuildScenes(scenePath, vr);
 
             // Le numéro buildé est le suivant ; il n'est écrit dans la fiche qu'une fois le build réussi.
@@ -117,7 +158,7 @@ namespace Evaveo.MRKit.Editor
                 bumped = true;
                 UnityEngine.Debug.Log($"[XpBuild] {id} : casque en v{highest.Name} (code {highest.Code}) ≥ fiche, build mis à niveau en v{version} (code {code}).");
             }
-            outputApk ??= DefaultApkPath(id, version, vr);
+            outputApk ??= DefaultApkPath(id, version, vr, headset);
 
             var productName = PlayerSettings.productName;
             var appId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
@@ -173,8 +214,11 @@ namespace Evaveo.MRKit.Editor
                 if (development) options |= BuildOptions.Development;
                 if (record.ScriptsOnly) options |= BuildOptions.BuildScriptsOnly;
                 BuildReport report;
+                // APK unique : empreintes et code des XP en données (défaits à la sortie).
+                using (def.StudioRead().Delivery == Core.Modules.XpDelivery.Host ? XpDataPublisher.PrepareHostBuild(def.StudioRead().DataUrl, out _) : null)
                 // Vidéos Addressables / StreamingAssets des autres XP : hors de cet APK (restaurés à la sortie).
-                using (new XpBuildContentFilter(id))
+                using (new XpBuildContentFilter(id, def.StudioRead().Delivery == Core.Modules.XpDelivery.Host
+                           ? XpDataPublisher.DataXps().Select(d => d.Id).ToList() : null))
                     report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                     {
                         scenes = buildScenes,
@@ -199,9 +243,9 @@ namespace Evaveo.MRKit.Editor
                     EditorUtility.SetDirty(def);
                     AssetDatabase.SaveAssetIfDirty(def);
                 }
-                EditorPrefs.SetString(LastApkKey(id), Path.GetFullPath(outputApk));
+                EditorPrefs.SetString(LastApkKey(id, headset), Path.GetFullPath(outputApk));
                 if (run) installAfter = outputApk;
-                return record.Message = $"OK {(vr ? "VR complète " : "")}{outputApk} — v{version} (code {code}), {record.ApkBytes / (1024 * 1024)} Mo.";
+                return record.Message = $"OK {(headset == Core.Modules.XrHeadset.Pico ? "PICO " : "")}{(vr ? "VR complète " : "")}{outputApk} — v{version} (code {code}), {record.ApkBytes / (1024 * 1024)} Mo.";
             }
             catch (Exception e)
             {
@@ -221,6 +265,57 @@ namespace Evaveo.MRKit.Editor
                 EditorBuildSettings.scenes = scenes;
                 if (pipelineChanged) RestorePipelines(savedPipelines);
             }
+            }
+            finally
+            {
+                xrSwitch.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Publie les XP en livraison « Données » pour l'APK unique (bundles + catalogue + <c>xps.json</c> dans
+        /// <c>Builds/XpData/Android</c>). Sans id : toutes. Bloque l'Editor : en CLI, <c>--detach</c>.
+        /// </summary>
+        public static string PublishData(string id = null) => XpDataPublisher.Publish(id);
+
+        /// <summary>Crée la fiche et la scène (lanceur) de l'APK unique. Recompile : en CLI, <c>--detach</c>.</summary>
+        public static string CreateSingleApk(string id, string dataUrl) => XpDataPublisher.CreateHost(id, dataUrl);
+
+        /// <summary>Empreinte du code dont dépend l'XP (comparée à celle de l'APK unique installé).</summary>
+        public static string CodeStamp(string id) => XpCatalog.FindDefinition(id) == null ? $"ERREUR aucune XP \"{id}\"." : $"OK {XpDataPublisher.CodeStamp(id)}";
+
+        /// <summary>Pose le mode de livraison de la fiche : Standalone, Data ou Host (APK unique, avec son adresse de données).</summary>
+        public static string SetDelivery(string id, string delivery, string dataUrl = null)
+        {
+            var def = XpCatalog.FindDefinition(id);
+            if (def == null) return $"ERREUR aucune XP \"{id}\".";
+            if (XpSheet.MissingStudio(def) is { } noStudio) return noStudio;
+            if (!Enum.TryParse<Core.Modules.XpDelivery>(delivery, true, out var mode)) return $"ERREUR livraison \"{delivery}\" : Standalone, Data ou Host.";
+            def.Studio().SetDelivery(mode, dataUrl);
+            EditorUtility.SetDirty(def);
+            AssetDatabase.SaveAssetIfDirty(def);
+            return $"OK {id} en livraison {mode}{(mode == Core.Modules.XpDelivery.Host ? $" ({def.Studio().DataUrl})" : "")}.";
+        }
+
+        /// <summary>Features OpenXR Meta indispensables à un APK MR, désactivées pour Android (vide si tout va bien).</summary>
+        internal static string MissingMrFeatures() => MissingMrFeatures(Core.Modules.XrHeadset.Quest);
+
+        /// <summary>Features indispensables à un APK MR pour <paramref name="headset"/>, désactivées pour Android (vide si tout va bien).</summary>
+        internal static string MissingMrFeatures(Core.Modules.XrHeadset headset)
+        {
+            var settings = UnityEngine.XR.OpenXR.OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
+            if (settings == null) return "réglages OpenXR Android absents";
+            if (headset == Core.Modules.XrHeadset.Pico)
+            {
+                // Session AR (OpenXRExtensions), caméra / passthrough (PassthroughFeature), chargeur PICO (PICOFeature).
+                var pico = new[] { "PICOFeature", "OpenXRExtensions", "PassthroughFeature", "PICOSceneCapture" };
+                return string.Join(", ", pico.Where(n => !settings.GetFeatures().Any(f => f.enabled && f.GetType().Name == n
+                    && f.GetType().Assembly.GetName().Name == "Unity.XR.OpenXR.Features.PICOSupport")));
+            }
+            var needed = new[] { "MetaQuestFeature", "ARSessionFeature", "ARCameraFeature" };
+            var off = needed.Where(n => !settings.GetFeatures().Any(f => f.enabled && f.GetType().Name == n
+                && (n == "MetaQuestFeature" || f.GetType().Namespace?.Contains("Meta") == true))).ToArray();
+            return string.Join(", ", off);
         }
 
         /// <summary>Dossier par défaut du build WebGL : <c>Builds/&lt;Id&gt;/WebGL-&lt;version&gt;</c>.</summary>
@@ -437,15 +532,39 @@ namespace Evaveo.MRKit.Editor
         {
             var def = XpCatalog.FindDefinition(id);
             if (def == null) return $"ERREUR aucune XP \"{id}\".";
-            if (string.IsNullOrEmpty(apk)) apk = LastApk(id);
-            if (string.IsNullOrEmpty(apk) || !File.Exists(apk)) return $"ERREUR aucun APK de {id} : builder d'abord.";
-            var full = Path.GetFullPath(apk);
             var package = PackageOf(def);
-            return OnAllDevices($"{Path.GetFileName(apk)} installé et lancé", device =>
-                Adb($"-s {device} install -r \"{full}\"", out var output, 300000) && output.Contains("Success")
-                    ? LaunchOn(package, device)
-                    : $"ERREUR installation : {Last(output)}");
+            if (!string.IsNullOrEmpty(apk))
+            {
+                if (!File.Exists(apk)) return $"ERREUR APK introuvable : {apk}";
+                var given = Path.GetFullPath(apk);
+                return OnAllDevices($"{Path.GetFileName(apk)} installé et lancé", device => InstallOn(given, package, device));
+            }
+
+            // Sans APK donné : chaque casque reçoit le dernier APK buildé pour sa marque (un APK par casque).
+            var quest = LastApk(id, Core.Modules.XrHeadset.Quest);
+            var pico = LastApk(id, Core.Modules.XrHeadset.Pico);
+            if (string.IsNullOrEmpty(quest) && string.IsNullOrEmpty(pico)) return $"ERREUR aucun APK de {id} : builder d'abord.";
+            return OnAllDevices("installé et lancé", device =>
+            {
+                var headset = DeviceHeadset(device);
+                var file = headset == Core.Modules.XrHeadset.Pico ? pico : quest;
+                return string.IsNullOrEmpty(file)
+                    ? $"ERREUR casque {headset} : aucun APK {headset} de {id} (fiche en {HeadsetOf(def)}, XpBuild.SetHeadset puis builder)."
+                    : InstallOn(Path.GetFullPath(file), package, device);
+            });
         }
+
+        static string InstallOn(string fullApk, string package, string device) =>
+            Adb($"-s {device} install -r \"{fullApk}\"", out var output, 300000) && output.Contains("Success")
+                ? $"{Path.GetFileName(fullApk)} : {LaunchOn(package, device)}"
+                : $"ERREUR installation de {Path.GetFileName(fullApk)} : {Last(output)}";
+
+        /// <summary>Marque du casque (adb : fabricant) : PICO si « pico », sinon Quest.</summary>
+        static Core.Modules.XrHeadset DeviceHeadset(string device) =>
+            Adb($"-s {device} shell getprop ro.product.manufacturer", out var output) &&
+            output.IndexOf("pico", StringComparison.OrdinalIgnoreCase) >= 0
+                ? Core.Modules.XrHeadset.Pico
+                : Core.Modules.XrHeadset.Quest;
 
         /// <summary>
         /// Installe un APK quelconque (ex. téléchargé du serveur de build) sur les casques autorisés et cochés, puis lance

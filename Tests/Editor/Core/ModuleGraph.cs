@@ -16,6 +16,7 @@ namespace Evaveo.MRKit.Core.Tests
         public static readonly IReadOnlyCollection<string> Socle = new[]
         {
             "Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions", "Evaveo.MRKit.Rig", "Evaveo.MRKit.UI", "Evaveo.MRKit.Flow",
+            "Evaveo.MRKit.Json",
         };
 
         /// <summary>Outils Editor communs (Studio) : tout <c>*.Editor</c> du Kit peut s'y brancher.</summary>
@@ -24,6 +25,7 @@ namespace Evaveo.MRKit.Core.Tests
         static readonly IReadOnlyDictionary<string, string[]> k_SocleInner = new Dictionary<string, string[]>
         {
             ["Evaveo.MRKit.Core"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Json"] = Array.Empty<string>(),
             ["Evaveo.MRKit.Permissions"] = new[] { "Evaveo.MRKit.Core" },
             ["Evaveo.MRKit.Rig"] = new[] { "Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions" },
             ["Evaveo.MRKit.UI"] = new[] { "Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions", "Evaveo.MRKit.Rig" },
@@ -33,7 +35,8 @@ namespace Evaveo.MRKit.Core.Tests
         public static readonly IReadOnlyDictionary<string, string[]> Allowed = new Dictionary<string, string[]>
         {
             ["Evaveo.MRKit.Platform.Meta"] = Array.Empty<string>(),
-            ["Evaveo.MRKit.Space"] = new[] { "Evaveo.MRKit.Platform.Meta" },
+            ["Evaveo.MRKit.Platform.Pico"] = new[] { "Evaveo.MRKit.Table" },
+            ["Evaveo.MRKit.Space"] = new[] { "Evaveo.MRKit.Platform.Meta", "Evaveo.MRKit.Table" },
             ["Evaveo.MRKit.Table"] = new[] { "Evaveo.MRKit.Space" },
             ["Evaveo.MRKit.Net"] = Array.Empty<string>(),
             ["Evaveo.MRKit.Colocation"] = new[] { "Evaveo.MRKit.Table", "Evaveo.MRKit.Net", "Evaveo.MRKit.Space" },
@@ -48,6 +51,7 @@ namespace Evaveo.MRKit.Core.Tests
             ["Evaveo.MRKit.Desktop"] = Array.Empty<string>(),
             ["Evaveo.MRKit.Video360"] = new[] { "Evaveo.MRKit.Media" },
             ["Evaveo.MRKit.Plateau3D"] = new[] { "Evaveo.MRKit.Plateau3D" },   // Editor → Unity
+            ["Evaveo.MRKit.Content"] = Array.Empty<string>(),
             ["Evaveo.MRKit.Studio.RemoteBuild"] = new[] { Studio },
             ["Evaveo.MRKit.Evabox.Editor"] = new[] { Studio },
         };

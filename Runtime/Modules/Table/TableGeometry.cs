@@ -136,7 +136,7 @@ namespace Evaveo.MRKit.Table
     /// grid, and the distance from the table to the walls in the four directions of a frame.
     /// <para>
     /// A table frame sits at the table top centre, its +Z across the table (short side) and +X along
-    /// it, like the board of <c>SandboxTable</c>. A rectangle gives two candidate frames (half a turn
+    /// it, like the board of <c>TablePlacement</c>. A rectangle gives two candidate frames (half a turn
     /// apart), a near-square top four: the box alone cannot tell which side is the front, the walls can.
     /// </para>
     /// </summary>

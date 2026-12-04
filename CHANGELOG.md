@@ -4,6 +4,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content : nouveau module, socle des XP en données (spec `docs/kit/spec-xp-data.md` du projet hôte) : `ContentLoader` (`content.json` → entités, composants, scénario, liste des problèmes), `ScenarioRunner` (déclencheurs → actions, toute action = écriture de clés `xp.*` / `s.*` / `g.*` / `v.*`), `ContentStateRouter` (mode Présentation / Libre), `ContentAuthority`, point d'entrée `DataXpContent` et service `ContentRuntime`.
+- Socle : `MiniJson` sort de Plateau3D vers l'assembly `Evaveo.MRKit.Json` (namespace `Evaveo.MRKit.Json`).
+- Platform.Pico : nouveau module (PICO 4 / 4 Ultra) : autorisation `SPATIAL_DATA`, scan Scene Capture lu par l'API native du SDK PICO OpenXR (`PicoRoomSource` : tables, canapés, chaises en boîtes 3D, murs) ; Room Capture lancé par `RoomScan`. Conventions de repère à vérifier au casque.
+- Studio : casque visé sur la fiche (`BuildConfig.Headset` : Quest ou Pico, `XpBuild.SetHeadset`) ; un APK par casque (`<Id>-Pico-<version>.apk`), `XrHeadsetSwitch` coche les features OpenXR Android du casque le temps du build puis les remet ; build PICO refusé sans SDK PICO ou sans module Platform.Pico ; `Install` donne à chaque casque branché le dernier APK de sa marque.
+- Platform.Meta : manifeste `BOUNDARYLESS_APP` seulement quand « Meta Quest Support » est active (pas dans un APK PICO).
+- Placement.Table : `IRoomSource` / `RoomSources`, source de pièce hors AR Foundation ; `PlateRoomScan`, `RoomScan` et `TablePlacement` la lisent quand elle est active (sinon AR Foundation, inchangé).
+- Studio : livraison par XP sur le module Studio (`XpDelivery` : Standalone, Data = bibliothèque du Hub, Host = APK unique avec `DataUrl`), menu « Livraison » dans l'onglet Build et étiquette APK / HUB / APK UNIQUE dans la liste du Gestionnaire.
+- Studio : `XpBuild.PublishData(id)` publie UNE XP pour le Hub (groupe `<Id>-Data` + ses autres groupes `<Id>-…`, son propre catalogue dans `Builds/XpData/<plateforme>/<Id>/`, son entrée dans `xps.json`), `XpDataPublisher.PublishAll` ; garde-fou `XpDataPublisher.Check` / `CheckDependencies` avant toute publication (assets, groupes ou `AssetReference` d'une autre XP, groupe exclu des builds, script sans classe).
+- Studio : `XpBuild.CreateSingleApk(id, url)` crée le Hub (XP du Kit, placement sur table, contenu `XpLibraryContent`) ; son build écrit les empreintes du code des XP en données, un `link.xml` qui garde leur code, autorise le HTTP en clair pour une adresse `http://`.
+- Socle : fiche `ExperienceDefinition` + `Description` et `Thumbnail` (montrées par la bibliothèque) ; une fiche Host n'exige pas de plateau.
+- Flow : `XpLibraryContent` (bibliothèque posée au bord de la table scannée : un catalogue par XP, état, taille, version, Télécharger / Ouvrir / Supprimer, Actualiser, contrôle d'empreinte et des dépendances avant ouverture, hors ligne) et `XpData`.
+- UI : `MRLibraryPanel` + `PF_MRLibraryPanel` (touches 3D `MRKeyLayer`, responsive : largeur réglable `Width`, hauteur qui suit le contenu, liste au-dessus du détail en dessous de `m_NarrowBelow`, textes et boutons qui passent à la ligne, liste défilante).
 
 ## [0.2.2] - 2026-12-02
 
@@ -17,7 +29,7 @@ Une ligne par changement, rangée par module ; une rupture de contrat = version 
 
 ## [0.2.0] - 2026-12-02
 
-- Socle : `MRHost.Ensure<T>()` ; Placement.Table, Net, Colocation posent leurs composants par lui (un `Install` rejoué ne duplique plus `SandboxTableDriver`, `NetSessionRunner`, `ColocationRunner`).
+- Socle : `MRHost.Ensure<T>()` ; Placement.Table, Net, Colocation posent leurs composants par lui (un `Install` rejoué ne duplique plus `TablePlacementDriver`, `NetSessionRunner`, `ColocationRunner`).
 - Socle (rupture) : `StartupPipeline` refuse toute règle de sortie qui nomme une sortie non déclarée, même à côté d'une bonne (exception au lieu de `Problems`, retiré).
 - Socle : sortie `StepExit.Back` (« back ») gérée par le pipeline : l'étape précédente recommence, la scène n'est plus rechargée.
 - Colocation (rupture) : `ColocStep` sans action « back » ; rôle et table lus par `MRContext.Get` (module Net / Placement.Table absent = erreur, plus de repli silencieux sur Solo).
@@ -31,7 +43,7 @@ Une ligne par changement, rangée par module ; une rupture de contrat = version 
 
 ## [0.1.1] - 2026-12-02
 
-- Placement.Table, Colocation : assemblies contraintes par `MRKIT_META_OPENXR` (elles utilisent `SandboxRoom` du module Space) ; un projet sans `com.unity.xr.meta-openxr` compile.
+- Placement.Table, Colocation : assemblies contraintes par `MRKIT_META_OPENXR` (elles utilisent `RoomScan` du module Space) ; un projet sans `com.unity.xr.meta-openxr` compile.
 - Socle : `com.unity.addressables` 2.9.0 ajouté aux dépendances (pipeline de build de Studio, vidéos de Video360).
 - Rig : assets tiers (XRI Starter Assets, Hands Interaction Demo, XR Hands HandVisualizer) livrés dans le paquet.
 

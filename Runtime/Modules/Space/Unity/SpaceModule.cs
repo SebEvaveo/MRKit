@@ -5,7 +5,7 @@ using Evaveo.MRKit.Core.Modules;
 namespace Evaveo.MRKit.Table
 {
     /// <summary>
-    /// Scan de pièce (plans, boîtes de mobilier, Space Setup de Meta) : <see cref="SandboxRoom"/>, posé par le module
+    /// Scan de pièce (plans, boîtes de mobilier, Space Setup de Meta) : <see cref="RoomScan"/>, posé par le module
     /// de table qui le lit. N'ajoute pas d'étape : la demande d'autorisation est celle de Platform.Meta.
     /// </summary>
     public sealed class SpaceModule : IMRModule

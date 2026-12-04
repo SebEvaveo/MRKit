@@ -114,7 +114,7 @@ namespace Evaveo.MRKit.Video360
                 m_Player.audioOutputMode = VideoAudioOutputMode.AudioSource;
                 m_Player.SetTargetAudioSource(0, m_Audio);
             }
-            m_Player.errorReceived += (_, message) => SandboxLog.Error($"video360: {message}");
+            m_Player.errorReceived += (_, message) => MRKitLog.Error($"video360: {message}");
             m_Player.loopPointReached += _ => RaiseFinished();
             m_Player.prepareCompleted += _ =>
             {
@@ -125,7 +125,7 @@ namespace Evaveo.MRKit.Video360
             m_Audio.playOnAwake = false;
             m_Audio.spatialBlend = 0f;
             if (m_SkyboxMaterial == null)
-                SandboxLog.Error("video360: no skybox material on MRVideo360Player");
+                MRKitLog.Error("video360: no skybox material on MRVideo360Player");
         }
 
         void OnDestroy()
@@ -354,7 +354,7 @@ namespace Evaveo.MRKit.Video360
                     return;   // Superseded (another clip, or closed) while loading; already released.
                 if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null)
                 {
-                    SandboxLog.Error($"video360: no Addressables VideoClip at '{key}'");
+                    MRKitLog.Error($"video360: no Addressables VideoClip at '{key}'");
                     return;
                 }
                 m_Player.source = VideoSource.VideoClip;

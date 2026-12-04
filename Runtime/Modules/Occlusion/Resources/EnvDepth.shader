@@ -10,18 +10,18 @@
 //
 // Spaces: _EnvironmentDepthProjectionMatrices are built by ARShaderOcclusion from the raw sensor
 // poses, i.e. in TRACKING space (the camera's parent), not Unity world space. World points go
-// through _SandboxWorldToTracking first (set every frame by SandboxEnvironmentDepth); skipping it
+// through _SandboxWorldToTracking first (set every frame by EnvironmentDepthOcclusion); skipping it
 // shifts every test by the rig offset (floor height, origin moves) and occlusion looks inverted.
-Shader "MRKit/Sandbox/EnvironmentDepthWrite"
+Shader "MRKit/Occlusion/EnvironmentDepthWrite"
 {
     Properties
     {
     }
 
     HLSLINCLUDE
-    #include "SandboxEnvDepth.hlsl"
+    #include "EnvDepth.hlsl"
 
-    // The push-back is the global _SandboxDepthBias (SandboxEnvironmentDepth sets it), shared with every pass that
+    // The push-back is the global _SandboxDepthBias (EnvironmentDepthOcclusion sets it), shared with every pass that
     // rewrites the depth through EnvironmentDeviceDepth: all of them agree on where the real world is.
     float Frag(Varyings input) : SV_Depth
     {

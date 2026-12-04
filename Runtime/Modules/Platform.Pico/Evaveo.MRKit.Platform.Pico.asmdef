@@ -1,0 +1,29 @@
+{
+    "name": "Evaveo.MRKit.Platform.Pico",
+    "rootNamespace": "Evaveo.MRKit.Platform.Pico",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.Permissions",
+        "Evaveo.MRKit.Table",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.OpenXR",
+        "Unity.XR.OpenXR.Features.PICOSupport"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "MRKIT_PLATFORM_PICO"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.openxr.picoxr",
+            "expression": "",
+            "define": "MRKIT_PLATFORM_PICO"
+        }
+    ],
+    "noEngineReferences": false
+}

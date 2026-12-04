@@ -14,7 +14,7 @@ namespace Evaveo.MRKit.Colocation
     /// <c>XpBootstrap.Network</c>) : posé une fois (<see cref="CornerBoard"/>), l'hôte sur sa table, un participant sur
     /// la table de l'hôte retrouvée dans son scan ; coins pincés, suivi de la table après un réveil ou un recentrage.
     /// Ambigu ou introuvable : plateau caché, jamais deviné. Parti seul (<see cref="ColocStep.Unaligned"/>) : le
-    /// plateau reste sur le placement local de <see cref="SandboxTable"/>, et la barre d'état le dit.
+    /// plateau reste sur le placement local de <see cref="TablePlacement"/>, et la barre d'état le dit.
     /// Les services des modules Placement.Table et Net sont lus au premier <c>Start</c>, après toutes les installations.
     /// </summary>
     [AddComponentMenu("")]
@@ -27,10 +27,10 @@ namespace Evaveo.MRKit.Colocation
         ColocationSettings m_Settings;
         Func<string, string> m_Text;
 
-        SandboxRoom m_Room;
-        SandboxTable m_Table;
+        RoomScan m_Room;
+        TablePlacement m_Table;
         SharedTablePlacement m_Placement;
-        SandboxTableDriver m_Driver;
+        TablePlacementDriver m_Driver;
         NetSession m_Session;
         TableSync m_TableSync;
         StatusModel m_Status;
@@ -92,7 +92,7 @@ namespace Evaveo.MRKit.Colocation
             if (m_Context.TryGet(out m_Session))
                 m_Session.SessionsSwapped += OnSessionsSwapped;
             if (m_Table == null || m_Placement == null)
-                Debug.LogError("ColocationRunner: the Placement.Table module is missing (SandboxTable / SharedTablePlacement)", this);
+                Debug.LogError("ColocationRunner: the Placement.Table module is missing (TablePlacement / SharedTablePlacement)", this);
 
             m_Headings = TableHeadingMemory.Decode(PlayerPrefs.GetString(k_HeadingsKey, ""));
             m_SharedBoard = new CornerBoard(m_Settings.BoardHeight, m_Headings);
@@ -186,8 +186,8 @@ namespace Evaveo.MRKit.Colocation
             if (!host && m_Session.Participant == null)
                 return;
             // The board in front (no scanned table yet): it stays shown where it is. Taking it for the shared placement
-            // hid a participant's board for good. Once SandboxTable puts it on a table (AutoTable), the corners are asked.
-            if (!m_Shared && m_Table.Current != SandboxTable.Source.Table)
+            // hid a participant's board for good. Once TablePlacement puts it on a table (AutoTable), the corners are asked.
+            if (!m_Shared && m_Table.Current != TablePlacement.Source.Table)
                 return;
             if (!m_SharedBoard.NeedsReading)
             {
@@ -295,7 +295,7 @@ namespace Evaveo.MRKit.Colocation
 
         /// <summary>
         /// Gone on alone (« Continuer seul ») after the shared placement had taken the board: handed back to
-        /// <see cref="SandboxTable"/>, shown on this headset's table or in front. The host's table found later
+        /// <see cref="TablePlacement"/>, shown on this headset's table or in front. The host's table found later
         /// (Resolved) brings it back to the shared placement (<see cref="Apply"/>).
         /// </summary>
         void TickPlacementMode()

@@ -24,7 +24,7 @@ namespace Evaveo.MRKit.Samples.MinimalMR
                 return;
             m_Panel.SetTitle("Bonjour");
             m_Panel.AddButton(() => m_Presses == 0 ? "Appuyer" : $"Appuyé {m_Presses} fois", () => m_Presses++);
-            SandboxLog.Ok("minimal: started");
+            MRKitLog.Ok("minimal: started");
         }
 
         public void End()

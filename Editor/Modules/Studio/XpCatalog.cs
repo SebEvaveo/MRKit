@@ -300,8 +300,7 @@ namespace Evaveo.MRKit.Editor
             }
             var studio = ModuleConfigEditing.FindModule(so, "Studio");
             studio.FindPropertyRelative("m_ProductName").stringValue = id;
-            studio.FindPropertyRelative("m_PackageId").stringValue = "com.godmode." + id.ToLowerInvariant();
-            so.FindProperty("m_SheetVersion").intValue = 1;
+            studio.FindPropertyRelative("m_PackageId").stringValue = "com.godmode." + id.ToLowerInvariant();            so.FindProperty("m_SheetVersion").intValue = 1;
         }
 
         public static string SetRoles(string id, string admin, string participant, bool singleRole)
@@ -465,7 +464,7 @@ namespace GodMode.XP.{id}
             m_Context = ctx;
             XrUiSetup.EnsureEventSystem(transform);
             XrUiSetup.EnableFarPointing();
-            SandboxLog.Ok(""{id.ToLowerInvariant()}: started"");
+            MRKitLog.Ok(""{id.ToLowerInvariant()}: started"");
         }}
 
         public void End()

@@ -15,7 +15,7 @@ namespace Evaveo.MRKit.Samples.FullVR
             m_Context = ctx;
             XrUiSetup.EnsureEventSystem(transform);
             XrUiSetup.EnableFarPointing();
-            SandboxLog.Ok("fullvr: started");
+            MRKitLog.Ok("fullvr: started");
         }
 
         public void End()

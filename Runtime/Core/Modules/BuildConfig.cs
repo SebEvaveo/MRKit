@@ -23,6 +23,19 @@ namespace Evaveo.MRKit.Core.Modules
         [Tooltip("Chaque build réussi incrémente le code et le dernier nombre de la version.")]
         [SerializeField] bool m_AutoIncrement = true;
 
+        [Header("Casque")]
+        [Tooltip("Casque visé par l'APK : un APK par casque (chacun son chargeur OpenXR). Le build coche les features OpenXR " +
+                 "Android de ce casque le temps du build, puis remet les réglages. PICO : paquet com.unity.xr.openxr.picoxr et module Platform.Pico.")]
+        [SerializeField] XrHeadset m_Headset = XrHeadset.Quest;
+
+        [Header("Livraison")]
+        [Tooltip("Standalone : un APK propre à l'XP. Données : scène et assets publiés pour l'APK unique (XpBuild.PublishData), son code compilé dans l'APK unique. APK unique : cette fiche est le lanceur qui télécharge les XP en données.")]
+        [SerializeField] XpDelivery m_Delivery = XpDelivery.Standalone;
+        [Tooltip("APK unique : adresse où sont publiées les données des XP (dossier qui contient Android/xps.json), ex. http://serveur:8090/xpdata.")]
+        [SerializeField] string m_DataUrl;
+        [Tooltip("Données : numéro de la dernière publication réussie (incrémenté par XpBuild.PublishData).")]
+        [SerializeField] int m_DataVersion;
+
         [Header("Budgets Quest (onglet Optimisation : orange au-delà de 80 %, rouge au-delà)")]
         [Tooltip("Renderers actifs du plateau (≈ draw calls).")]
         [SerializeField, Min(1)] int m_BudgetRenderers = 700;
@@ -42,6 +55,10 @@ namespace Evaveo.MRKit.Core.Modules
         public string AppVersion => m_AppVersion;
         public int VersionCode => m_VersionCode;
         public bool AutoIncrement => m_AutoIncrement;
+        public XrHeadset Headset => m_Headset;
+        public XpDelivery Delivery => m_Delivery;
+        public string DataUrl => m_DataUrl;
+        public int DataVersion => m_DataVersion;
         public int BudgetRenderers => m_BudgetRenderers;
         public int BudgetTriangles => m_BudgetTriangles;
         public int BudgetTextureMB => m_BudgetTextureMB;
@@ -55,6 +72,19 @@ namespace Evaveo.MRKit.Core.Modules
             m_AppVersion = version;
             m_VersionCode = code;
         }
+
+        /// <summary>Pose le casque visé (outil d'édition).</summary>
+        public void SetHeadset(XrHeadset headset) => m_Headset = headset;
+
+        /// <summary>Pose le mode de livraison (outil d'édition).</summary>
+        public void SetDelivery(XpDelivery delivery, string dataUrl = null)
+        {
+            m_Delivery = delivery;
+            if (dataUrl != null) m_DataUrl = dataUrl;
+        }
+
+        /// <summary>Pose le numéro de publication des données (outil d'édition : publication).</summary>
+        public void SetDataVersion(int version) => m_DataVersion = version;
 
         /// <summary>Version suivante : dernier nombre + 1 (« 1.2.9 » → « 1.2.10 »).</summary>
         public static string NextVersion(string version)
@@ -71,7 +101,29 @@ namespace Evaveo.MRKit.Core.Modules
                 return "Version: digits separated by dots, e.g. 1.0.0.";
             if (m_VersionCode < 1)
                 return "VersionCode: must be 1 or more.";
+            if (m_Delivery == XpDelivery.Host && string.IsNullOrWhiteSpace(m_DataUrl))
+                return "DataUrl: required for the single APK (where the XP data is published).";
             return null;
         }
+    }
+
+    /// <summary>Casque visé par un APK (un chargeur OpenXR par APK : un APK par casque).</summary>
+    public enum XrHeadset
+    {
+        /// <summary>Meta Quest (Meta OpenXR + AR Foundation).</summary>
+        Quest = 0,
+        /// <summary>PICO 4 / 4 Ultra (SDK PICO OpenXR, module Platform.Pico).</summary>
+        Pico = 1,
+    }
+
+    /// <summary>Comment une XP arrive sur le casque.</summary>
+    public enum XpDelivery
+    {
+        /// <summary>APK propre à l'XP (code + scène + assets).</summary>
+        Standalone = 0,
+        /// <summary>Scène et assets publiés à part, chargés par l'APK unique ; le code est dans l'APK unique.</summary>
+        Data = 1,
+        /// <summary>Cette fiche est l'APK unique : lanceur, code de toutes les XP en données.</summary>
+        Host = 2,
     }
 }

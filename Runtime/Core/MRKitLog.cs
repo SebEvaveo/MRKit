@@ -12,7 +12,7 @@ namespace Evaveo.MRKit.Core
     /// <c>adb logcat -s Unity</c> while the headset is on someone's head and the panel is not.
     /// </para>
     /// </summary>
-    public static class SandboxLog
+    public static class MRKitLog
     {
         public const int k_MaxLines = 200;
 
@@ -42,9 +42,9 @@ namespace Evaveo.MRKit.Core
             }
 
             if (isError)
-                Debug.LogError($"[SANDBOX] {line}");
+                Debug.LogError($"[MRKit] {line}");
             else
-                Debug.Log($"[SANDBOX] {line}");
+                Debug.Log($"[MRKit] {line}");
 
             Changed?.Invoke();
         }
@@ -54,7 +54,7 @@ namespace Evaveo.MRKit.Core
             lock (s_Lines)
                 s_Lines.Clear();
 
-            Debug.Log("[SANDBOX] log cleared");
+            Debug.Log("[MRKit] log cleared");
             Changed?.Invoke();
         }
 

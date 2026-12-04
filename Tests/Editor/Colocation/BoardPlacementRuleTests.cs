@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 namespace Evaveo.MRKit.Colocation.Tests
 {
-    /// <summary>Quel placement tient le plateau (local de SandboxTable ou partagé) et s'il est montré.</summary>
+    /// <summary>Quel placement tient le plateau (local de TablePlacement ou partagé) et s'il est montré.</summary>
     public class BoardPlacementRuleTests
     {
         [Test]

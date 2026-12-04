@@ -62,7 +62,7 @@ namespace Evaveo.MRKit.Net
                     if (int.TryParse(token, out var number))
                         m_Peers.Add(number);
                 }
-                SandboxLog.Info($"classroom: NAN peers now [{peers}]");
+                MRKitLog.Info($"classroom: NAN peers now [{peers}]");
             }
 
             var dump = m_Aware.PollLines();

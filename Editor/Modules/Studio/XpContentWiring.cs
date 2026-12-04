@@ -24,6 +24,14 @@ namespace Evaveo.MRKit.Editor
             SessionState.SetString(k_Key, pending + id + "|" + scenePath + "\n");
         }
 
+        /// <summary>Retire <paramref name="id"/> des XP à câbler (contenu fourni autrement, ex. APK unique).</summary>
+        internal static void Cancel(string id)
+        {
+            var pending = SessionState.GetString(k_Key, "");
+            var kept = pending.Split('\n').Where(l => l.Contains('|') && l.Split('|')[0] != id);
+            SessionState.SetString(k_Key, string.Concat(kept.Select(l => l + "\n")));
+        }
+
         [DidReloadScripts]
         static void OnReload()
         {

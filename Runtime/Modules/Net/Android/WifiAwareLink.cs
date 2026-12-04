@@ -23,7 +23,7 @@ namespace Evaveo.MRKit.Net
 
     /// <summary>
     /// C# side of the Wi-Fi Aware link: talks to the <c>com.evaveo.awarelink.AwareLink</c> Java
-    /// plugin and pumps its log into <see cref="SandboxLog"/>.
+    /// plugin and pumps its log into <see cref="MRKitLog"/>.
     /// <para>
     /// Polling rather than callbacks: the Java side keeps its own threads, and Unity reads a
     /// snapshot on the main thread. No UnitySendMessage, no marshalling of callbacks, nothing that
@@ -72,13 +72,13 @@ namespace Evaveo.MRKit.Net
             PermissionDenied = false;
             PermissionQueue.Request(k_NearbyWifiPermission, () =>
             {
-                SandboxLog.Ok("NEARBY_WIFI_DEVICES granted");
+                MRKitLog.Ok("NEARBY_WIFI_DEVICES granted");
                 PermissionDenied = false;
                 if (m_Link == null)
                     Initialise();
             }, dontAskAgain =>
             {
-                SandboxLog.Error(dontAskAgain
+                MRKitLog.Error(dontAskAgain
                     ? "NEARBY_WIFI_DEVICES denied for good -- grant 'Nearby devices' in Settings > Apps > Permissions"
                     : "NEARBY_WIFI_DEVICES denied -- the Aware link cannot start");
                 PermissionDenied = true;
@@ -127,17 +127,17 @@ namespace Evaveo.MRKit.Net
                 m_Link = new AndroidJavaObject(k_JavaClass);
                 IsAvailable = m_Link.Call<bool>("init", activity);
 
-                SandboxLog.Ok($"Wi-Fi Aware plugin loaded, radio supported = {IsAvailable}");
+                MRKitLog.Ok($"Wi-Fi Aware plugin loaded, radio supported = {IsAvailable}");
                 DrainJavaLog();
             }
             catch (Exception e)
             {
-                SandboxLog.Error($"could not load the Wi-Fi Aware plugin: {e.Message}");
+                MRKitLog.Error($"could not load the Wi-Fi Aware plugin: {e.Message}");
                 m_Link = null;
                 IsAvailable = false;
             }
 #else
-            SandboxLog.Warn("Wi-Fi Aware is Android only; running in the Editor, the link is disabled");
+            MRKitLog.Warn("Wi-Fi Aware is Android only; running in the Editor, the link is disabled");
             IsAvailable = false;
 #endif
         }
@@ -147,7 +147,7 @@ namespace Evaveo.MRKit.Net
             if (!Guard("StartHost"))
                 return;
 
-            SandboxLog.Info($"starting as HOST on service '{k_ServiceName}'");
+            MRKitLog.Info($"starting as HOST on service '{k_ServiceName}'");
             m_Link.Call("startHost", k_ServiceName);
         }
 
@@ -156,7 +156,7 @@ namespace Evaveo.MRKit.Net
             if (!Guard("StartClient"))
                 return;
 
-            SandboxLog.Info($"starting as CLIENT on service '{k_ServiceName}'");
+            MRKitLog.Info($"starting as CLIENT on service '{k_ServiceName}'");
             m_Link.Call("startClient", k_ServiceName);
         }
 
@@ -165,7 +165,7 @@ namespace Evaveo.MRKit.Net
             if (m_Link == null)
                 return;
 
-            SandboxLog.Info("stopping the Aware link");
+            MRKitLog.Info("stopping the Aware link");
             m_Link.Call("stop");
             DrainJavaLog();
         }
@@ -182,7 +182,7 @@ namespace Evaveo.MRKit.Net
             }
             catch (Exception e)
             {
-                SandboxLog.Error($"sendLine failed: {e.Message}");
+                MRKitLog.Error($"sendLine failed: {e.Message}");
             }
         }
 
@@ -198,7 +198,7 @@ namespace Evaveo.MRKit.Net
             }
             catch (Exception e)
             {
-                SandboxLog.Error($"pollLines failed: {e.Message}");
+                MRKitLog.Error($"pollLines failed: {e.Message}");
                 return string.Empty;
             }
         }
@@ -215,7 +215,7 @@ namespace Evaveo.MRKit.Net
             }
             catch (Exception e)
             {
-                SandboxLog.Error($"getPeers failed: {e.Message}");
+                MRKitLog.Error($"getPeers failed: {e.Message}");
                 return string.Empty;
             }
         }
@@ -224,13 +224,13 @@ namespace Evaveo.MRKit.Net
         {
             if (m_Link == null)
             {
-                SandboxLog.Error($"{what}: plugin not loaded (Editor, or the .jar is missing from the build)");
+                MRKitLog.Error($"{what}: plugin not loaded (Editor, or the .jar is missing from the build)");
                 return false;
             }
 
             if (!IsAvailable)
             {
-                SandboxLog.Error($"{what}: this headset has no Wi-Fi Aware radio -- Quest 3 only, not Quest 3S");
+                MRKitLog.Error($"{what}: this headset has no Wi-Fi Aware radio -- Quest 3 only, not Quest 3S");
                 return false;
             }
 
@@ -244,7 +244,7 @@ namespace Evaveo.MRKit.Net
                 var state = (AwareState)m_Link.Call<int>("getState");
                 if (state != State)
                 {
-                    SandboxLog.Info($"state {State} -> {state}");
+                    MRKitLog.Info($"state {State} -> {state}");
                     State = state;
                 }
 
@@ -252,14 +252,14 @@ namespace Evaveo.MRKit.Net
                 if (!string.IsNullOrEmpty(peer) && peer != PeerAddress)
                 {
                     PeerAddress = peer;
-                    SandboxLog.Ok($"peer address {peer}");
+                    MRKitLog.Ok($"peer address {peer}");
                 }
 
                 DrainJavaLog();
             }
             catch (Exception e)
             {
-                SandboxLog.Error($"poll failed: {e.Message}");
+                MRKitLog.Error($"poll failed: {e.Message}");
             }
         }
 
@@ -272,7 +272,7 @@ namespace Evaveo.MRKit.Net
             foreach (var line in dump.Split('\n'))
             {
                 if (!string.IsNullOrWhiteSpace(line))
-                    SandboxLog.Info($"[java] {line}");
+                    MRKitLog.Info($"[java] {line}");
             }
         }
     }

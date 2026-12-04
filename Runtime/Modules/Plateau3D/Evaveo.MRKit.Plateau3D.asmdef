@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Plateau3D",
     "rootNamespace": "Evaveo.MRKit.Plateau3D",
-    "references": [],
+    "references": ["Evaveo.MRKit.Json"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

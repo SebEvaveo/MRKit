@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Space.Unity",
     "rootNamespace": "Evaveo.MRKit.Table",
-    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions", "Evaveo.MRKit.Platform.Meta", "Unity.XR.CoreUtils", "Unity.XR.ARFoundation", "Unity.XR.ARSubsystems", "Unity.XR.OpenXR", "Unity.XR.MetaOpenXR"],
+    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Permissions", "Evaveo.MRKit.Platform.Meta", "Evaveo.MRKit.Table", "Unity.XR.CoreUtils", "Unity.XR.ARFoundation", "Unity.XR.ARSubsystems", "Unity.XR.OpenXR", "Unity.XR.MetaOpenXR"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

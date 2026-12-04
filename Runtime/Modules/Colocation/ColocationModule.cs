@@ -36,7 +36,7 @@ namespace Evaveo.MRKit.Colocation
             var step = new ColocStep(
                 // Lus au Begin (Net et Placement.Table peuvent être installés après) ; absents = erreur, pas Solo.
                 () => ctx.Get<RoleStep>().Chosen,
-                () => ctx.Get<SandboxTableDriver>().OnTable,
+                () => ctx.Get<TablePlacementDriver>().OnTable,
                 host.Text,
                 runner.Reorient);
             runner.Bind(ctx, step, settings, host.Text);
