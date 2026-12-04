@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content : **vidéo d'étape figée sur sa première image** corrigée (`ContentMediaView`) : le recalage relançait un saut à chaque image avant que le précédent aboutisse ; il attend maintenant 1,5 s et la première image décodée.
 - Content : plusieurs barres de contrôle (`controlPanels`), condition `zoom` ; une barre se reconstruit aussi quand un libellé change (Lecture / Pause). Experis en données : barre d'étape sur le plateau, fiche sans boutons, comme la version livrée.
 - Content : fiche avec `subtitle`, `image`, `icon` et icône par chiffre clé (adresses Addressables, `ContentAssets`), légende de média `caption` ; `MRStepPanel` : en-tête icône + titre + sous-titre ; outil Editor `ContentAddressables.Register` (groupe local non compressé créé au besoin).
 - UI : **panneaux rétablis** : la police imposée le 2026-12-03 (`Inter-Regular UITK` sur `:root` de `Theme.uss` et police par défaut de `MRPanelTextSettings`) est retirée ; les panneaux reprennent la police par défaut et les thèmes des XP (Experis : verre cyan) s'appliquent de nouveau. À revoir autrement : les textes vides des XP en données dans le Hub, que cette police corrigeait.

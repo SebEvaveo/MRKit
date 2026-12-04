@@ -46,6 +46,9 @@ namespace Evaveo.MRKit.Content
         AsyncOperationHandle<VideoClip> m_ClipHandle;
         AsyncOperationHandle<AudioClip> m_VoiceHandle;
         bool m_BoardHidden;
+        // Un saut en cours : la vidéo ne prend sa nouvelle position qu'à la fin du saut. Relancé à chaque image avant
+        // d'aboutir, il ne finissait jamais et l'image restait figée (même piège qu'Experis, m_SeekingBack).
+        float m_SeekUntil;
 
         public ContentMediaView(ContentRuntime runtime, ContentPanelView panel, Settings settings)
         {
@@ -58,6 +61,8 @@ namespace Evaveo.MRKit.Content
                 m_Voice = new Narration(settings.VoiceSource);
             if (settings.Video360 != null)
                 settings.Video360.Finished += On360Finished;
+            if (settings.Player != null)
+                settings.Player.seekCompleted += OnSeekCompleted;
         }
 
         /// <summary>Chaque image : suit l'état (média, lecture, position).</summary>
@@ -142,7 +147,14 @@ namespace Evaveo.MRKit.Content
             var at = NarrationMix.At(elapsed, voiceLength, m_Spec.Start, end);
             var volume = NarrationMix.VideoVolume(m_Settings.Volume, voiceLength > 0f, m_Settings.Duck);
 
-            if (Math.Abs(m_Screen.Time - at.VideoTime) > m_Settings.Tolerance) m_Screen.Seek(at.VideoTime);
+            // Recalage : seulement une fois la vidéo lancée (une image sortie) et le saut précédent laissé finir ; pendant un
+            // saut, time vaut encore l'ancienne position.
+            var decoding = m_Settings.Player != null && m_Settings.Player.frame >= 0;
+            if (Time.unscaledTime >= m_SeekUntil && (decoding || m_SeekUntil == 0f) && Math.Abs(m_Screen.Time - at.VideoTime) > m_Settings.Tolerance)
+            {
+                m_Screen.Seek(at.VideoTime);
+                m_SeekUntil = Time.unscaledTime + 1.5f;
+            }
             m_Screen.SetPlaying(playing && at.VideoPlaying, volume);
 
             if (m_Voice != null && m_Voice.HasClip)
@@ -161,6 +173,8 @@ namespace Evaveo.MRKit.Content
                 m_Runtime.MediaEnded(m_Entity, m_Spec.Kind);
             }
         }
+
+        void OnSeekCompleted(VideoPlayer _) { }
 
         void Tick360(bool playing, double elapsed)
         {
@@ -186,6 +200,7 @@ namespace Evaveo.MRKit.Content
         void StopAll()
         {
             m_Load++;
+            m_SeekUntil = 0f;
             m_Screen?.Stop();
             m_Voice?.Stop();
             if (m_Spec != null && m_Spec.Is360 && m_Settings.Video360 != null && m_Settings.Video360.IsOpen)
@@ -211,6 +226,7 @@ namespace Evaveo.MRKit.Content
             StopAll();
             m_Screen?.Dispose();
             if (m_Settings.Video360 != null) m_Settings.Video360.Finished -= On360Finished;
+            if (m_Settings.Player != null) m_Settings.Player.seekCompleted -= OnSeekCompleted;
         }
     }
 }
