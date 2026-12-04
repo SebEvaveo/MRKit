@@ -85,6 +85,7 @@ namespace Evaveo.MRKit.Content
 
         void Apply()
         {
+            if (m_Panel == null || m_Root == null) return;
             var entity = m_Runtime.State.Get(ContentKeys.Panel);
             var e = m_Runtime.Document.Find(entity);
             var spec = PanelSpec.Read(e);
@@ -123,6 +124,11 @@ namespace Evaveo.MRKit.Content
 
         void Build()
         {
+            if (m_Panel == null)
+            {
+                Dispose();   // fiche détruite (sortie du Play)
+                return;
+            }
             if (m_Spec == null) return;
             m_Panel.SetContent(m_Texts.Get(m_Spec.Title), m_QuizShown ? m_Texts.Get(m_Quiz.Question) : m_Texts.Get(m_Spec.Body));
             m_Panel.SetCaption("");
@@ -269,10 +275,13 @@ namespace Evaveo.MRKit.Content
 
         public void Dispose()
         {
-            m_Panel.ActionClicked -= OnAction;
-            m_Panel.AnswerClicked -= OnAnswer;
-            m_Runtime.Changed -= OnChanged;
             TextSources.Changed -= Build;
+            m_Runtime.Changed -= OnChanged;
+            if (m_Panel != null)
+            {
+                m_Panel.ActionClicked -= OnAction;
+                m_Panel.AnswerClicked -= OnAnswer;
+            }
         }
     }
 }

@@ -88,6 +88,7 @@ namespace Evaveo.MRKit.Content
             var role = m_Role();
             foreach (var i in m_Items)
             {
+                if (i.Point == null) continue;
                 var visible = PoiVisibility.IsVisible(m_Runtime.Document, i.Entity, i.Spec, m_Runtime.State, canAct, role);
                 if (i.Point.gameObject.activeSelf != visible) i.Point.gameObject.SetActive(visible);
             }
@@ -97,6 +98,11 @@ namespace Evaveo.MRKit.Content
 
         void Relabel()
         {
+            if (m_Items.Exists(i => i.Point == null))
+            {
+                Dispose();   // maquette détruite (sortie du Play)
+                return;
+            }
             foreach (var i in m_Items)
                 if (!string.IsNullOrEmpty(i.Spec.Label)) i.Point.SetLabel(m_Texts.Get(i.Spec.Label));
         }

@@ -41,7 +41,12 @@ namespace Evaveo.MRKit.Content
         /// <summary>Recalcule les boutons (état, rôle).</summary>
         public void Refresh()
         {
-            if (m_Bar == null || m_Controls == null) return;
+            if (m_Controls == null) return;
+            if (m_Bar == null)
+            {
+                Dispose();
+                return;
+            }
             var shown = m_Controls.Visible(m_Runtime.State, m_Presenter(), m_Runtime.CanAct, m_Role());
             var active = -1;
             for (var i = 0; i < shown.Count; i++)
@@ -61,6 +66,11 @@ namespace Evaveo.MRKit.Content
 
         void Rebuild(int active)
         {
+            if (m_Bar == null)
+            {
+                Dispose();   // barre détruite (sortie du Play) : plus rien à remplir
+                return;
+            }
             var tabs = new List<MRTabBar.Tab>();
             foreach (var b in m_Shown)
                 tabs.Add(new MRTabBar.Tab { Label = m_Texts.Get(b.Label, b.Id), Class = b.Class });
@@ -80,8 +90,10 @@ namespace Evaveo.MRKit.Content
 
         public void Dispose()
         {
-            if (m_Bar == null || m_Controls == null) return;
-            m_Bar.TabSelected -= OnTab;
+            TextSources.Changed -= Rebuild;
+            m_Runtime.Changed -= OnChanged;
+            if ((object)m_Bar == null || m_Controls == null) return;
+            if (m_Bar != null) m_Bar.TabSelected -= OnTab;
             m_Runtime.Changed -= OnChanged;
             TextSources.Changed -= Rebuild;
         }
