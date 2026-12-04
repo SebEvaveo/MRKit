@@ -57,7 +57,7 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
   `{ "focus": "pole1", "media": "" }`), `hideWhenOpen`. Le point déjà posé sous l'ancrage (sans descendre dans
   l'ancrage d'une autre entité) est repris ; sinon `PF_PoiPoint` est posé. Un invité en Présentation ne voit pas les
   points (ils ne feraient rien) ; `show` / `hide` forcent.
-- `panel` : `title`, `body`, `figures` [{ `value`, `label` }], `noteTitle` / `note` (encadré), `media`, `buttons`
+- `panel` : `title`, `subtitle`, `body`, `image` et `icon` (adresses Addressables de Texture2D), `figures` [{ `value`, `label`, `icon` }], `noteTitle` / `note` (encadré), `media`, `buttons`
   (ids → déclencheur `button` ; libellés = clés `btn.<id>`, `btn.pause` en lecture). Un invité n'a pas de boutons.
 - `quiz` : `question`, `answers`, `right`, `explanation`, `kind` (`choice` / `trueFalse`). Montré quand `xp.quiz` =
   l'entité de la fiche ; la réponse reste sur le casque (déclencheur `quizAnswered`, `right` = `true` / `false`).
@@ -84,7 +84,7 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
 ## Médias
 
 - `media` : `kind` (`video`, `360`), `clip` (adresse Addressables — ni dossier ni extension —, sinon chemin
-  StreamingAssets ou URL), `start` / `end` (secondes, extrait d'un long fichier), `voice` (adresse d'un AudioClip).
+  StreamingAssets ou URL), `start` / `end` (secondes, extrait d'un long fichier), `voice` (adresse d'un AudioClip), `caption` (clé de la légende sous le média : source, crédit).
 - Vidéo d'étape : dans la fiche ; l'extrait boucle tant que la voix parle, le son de la vidéo reste baissé
   (`m_VideoDuck`) quand il y a une voix ; fin = déclencheur `mediaEnd` (`kind` = `video`).
 - Vidéo 360 : lecteur du Kit `MRVideo360Player` branché sur `DataXpContent` ; maquette (`m_HideBoardDuring360`) et

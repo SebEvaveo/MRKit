@@ -669,3 +669,10 @@
     font-size: 32px;
 }
 
+
+/* Fiche d'étape : en-tête (icône + titre + sous-titre), icône de chiffre clé. */
+.mr-step-header { flex-direction: row; align-items: center; flex-shrink: 0; }
+.mr-step-header-icon { width: 96px; height: 96px; margin-right: 24px; flex-shrink: 0; }
+.mr-step-heading { flex-direction: column; flex-grow: 1; flex-shrink: 1; }
+.mr-step-subtitle { font-size: 34px; color: var(--mr-text-soft); white-space: normal; margin-bottom: 8px; }
+.mr-step-figure-icon { width: 64px; height: 64px; margin-bottom: 6px; }

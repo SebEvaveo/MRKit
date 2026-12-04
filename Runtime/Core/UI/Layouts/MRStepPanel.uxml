@@ -2,7 +2,13 @@
     <!-- Fiche d'étape (XP en données, module Content) : titre, texte, image ou vidéo + chiffres clés, ou les réponses
          du quiz à leur place, encadré, légende, une rangée de boutons. Repris de la fiche d'Experis. -->
     <ui:VisualElement name="panel" class="mr-panel mr-media mr-step">
-        <ui:Label name="title" class="mr-title" />
+        <ui:VisualElement name="header" class="mr-step-header">
+            <ui:Image name="header-icon" class="mr-step-header-icon" />
+            <ui:VisualElement class="mr-step-heading">
+                <ui:Label name="title" class="mr-title" />
+                <ui:Label name="subtitle" class="mr-subtitle mr-step-subtitle" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:Label name="body" class="mr-body" />
         <ui:VisualElement name="main" class="mr-step-main">
             <ui:VisualElement name="frame" class="mr-picture-frame mr-step-frame">

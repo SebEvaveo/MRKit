@@ -19,6 +19,7 @@ namespace Evaveo.MRKit.UI
         {
             public string Value;
             public string Label;
+            public Texture Icon;
             public bool IsEmpty => string.IsNullOrWhiteSpace(Value);
         }
 
@@ -27,6 +28,10 @@ namespace Evaveo.MRKit.UI
         /// <summary>Une réponse du quiz, par indice.</summary>
         public event Action<int> AnswerClicked;
 
+        Label m_Subtitle;
+        Image m_HeaderIcon;
+        Texture m_HeaderTexture;
+        string m_SubtitleText = "";
         Label m_Title, m_Body, m_Caption, m_Result, m_NoteTitle, m_NoteText;
         Image m_Picture;
         VisualElement m_Main, m_Frame, m_Figures, m_Quiz, m_Answers, m_Actions, m_Note;
@@ -45,6 +50,9 @@ namespace Evaveo.MRKit.UI
             if (root == null)
                 return;
             m_Title = root.Q<Label>("title");
+            m_Subtitle = root.Q<Label>("subtitle");
+            m_HeaderIcon = root.Q<Image>("header-icon");
+            if (m_HeaderIcon != null) m_HeaderIcon.scaleMode = ScaleMode.ScaleToFit;
             m_Body = root.Q<Label>("body");
             m_Caption = root.Q<Label>("caption");
             m_Result = root.Q<Label>("result");
@@ -74,6 +82,24 @@ namespace Evaveo.MRKit.UI
                 m_Body.text = m_BodyText;
                 m_Body.style.display = string.IsNullOrEmpty(m_BodyText) ? DisplayStyle.None : DisplayStyle.Flex;
             }
+        }
+
+        /// <summary>Sous-titre sous le titre ; vide = caché.</summary>
+        public void SetSubtitle(string subtitle)
+        {
+            m_SubtitleText = subtitle ?? "";
+            if (m_Subtitle == null) return;
+            m_Subtitle.text = m_SubtitleText;
+            m_Subtitle.style.display = string.IsNullOrEmpty(m_SubtitleText) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        /// <summary>Icône d'en-tête ; null = cachée.</summary>
+        public void SetHeaderIcon(Texture icon)
+        {
+            m_HeaderTexture = icon;
+            if (m_HeaderIcon == null) return;
+            m_HeaderIcon.image = icon;
+            m_HeaderIcon.style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>Image ou rendu de vidéo ; null = pas de cadre (les chiffres prennent la largeur).</summary>
@@ -132,6 +158,8 @@ namespace Evaveo.MRKit.UI
         void Refresh()
         {
             SetContent(m_TitleText, m_BodyText);
+            SetSubtitle(m_SubtitleText);
+            SetHeaderIcon(m_HeaderTexture);
             SetPicture(m_PictureTexture);
             SetCaption(m_CaptionText);
             BuildActions();
@@ -167,6 +195,12 @@ namespace Evaveo.MRKit.UI
                 if (f.IsEmpty) continue;
                 var item = new VisualElement();
                 item.AddToClassList("mr-step-figure");
+                if (f.Icon != null)
+                {
+                    var icon = new Image { image = f.Icon, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+                    icon.AddToClassList("mr-step-figure-icon");
+                    item.Add(icon);
+                }
                 var value = new Label(f.Value.Trim());
                 value.AddToClassList("mr-step-figure-value");
                 var label = new Label(f.Label ?? "");

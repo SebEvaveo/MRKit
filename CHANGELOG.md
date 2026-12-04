@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content : fiche avec `subtitle`, `image`, `icon` et icône par chiffre clé (adresses Addressables, `ContentAssets`), légende de média `caption` ; `MRStepPanel` : en-tête icône + titre + sous-titre ; outil Editor `ContentAddressables.Register` (groupe local non compressé créé au besoin).
 - UI : **panneaux rétablis** : la police imposée le 2026-12-03 (`Inter-Regular UITK` sur `:root` de `Theme.uss` et police par défaut de `MRPanelTextSettings`) est retirée ; les panneaux reprennent la police par défaut et les thèmes des XP (Experis : verre cyan) s'appliquent de nouveau. À revoir autrement : les textes vides des XP en données dans le Hub, que cette police corrigeait.
 - UI : `MRTabBar` : un onglet sans icône porte son libellé sur `Button.text` (les touches 3D de `MRKeyLayer` n'affichaient plus rien).
 - Content (étape 6 du pilote) : panneau de contrôle déclaré (`controlPanel` : barre `MRTabBar` de la maquette, boutons `for` presenter / actors, `when`, `active`, `ContentControlView`) ; fiche au thème de la fiche, posée au-dessus du centre du plateau quand une zone est zoomée (sans trait) ; ancrage « . » = la maquette elle-même.

@@ -32,6 +32,7 @@ namespace Evaveo.MRKit.Content
         readonly Transform m_Root;
         readonly MRLeaderLine m_Leader;
         readonly Vector3 m_BaseScale;
+        readonly ContentAssets m_Assets = new ContentAssets();
 
         string m_Entity;
         PanelSpec m_Spec;
@@ -67,7 +68,7 @@ namespace Evaveo.MRKit.Content
         public void SetMediaTexture(Texture texture)
         {
             m_MediaTexture = texture;
-            if (m_Spec != null && !m_QuizShown) m_Panel.SetPicture(texture);
+            if (m_Spec != null && !m_QuizShown) Build();
         }
 
         /// <summary>La maquette sait zoomer (sinon les boutons Zoom sont retirés).</summary>
@@ -131,7 +132,11 @@ namespace Evaveo.MRKit.Content
             }
             if (m_Spec == null) return;
             m_Panel.SetContent(m_Texts.Get(m_Spec.Title), m_QuizShown ? m_Texts.Get(m_Quiz.Question) : m_Texts.Get(m_Spec.Body));
-            m_Panel.SetCaption("");
+            m_Panel.SetSubtitle(m_Texts.Get(m_Spec.Subtitle));
+            m_Panel.SetHeaderIcon(m_Assets.Texture(m_Spec.Icon, Build));
+            var media = MediaSpec.Read(m_Runtime.Document.Find(m_Spec.Media));
+            var playingHere = media != null && m_Runtime.State.Get(ContentKeys.Media) == m_Spec.Media;
+            m_Panel.SetCaption(playingHere ? m_Texts.Get(media.Caption) : "");
             m_Panel.SetNote(m_Texts.Get(m_Spec.NoteTitle), m_Texts.Get(m_Spec.Note));
             if (m_QuizShown)
             {
@@ -140,10 +145,11 @@ namespace Evaveo.MRKit.Content
             }
             else
             {
-                m_Panel.SetPicture(m_MediaTexture);
+                // Vidéo de la fiche en cours, sinon l'image de la fiche.
+                m_Panel.SetPicture(m_MediaTexture != null && playingHere ? m_MediaTexture : m_Assets.Texture(m_Spec.Image, Build));
                 var figures = new List<MRStepPanel.Figure>();
                 foreach (var f in m_Spec.Figures)
-                    figures.Add(new MRStepPanel.Figure { Value = f.Value, Label = m_Texts.Get(f.Label) });
+                    figures.Add(new MRStepPanel.Figure { Value = f.Value, Label = m_Texts.Get(f.Label), Icon = m_Assets.Texture(f.Icon, Build) });
                 m_Panel.ShowStep(figures);
             }
             BuildButtons();
@@ -275,6 +281,7 @@ namespace Evaveo.MRKit.Content
 
         public void Dispose()
         {
+            m_Assets.Dispose();
             TextSources.Changed -= Build;
             m_Runtime.Changed -= OnChanged;
             if (m_Panel != null)

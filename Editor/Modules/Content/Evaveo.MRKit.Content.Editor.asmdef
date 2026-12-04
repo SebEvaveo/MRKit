@@ -1,0 +1,11 @@
+{
+    "name": "Evaveo.MRKit.Content.Editor",
+    "rootNamespace": "Evaveo.MRKit.Content",
+    "references": ["Evaveo.MRKit.Content", "Evaveo.MRKit.Core", "Unity.Addressables", "Unity.Addressables.Editor"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

@@ -49,13 +49,21 @@ namespace Evaveo.MRKit.Content
     {
         public string Value;
         public string Label;
+        /// <summary>Adresse Addressables d'une icône (Texture2D), facultative.</summary>
+        public string Icon;
     }
 
     /// <summary>Composant <c>panel</c> (spec §4.4) : la fiche accrochée au point.</summary>
     public sealed class PanelSpec
     {
         public string Title;
+        /// <summary>Clé du sous-titre (sous le titre), facultatif.</summary>
+        public string Subtitle;
         public string Body;
+        /// <summary>Adresse Addressables d'une image (Texture2D) montrée quand il n'y a pas de vidéo en cours.</summary>
+        public string Image;
+        /// <summary>Adresse Addressables de l'icône d'en-tête (Texture2D).</summary>
+        public string Icon;
         public readonly List<FigureSpec> Figures = new List<FigureSpec>();
         /// <summary>Encadré sous le contenu (titre + texte, clés), ex. « SERVICE EXPERIS ».</summary>
         public string NoteTitle;
@@ -73,6 +81,9 @@ namespace Evaveo.MRKit.Content
             {
                 Title = MiniJson.Str(o, "title"),
                 Body = MiniJson.Str(o, "body"),
+                Subtitle = MiniJson.Str(o, "subtitle"),
+                Image = MiniJson.Str(o, "image"),
+                Icon = MiniJson.Str(o, "icon"),
                 NoteTitle = MiniJson.Str(o, "noteTitle"),
                 Note = MiniJson.Str(o, "note"),
                 Media = MiniJson.Str(o, "media") ?? (e.Has("media") ? e.Id : null),
@@ -84,6 +95,7 @@ namespace Evaveo.MRKit.Content
                     {
                         Value = ContentLoader.Text(f is Dictionary<string, object> fo && fo.TryGetValue("value", out var v) ? v : null),
                         Label = MiniJson.Str(f, "label"),
+                        Icon = MiniJson.Str(f, "icon"),
                     });
             var buttons = MiniJson.Arr(o, "buttons");
             if (buttons != null)
@@ -202,6 +214,8 @@ namespace Evaveo.MRKit.Content
         public double Start;
         public double End;
         public string Voice;
+        /// <summary>Clé de la légende sous le média (source, crédit), facultative.</summary>
+        public string Caption;
 
         public bool Is360 => Kind == "360";
 
@@ -216,6 +230,7 @@ namespace Evaveo.MRKit.Content
                 Start = Evaveo.MRKit.Json.MiniJson.Num(o, "start") ?? 0,
                 End = Evaveo.MRKit.Json.MiniJson.Num(o, "end") ?? 0,
                 Voice = Evaveo.MRKit.Json.MiniJson.Str(o, "voice"),
+                Caption = Evaveo.MRKit.Json.MiniJson.Str(o, "caption"),
             };
         }
 
