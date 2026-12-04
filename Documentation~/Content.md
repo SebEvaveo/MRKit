@@ -88,6 +88,19 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
 `primary`. Clé `xp.card`, actions `openCard` / `closeCard`, `resetTour` (fin de visite + séquence remise au premier
 point). Une carte rouverte après fermeture se remontre sur tous les casques.
 
+## Effets d'état du Kit
+
+À brancher sur un `StateTarget` (`Entered` d'une valeur → méthode de l'effet), sans code d'XP :
+
+- `HologramLift` : pièces (`m_Parts`) retirées en hologramme puis remises (`SetRevealed`), repère de la levée et du
+  front (`m_Space`), matériau `MRKit/Hologram`, objet montré pièces retirées (ex. l'intérieur sous un toit).
+- `HologramAppear` : objet caché jusqu'à `Play()`, puis apparition derrière un front d'hologramme.
+- `BoxCutaway` : coupe qui balaie une boîte (`SetOpen`) ; repère = un transform (un enfant tourné / en miroir), le shader
+  des pièces (asset de l'XP) suit le contrat `_CutWorldToFrame`, `_CutMin`, `_CutMax`, `_CutOn`, `_CutNormalWS`,
+  `_EdgeGlow`, `_Highlight`, `_CapColor`, `_CapPattern`.
+- Sélection directe : une entité sans `poi` dont l'ancrage porte un `XRSimpleInteractable` est sélectionnée en le
+  touchant (`select` ; avec `selectToggles`, son état bascule) ; le survol allume la `BoxCutaway` de l'ancrage.
+
 ## Médias
 
 - `media` : `kind` (`video`, `360`), `clip` (adresse Addressables — ni dossier ni extension —, sinon chemin

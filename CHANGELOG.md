@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content : effets d'état du Kit, repris des XP (décision 3 de la spec) : `HologramLift` (pièces retirées en hologramme, ex. toit), `HologramAppear` (apparition derrière un front d'hologramme), `BoxCutaway` (coupe balayée d'une boîte, pilote le contrat de propriétés du shader des pièces) ; shader `MRKit/Hologram` (matrice `_HoloSpace` par matériau) ; sélection directe d'un objet de la maquette (`ContentTouchView` : interactable de l'ancrage → `select`, survol → surbrillance de la coupe).
 - Content : parcours en pointillés (`PoiPath` de la maquette, entre les points des pas visibles) ; bouton local `mute` des barres (son coupé sur ce casque seulement). Experis en données : bouton Muet sur la barre d'étape.
 - Content : cartes (composant `card`, `ContentCardView` sur `MRStoryCard` : titre, message, détail, voix, vidéo, boutons ; `local` = chaque casque la ferme par `dismiss`), clé `xp.card`, actions `openCard` / `closeCard` / `resetTour`, condition `card`. Experis en données : cartes d'accueil et de fin, « Fin du parcours » / « Nouveau parcours ». Shaders de coupe d'Experis : coupe aussi à la fenêtre de `BoardZoomPan` (`_GMBoardClip`).
 - Content : **vidéo d'étape figée sur sa première image** corrigée (`ContentMediaView`) : le recalage relançait un saut à chaque image avant que le précédent aboutisse ; il attend maintenant 1,5 s et la première image décodée.

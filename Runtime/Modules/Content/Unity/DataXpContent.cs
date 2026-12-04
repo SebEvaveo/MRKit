@@ -63,6 +63,7 @@ namespace Evaveo.MRKit.Content
         ContentFocusView m_FocusView;
         ContentStateView m_StateView;
         ContentCardView m_CardView;
+        ContentTouchView m_TouchView;
         readonly List<ContentControlView> m_ControlViews = new List<ContentControlView>();
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
@@ -107,6 +108,7 @@ namespace Evaveo.MRKit.Content
                         AnchorOffset = m_PanelOffset, Board = ctx.Board, ZoomedLift = m_ZoomedPanelLift, ZoomedBack = m_ZoomedPanelBack,
                     });
             m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
+            m_TouchView = new ContentTouchView(Runtime);
             m_CardView = new ContentCardView(Runtime, texts, transform, ctx.Definition != null ? ctx.Definition.Theme : null);
             // Panneaux au thème de la fiche.
             var theme = ctx.Definition != null ? ctx.Definition.Theme : null;
@@ -198,6 +200,8 @@ namespace Evaveo.MRKit.Content
             m_StateView = null;
             m_CardView?.Dispose();
             m_CardView = null;
+            m_TouchView?.Dispose();
+            m_TouchView = null;
             m_FocusView?.Dispose();
             m_FocusView = null;
             m_MediaView?.Dispose();
