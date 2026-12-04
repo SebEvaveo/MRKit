@@ -18,7 +18,11 @@ namespace Evaveo.MRKit.Platform.Pico
         public void Install(MRContext ctx, ICollection<IStartupStep> steps)
         {
             if (ctx.TryGet<RequiredPermissions>(out var permissions)) permissions.Add(PicoRoomSource.SpatialDataPermission);
-            if (ctx.TryGet<MRHost>(out var host)) RoomSources.Register(host.Ensure<PicoRoomSource>());
+            if (ctx.TryGet<MRHost>(out var host))
+            {
+                RoomSources.Register(host.Ensure<PicoRoomSource>());
+                host.Ensure<PicoPassthrough>();
+            }
         }
     }
 }
