@@ -1,8 +1,5 @@
 /* Direction A, "galet sable". Colours live in variables so a per-XP theme only overrides :root. */
 :root {
-    /* Police du Kit, explicite : sans elle, les panneaux tombent sur la police intégrée d'Unity, absente des bundles
-       des XP en données (textes vides dans le Hub, 2026-12-03). */
-    -unity-font-definition: url("../../Fonts/Inter-Regular UITK.asset");
     --mr-base: #F3EEE3;
     --mr-base-edge: #D9CFBB;
     --mr-text: #3A3631;

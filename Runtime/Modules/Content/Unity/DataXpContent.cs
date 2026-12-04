@@ -26,6 +26,14 @@ namespace Evaveo.MRKit.Content
         [SerializeField] MRLeaderLine m_Leader;
         [Tooltip("Décalage de la fiche depuis le point (m) : x vers le côté libre, y vers le haut.")]
         [SerializeField] Vector2 m_PanelOffset = new Vector2(0.24f, 0.18f);
+        [Tooltip("Zone zoomée : hauteur de la fiche au-dessus du centre du plateau (m).")]
+        [SerializeField] float m_ZoomedPanelLift = 0.35f;
+        [Tooltip("Zone zoomée : recul de la fiche vers le fond du plateau (m).")]
+        [SerializeField] float m_ZoomedPanelBack = 0.45f;
+
+        [Header("Panneau de contrôle")]
+        [Tooltip("Barre du panneau de contrôle (MRTabBar). Vide : celle que le contenu désigne dans la maquette (controlPanel.bar).")]
+        [SerializeField] MRTabBar m_ControlBar;
 
         [Header("Zoom")]
         [Tooltip("Chaque niveau de zoom au-delà du premier multiplie l'échelle par ce pas.")]
@@ -54,6 +62,7 @@ namespace Evaveo.MRKit.Content
         ContentMediaView m_MediaView;
         ContentFocusView m_FocusView;
         ContentStateView m_StateView;
+        ContentControlView m_ControlView;
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
         bool m_Begun;
@@ -92,8 +101,26 @@ namespace Evaveo.MRKit.Content
             m_Points = new ContentPoiView(Runtime, m_PointPrefab, ctx.Definition.Primary, texts, Role, viewProblems);
             if (m_Panel != null)
                 m_PanelView = new ContentPanelView(Runtime, texts, m_Points, m_Panel, m_Leader,
-                    new ContentPanelView.Layout { AnchorOffset = m_PanelOffset, Board = ctx.Board });
+                    new ContentPanelView.Layout
+                    {
+                        AnchorOffset = m_PanelOffset, Board = ctx.Board, ZoomedLift = m_ZoomedPanelLift, ZoomedBack = m_ZoomedPanelBack,
+                    });
             m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
+            var bar = m_ControlBar;
+            if (bar == null && doc.Controls != null && !string.IsNullOrEmpty(doc.Controls.Bar) && ctx.Board != null)
+            {
+                var t = ctx.Board.Find(doc.Controls.Bar);
+                bar = t != null ? t.GetComponentInChildren<MRTabBar>(true) : null;
+                if (bar == null) viewProblems.Add($"controlPanel : barre « {doc.Controls.Bar} » introuvable dans la maquette.");
+            }
+            // Panneaux au thème de la fiche.
+            var theme = ctx.Definition != null ? ctx.Definition.Theme : null;
+            if (theme != null)
+            {
+                if (bar != null) MRThemes.Apply(bar.gameObject, theme);
+                if (m_Panel != null) MRThemes.Apply(MRGrabbablePanel.RootOf(m_Panel).gameObject, theme);
+            }
+            m_ControlView = new ContentControlView(Runtime, doc.Controls, bar, texts, () => IsPresenter, Role);
             foreach (var p in viewProblems) MRKitLog.Warn("Content : " + p);
             var zoom = ctx.Board != null ? ctx.Board.GetComponentInChildren<IBoardFocus>(true) : null;
             m_FocusView = new ContentFocusView(Runtime, zoom, m_ZoomStep);
@@ -141,6 +168,7 @@ namespace Evaveo.MRKit.Content
         {
             StartIfPresenter();
             m_Points?.Refresh();
+            m_ControlView?.Refresh();
         }
 
         /// <summary>Le présentateur pose les états de départ et joue le départ (une fois par session, cf. <see cref="ScenarioRunner.Begin"/>).</summary>
@@ -156,6 +184,8 @@ namespace Evaveo.MRKit.Content
         public void End()
         {
             if (m_Ctx != null) m_Ctx.RoleChanged -= OnRoleChanged;
+            m_ControlView?.Dispose();
+            m_ControlView = null;
             m_StateView?.Dispose();
             m_StateView = null;
             m_FocusView?.Dispose();

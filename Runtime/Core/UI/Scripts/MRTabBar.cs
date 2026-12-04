@@ -179,10 +179,12 @@ namespace Evaveo.MRKit.UI
                     var icon = new Image { image = tab.Icon, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
                     icon.AddToClassList("mr-tab-icon");
                     button.Add(icon);
+                    var label = new Label(tab.Label) { pickingMode = PickingMode.Ignore };
+                    label.AddToClassList("mr-tab-label");
+                    button.Add(label);
                 }
-                var label = new Label(tab.Label) { pickingMode = PickingMode.Ignore };
-                label.AddToClassList("mr-tab-label");
-                button.Add(label);
+                else
+                    button.text = tab.Label ?? "";   // sans icône : le libellé sur Button.text, que les touches 3D (MRKeyLayer) affichent
                 row.Add(button);
                 m_Buttons.Add(button);
             }

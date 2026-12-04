@@ -19,6 +19,9 @@ namespace Evaveo.MRKit.Content
         {
             public Vector2 AnchorOffset;
             public Transform Board;
+            /// <summary>Zone zoomée : hauteur de la fiche au-dessus du centre du plateau (m) et recul vers le fond (m).</summary>
+            public float ZoomedLift;
+            public float ZoomedBack;
         }
 
         readonly ContentRuntime m_Runtime;
@@ -37,6 +40,7 @@ namespace Evaveo.MRKit.Content
         int m_Answer = -1;
         readonly List<string> m_ButtonIds = new List<string>();
         Texture m_MediaTexture;
+        string m_PlacedFocus;
         bool m_Placed;
         Vector3 m_PlacedPosition;
         Quaternion m_PlacedRotation;
@@ -219,6 +223,14 @@ namespace Evaveo.MRKit.Content
             var anchor = point != null ? point.Anchor : m_Runtime.Anchor(m_Entity);
             if (anchor == null) return;
             var board = m_Layout.Board;
+            // Zone zoomée : le point glisse avec le site ; la fiche se pose au-dessus du centre du plateau, sans trait.
+            var focus = m_Runtime.State.Get(ContentKeys.Focus);
+            if (focus != m_PlacedFocus)
+            {
+                m_PlacedFocus = focus;
+                m_Placed = false;
+            }
+            var zoomed = !string.IsNullOrEmpty(focus) && board != null;
             if (m_Root.TryGetComponent<MRGrabbablePanel>(out var grabbable) && grabbable.Moved)
                 m_Placed = false;
             else if (m_Placed)
@@ -228,16 +240,31 @@ namespace Evaveo.MRKit.Content
             else
             {
                 m_Root.localScale = m_BaseScale;
-                var at = anchor.position;
-                var rotation = Quaternion.LookRotation(at - camera.transform.position, Vector3.up);
-                var side = camera.WorldToViewportPoint(at).x > 0.5f ? -1f : 1f;
-                var position = at + rotation * new Vector3(side * m_Layout.AnchorOffset.x, m_Layout.AnchorOffset.y, 0f);
+                Vector3 position;
+                Quaternion rotation;
+                if (zoomed)
+                {
+                    var toBack = Vector3.ProjectOnPlane(board.position - camera.transform.position, board.up).normalized;
+                    position = board.position + board.up * m_Layout.ZoomedLift + toBack * m_Layout.ZoomedBack;
+                    rotation = Quaternion.LookRotation(position - camera.transform.position, Vector3.up);
+                }
+                else
+                {
+                    var at = anchor.position;
+                    rotation = Quaternion.LookRotation(at - camera.transform.position, Vector3.up);
+                    var side = camera.WorldToViewportPoint(at).x > 0.5f ? -1f : 1f;
+                    position = at + rotation * new Vector3(side * m_Layout.AnchorOffset.x, m_Layout.AnchorOffset.y, 0f);
+                }
                 m_Root.SetPositionAndRotation(position, rotation);
                 m_Placed = true;
                 m_PlacedPosition = board != null ? board.InverseTransformPoint(position) : position;
                 m_PlacedRotation = board != null ? Quaternion.Inverse(board.rotation) * rotation : rotation;
             }
-            if (m_Leader != null) m_Leader.SetEnds(anchor, m_Root);
+            if (m_Leader != null)
+            {
+                if (zoomed) m_Leader.SetEnds(null, null);
+                else m_Leader.SetEnds(anchor, m_Root);
+            }
         }
 
         public void Dispose()

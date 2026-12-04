@@ -91,6 +91,13 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
   fiche cachées pendant la vidéo ; fin = `mediaEnd` (`kind` = `360`).
 - Chaque casque joue d'après `xp.mstart` / `xp.mpos` sur l'horloge partagée et se recale au-delà de `m_SyncTolerance`.
 
+## Panneau de contrôle
+
+`controlPanel` : `bar` (chemin d'une barre `MRTabBar` dans la maquette, ou `DataXpContent.m_ControlBar`), `buttons` :
+`id`, `label` (clé, défaut `btn.<id>`), `for` (`presenter` par défaut, ou `actors` = qui peut agir), `when` (condition :
+montré), `active` (condition : allumé), `class` (style du thème). Un appui = déclencheur `button`. Barre cachée sans
+bouton ; panneaux (barre, fiche) au thème de la fiche.
+
 ## État
 
 Toute action est une écriture de clés : `xp.step`, `xp.focus`, `xp.zoom`, `xp.panel`, `xp.media`, `xp.mstart` (début

@@ -78,6 +78,7 @@ namespace Evaveo.MRKit.Content
                 }
             doc.Entities = entities;
             doc.Scenario = ReadScenario(MiniJson.Obj(obj, "scenario"), doc, r.Problems);
+            doc.Controls = ContentControls.Read(MiniJson.Obj(obj, "controlPanel"), r.Problems);
             r.Document = doc;
             return r;
         }

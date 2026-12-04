@@ -77,7 +77,7 @@ namespace Evaveo.MRKit.Content
         }
 
         /// <summary>
-        /// Ancrages des entités sous <paramref name="board"/> : un chemin (« a/b ») ou un nom cherché d'abord sous
+        /// Ancrages des entités sous <paramref name="board"/> : « . » (la maquette), un chemin (« a/b ») ou un nom cherché d'abord sous
         /// l'ancrage du parent, puis dans toute la maquette. Les absents vont dans <paramref name="missing"/>.
         /// </summary>
         public static Dictionary<string, Transform> ResolveAnchors(ContentDocument doc, Transform board, List<string> missing)
@@ -88,7 +88,7 @@ namespace Evaveo.MRKit.Content
             {
                 Transform scope = null;
                 if (e.Parent != null) map.TryGetValue(e.Parent.Id, out scope);
-                var t = (scope != null ? Find(scope, e.Anchor) : null) ?? Find(board, e.Anchor);
+                var t = (scope != null && e.Anchor != "." ? Find(scope, e.Anchor) : null) ?? Find(board, e.Anchor);
                 if (t != null) map[e.Id] = t;
                 else missing?.Add($"{e.Id} → {e.Anchor}");
             }
@@ -98,6 +98,7 @@ namespace Evaveo.MRKit.Content
         static Transform Find(Transform root, string anchor)
         {
             if (string.IsNullOrEmpty(anchor)) return null;
+            if (anchor == ".") return root;   // la maquette elle-même
             if (anchor.Contains("/")) return root.Find(anchor);
             if (root.name == anchor) return root;
             foreach (Transform child in root)

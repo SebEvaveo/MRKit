@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- UI : **panneaux rétablis** : la police imposée le 2026-12-03 (`Inter-Regular UITK` sur `:root` de `Theme.uss` et police par défaut de `MRPanelTextSettings`) est retirée ; les panneaux reprennent la police par défaut et les thèmes des XP (Experis : verre cyan) s'appliquent de nouveau. À revoir autrement : les textes vides des XP en données dans le Hub, que cette police corrigeait.
+- UI : `MRTabBar` : un onglet sans icône porte son libellé sur `Button.text` (les touches 3D de `MRKeyLayer` n'affichaient plus rien).
+- Content (étape 6 du pilote) : panneau de contrôle déclaré (`controlPanel` : barre `MRTabBar` de la maquette, boutons `for` presenter / actors, `when`, `active`, `ContentControlView`) ; fiche au thème de la fiche, posée au-dessus du centre du plateau quand une zone est zoomée (sans trait) ; ancrage « . » = la maquette elle-même.
 - Content (étape 5 du pilote) : système States (`ContentStateView`) et composant de maquette `StateTarget` (par valeur : objets montrés / cachés, renderers coupés, paramètre d'Animator, teinte par MaterialPropertyBlock, UnityEvent ; état d'entité sur l'ancrage, ou état global nommé).
 - Content (étape 4 du pilote) : système Focus (`ContentFocusView`, `FocusSpec`) : `xp.focus` / `xp.zoom` appliqués au zoom de la maquette par l'interface du socle `IBoardFocus` ; `BoardZoomPan` (Table) l'implémente (`Focus(objet, zoom)`, `ResetFocus`).
 - Content (étape 3 du pilote) : système Media (`ContentMediaView`) : vidéo d'étape dans la fiche (extrait `start` → `end`, boucle tant que la voix off parle, son baissé, `NarrationMix`), vidéo 360 au lecteur du Kit (maquette et fiche cachées pendant la vidéo), calage sur l'horloge partagée avec tolérance, fin signalée au scénario ; `MediaSpec` (adresses Addressables ou fichiers).
