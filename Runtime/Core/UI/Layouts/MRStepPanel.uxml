@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Fiche d'étape (XP en données, module Content) : titre, texte, image ou vidéo + chiffres clés, ou les réponses
+         du quiz à leur place, encadré, légende, une rangée de boutons. Repris de la fiche d'Experis. -->
+    <ui:VisualElement name="panel" class="mr-panel mr-media mr-step">
+        <ui:Label name="title" class="mr-title" />
+        <ui:Label name="body" class="mr-body" />
+        <ui:VisualElement name="main" class="mr-step-main">
+            <ui:VisualElement name="frame" class="mr-picture-frame mr-step-frame">
+                <ui:Image name="picture" class="mr-picture" />
+            </ui:VisualElement>
+            <ui:VisualElement name="figures" class="mr-step-figures" />
+        </ui:VisualElement>
+        <ui:VisualElement name="quiz" class="mr-step-quiz">
+            <ui:VisualElement name="answers" class="mr-step-answers" />
+            <ui:Label name="result" class="mr-step-result" />
+        </ui:VisualElement>
+        <ui:VisualElement name="note" class="mr-step-note">
+            <ui:Label name="note-title" class="mr-step-note-title" />
+            <ui:Label name="note-text" class="mr-step-note-text" />
+        </ui:VisualElement>
+        <ui:Label name="caption" class="mr-caption" />
+        <ui:VisualElement name="actions" class="mr-actions mr-step-actions" />
+    </ui:VisualElement>
+    <ui:VisualElement name="grab-row" class="mr-grab-row" picking-mode="Ignore">
+        <ui:VisualElement name="grab" class="mr-grab" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

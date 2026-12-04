@@ -7,12 +7,16 @@ namespace Evaveo.MRKit.Content
     public static class ContentKeys
     {
         public const string Step = "xp.step";
+        /// <summary>Dernier pas ouvert (reste après fermeture) : visite séquencée.</summary>
+        public const string LastStep = "xp.last";
         public const string Focus = "xp.focus";
         public const string Zoom = "xp.zoom";
         public const string Panel = "xp.panel";
         public const string Media = "xp.media";
         /// <summary>Début du média sur l'horloge partagée (ms) ; 0 ou vide = inconnu.</summary>
         public const string MediaStart = "xp.mstart";
+        /// <summary>En pause : position atteinte (ms depuis le début du média).</summary>
+        public const string MediaPos = "xp.mpos";
         /// <summary>« 1 » en lecture, « 0 » en pause.</summary>
         public const string Playing = "xp.playing";
         public const string Filter = "xp.filter";

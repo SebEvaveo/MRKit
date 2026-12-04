@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (étape 2 du pilote) : systèmes Poi (`ContentPoiView` : point de la maquette repris ou `PF_PoiPoint` posé, visibilité `PoiVisibility` : séquence, fiche ouverte, thème, invité, condition) et Panel + Quiz (`ContentPanelView`, fiche accrochée au point, réponse locale) ; `PoiSpec` / `PanelSpec` / `QuizSpec` ; table de textes `texts` ; clés `xp.last`, `xp.mpos` ; actions `togglePlay`, `resumeMedia` (pause à la même position sur tous les casques) ; conditions `playing` et négation `!` ; règles choisies au moment du déclencheur.
+- UI : `MRStepPanel` (+ `MRStepPanel.uxml`, `PF_MRStepPanel`, styles `mr-step-*`), fiche d'étape générique reprise d'Experis.
+- Json : `MiniJsonWriter` (export JSON indenté).
 - Content : nouveau module, socle des XP en données (spec `docs/kit/spec-xp-data.md` du projet hôte) : `ContentLoader` (`content.json` → entités, composants, scénario, liste des problèmes), `ScenarioRunner` (déclencheurs → actions, toute action = écriture de clés `xp.*` / `s.*` / `g.*` / `v.*`), `ContentStateRouter` (mode Présentation / Libre), `ContentAuthority`, point d'entrée `DataXpContent` et service `ContentRuntime`.
 - Socle : `MiniJson` sort de Plateau3D vers l'assembly `Evaveo.MRKit.Json` (namespace `Evaveo.MRKit.Json`).
 - Platform.Pico : nouveau module (PICO 4 / 4 Ultra) : autorisation `SPATIAL_DATA`, scan Scene Capture lu par l'API native du SDK PICO OpenXR (`PicoRoomSource` : tables, canapés, chaises en boîtes 3D, murs) ; Room Capture lancé par `RoomScan`. Conventions de repère à vérifier au casque.

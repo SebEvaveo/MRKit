@@ -35,6 +35,23 @@ namespace Evaveo.MRKit.Content
         /// <summary>Une clé d'état a changé pour ce casque.</summary>
         public event Action<string, string> Changed;
 
+        HashSet<Transform> m_AnchorSet;
+
+        /// <summary>Ce transform est l'ancrage d'une entité.</summary>
+        public bool IsAnchor(Transform t)
+        {
+            m_AnchorSet ??= new HashSet<Transform>(m_Anchors.Values);
+            return t != null && m_AnchorSet.Contains(t);
+        }
+
+        /// <summary>Un ancrage d'entité se trouve entre <paramref name="t"/> (compris) et <paramref name="stop"/> (exclu).</summary>
+        public bool IsAnchorBetween(Transform t, Transform stop)
+        {
+            for (var c = t; c != null && c != stop; c = c.parent)
+                if (IsAnchor(c)) return true;
+            return false;
+        }
+
         /// <summary>Ancrage de l'entité dans la maquette ; null s'il manque (signalé au départ).</summary>
         public Transform Anchor(string entity) => entity != null && m_Anchors.TryGetValue(entity, out var t) ? t : null;
 
@@ -46,6 +63,12 @@ namespace Evaveo.MRKit.Content
         public void Button(string id, string entity = null)
         {
             if (CanAct) m_Runner.Button(id, entity);
+        }
+
+        /// <summary>Réponse au quiz de ce casque : déclencheur <c>quizAnswered</c> (si ce casque a la main).</summary>
+        public void QuizAnswered(string entity, bool right)
+        {
+            if (CanAct) m_Runner.Fire(ContentVocabulary.QuizAnswered, ("entity", entity), ("right", right ? "true" : "false"));
         }
 
         public void MediaEnded(string entity, string kind)

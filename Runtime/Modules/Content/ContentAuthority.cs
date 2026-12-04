@@ -24,7 +24,8 @@ namespace Evaveo.MRKit.Content
             if (string.IsNullOrEmpty(value)) return true;
             switch (key)
             {
-                case ContentKeys.Step: return doc.Scenario.FindStep(value) != null;
+                case ContentKeys.Step:
+                case ContentKeys.LastStep: return doc.Scenario.FindStep(value) != null;
                 case ContentKeys.Focus:
                 case ContentKeys.Panel:
                 case ContentKeys.Media:
@@ -33,7 +34,8 @@ namespace Evaveo.MRKit.Content
                 case ContentKeys.Playing:
                 case ContentKeys.Started: return value == "0" || value == "1";
                 case ContentKeys.Zoom:
-                case ContentKeys.MediaStart: return long.TryParse(value, out var n) && n >= 0;
+                case ContentKeys.MediaStart:
+                case ContentKeys.MediaPos: return long.TryParse(value, out var n) && n >= 0;
                 case ContentKeys.Filter: return doc.Tags.Contains(value);
             }
             if (ContentKeys.TryStateEntity(key, out var entity))

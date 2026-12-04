@@ -81,10 +81,14 @@ namespace Evaveo.MRKit.Content
             {
                 var map = new Dictionary<string, string>();
                 foreach (var (k, v) in args) map[k] = v;
+                // Les règles qui s'appliquent sont choisies au moment du déclencheur : une règle ne rend pas vraie la
+                // condition d'une autre pendant la même passe (« lecture » puis « pause » sur le même bouton).
+                var matched = new List<ContentRule>();
                 foreach (var rule in m_Doc.Scenario.Rules)
+                    if (rule.On == trigger && Matches(rule.Filters, map) && ContentConditions.Holds(rule.If, m_State, m_Role()))
+                        matched.Add(rule);
+                foreach (var rule in matched)
                 {
-                    if (rule.On != trigger || !Matches(rule.Filters, map)) continue;
-                    if (!ContentConditions.Holds(rule.If, m_State, m_Role())) continue;
                     var vars = Vars();
                     if (map.TryGetValue("entity", out var entity)) vars[ContentVocabulary.VarEntity] = entity;
                     Run(rule.Do, vars);
@@ -123,13 +127,29 @@ namespace Evaveo.MRKit.Content
                     var media = EntityArg();
                     if (!Known(media, a.Do)) break;
                     m_State.Set(ContentKeys.Media, media);
+                    m_State.Set(ContentKeys.MediaPos, null);
                     m_State.Set(ContentKeys.MediaStart, m_State.NowMs.ToString(CultureInfo.InvariantCulture));
                     m_State.Set(ContentKeys.Playing, "1");
                     break;
-                case ContentVocabulary.PauseMedia: m_State.Set(ContentKeys.Playing, "0"); break;
+                case ContentVocabulary.PauseMedia: Pause(); break;
+                case ContentVocabulary.ResumeMedia: Resume(); break;
+                case ContentVocabulary.TogglePlay:
+                    if (string.IsNullOrEmpty(m_State.Get(ContentKeys.Media)))
+                    {
+                        var m = EntityArg();
+                        if (!Known(m, a.Do)) break;
+                        m_State.Set(ContentKeys.Media, m);
+                        m_State.Set(ContentKeys.MediaPos, null);
+                        m_State.Set(ContentKeys.MediaStart, m_State.NowMs.ToString(CultureInfo.InvariantCulture));
+                        m_State.Set(ContentKeys.Playing, "1");
+                    }
+                    else if (m_State.Get(ContentKeys.Playing) == "1") Pause();
+                    else Resume();
+                    break;
                 case ContentVocabulary.StopMedia:
                     m_State.Set(ContentKeys.Playing, null);
                     m_State.Set(ContentKeys.MediaStart, null);
+                    m_State.Set(ContentKeys.MediaPos, null);
                     m_State.Set(ContentKeys.Media, null);
                     break;
                 case ContentVocabulary.Focus:
@@ -180,6 +200,27 @@ namespace Evaveo.MRKit.Content
             }
         }
 
+        // -------------------------------------------------------------------------------------------- média
+        /// <summary>Pause : garde la position (ms depuis le début) pour reprendre au même endroit sur tous les casques.</summary>
+        void Pause()
+        {
+            if (m_State.Get(ContentKeys.Playing) != "1") return;
+            var start = ContentNumbers.Long(m_State.Get(ContentKeys.MediaStart));
+            var pos = start > 0 ? Math.Max(0, m_State.NowMs - start) : 0;
+            m_State.Set(ContentKeys.MediaPos, pos.ToString(CultureInfo.InvariantCulture));
+            m_State.Set(ContentKeys.Playing, "0");
+        }
+
+        /// <summary>Reprise : le début est recalé pour que la position reste celle de la pause.</summary>
+        void Resume()
+        {
+            if (string.IsNullOrEmpty(m_State.Get(ContentKeys.Media)) || m_State.Get(ContentKeys.Playing) == "1") return;
+            var pos = ContentNumbers.Long(m_State.Get(ContentKeys.MediaPos));
+            m_State.Set(ContentKeys.MediaStart, (m_State.NowMs - pos).ToString(CultureInfo.InvariantCulture));
+            m_State.Set(ContentKeys.MediaPos, null);
+            m_State.Set(ContentKeys.Playing, "1");
+        }
+
         // ---------------------------------------------------------------------------------------------- pas
         /// <summary>Change de pas : sortie de l'ancien (actions, <c>stepExit</c>), puis entrée du nouveau. Null = fin de visite.</summary>
         public void GoToStep(string id)
@@ -204,6 +245,7 @@ namespace Evaveo.MRKit.Content
                 }
                 m_State.Set(ContentKeys.Step, id);
                 if (next == null) return;
+                m_State.Set(ContentKeys.LastStep, id);
                 Run(next.Enter, Vars(next.Entity));
                 Fire(ContentVocabulary.StepEnter, ("step", next.Id), ("entity", next.Entity));
             }

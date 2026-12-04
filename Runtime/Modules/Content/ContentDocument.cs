@@ -14,6 +14,8 @@ namespace Evaveo.MRKit.Content
         public int SchemaVersion { get; internal set; }
         /// <summary>Adresse (ou nom) du prefab de maquette.</summary>
         public string Board { get; internal set; }
+        /// <summary>Table de textes (module Localization) où vivent les clés du contenu ; défaut : l'id de l'XP.</summary>
+        public string Texts { get; internal set; }
         public IReadOnlyList<string> Tags { get; internal set; } = new List<string>();
         /// <summary>États globaux et leur valeur de départ.</summary>
         public IReadOnlyDictionary<string, string> Globals { get; internal set; } = new Dictionary<string, string>();

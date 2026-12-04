@@ -544,3 +544,131 @@
 .mr-library-actions { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
 .mr-library-actions .mr-button { margin: 0 20px 16px 0; white-space: normal; flex-shrink: 1; }
 .mr-library-empty { font-size: 34px; color: var(--mr-text-soft); white-space: normal; }
+
+/* ---- Fiche d'étape (MRStepPanel, XP en données) : reprise de la fiche d'Experis ---- */
+.mr-step-main {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    margin-bottom: 12px;
+}
+
+.mr-step-frame {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: auto;
+    min-height: 0;
+    margin-bottom: 0;
+}
+
+.mr-step-figures {
+    width: 420px;
+    flex-shrink: 0;
+    margin-left: 32px;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.mr-step-figure {
+    margin-bottom: 36px;
+}
+
+/* 72px: « 8h30-12h » fits the 420px column (96px ran out of the panel). */
+.mr-step-figure-value {
+    font-size: 72px;
+    white-space: nowrap;
+    -unity-font-style: bold;
+    color: var(--mr-accent);
+}
+
+.mr-step-figure-label {
+    font-size: 34px;
+    white-space: normal;
+    color: var(--mr-text-soft);
+}
+
+/* The note (ex. Experis service): a full-width row under the video and key figures (ex. « SERVICE EXPERIS »).
+   Outside the figures column, which clips: a long service no longer gets cut, the panel grows instead. */
+.mr-step-note {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 12px;
+    padding: 14px 0 4px 0;
+    border-top-width: 2px;
+    border-color: var(--mr-accent);
+}
+
+.mr-step-note-title {
+    font-size: 28px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    margin-right: 24px;
+    flex-shrink: 0;
+    color: var(--mr-accent);
+}
+
+.mr-step-note-text {
+    font-size: 36px;
+    white-space: normal;
+    flex-shrink: 1;
+    -unity-font-style: italic;
+    color: var(--mr-text-soft);
+}
+
+/* Quiz: the answers take the place of the video. */
+.mr-step-quiz {
+    flex-grow: 1;
+    min-height: 0;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.mr-step-answers {
+    flex-direction: column;
+}
+
+.mr-step-answer {
+    height: 130px;
+    margin: 0 0 28px 0;
+    padding: 0 48px;
+    font-size: 44px;
+    -unity-text-align: middle-left;
+    border-radius: 32px;
+}
+
+.mr-step-answer--right {
+    color: var(--mr-accent-text);
+    background-color: #6EE7A8;
+    border-color: #6EE7A8;
+}
+
+.mr-step-answer--wrong {
+    background-color: rgba(255, 110, 110, 0.35);
+    border-color: #FF6E6E;
+}
+
+.mr-step-result {
+    font-size: 40px;
+    white-space: normal;
+    color: var(--mr-text);
+    margin-top: 12px;
+}
+
+/* One row of compact buttons, like the wireframe (Lecture … Fermer). */
+.mr-step-actions {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+}
+
+/* The buttons share the row: they shrink before running out of the panel. */
+.mr-step-actions .mr-button {
+    height: 84px;
+    flex-shrink: 1;
+    min-width: 0;
+    padding: 0 22px;
+    margin: 0 12px 0 0;
+    font-size: 32px;
+}
+

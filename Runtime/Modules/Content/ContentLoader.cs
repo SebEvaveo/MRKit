@@ -56,6 +56,7 @@ namespace Evaveo.MRKit.Content
             {
                 SchemaVersion = ContentDocument.CurrentSchemaVersion,
                 Board = MiniJson.Str(obj, "board"),
+                Texts = MiniJson.Str(obj, "texts"),
                 Tags = Strings(MiniJson.Arr(obj, "tags")),
             };
             if (string.IsNullOrEmpty(doc.Board)) r.Problems.Add("board : maquette manquante.");
@@ -141,6 +142,13 @@ namespace Evaveo.MRKit.Content
                 if (initial != null && !Contains(values, initial)) problems.Add($"{id} : état initial « {initial} » absent de values.");
                 e.InitialState = initial ?? (values.Count > 0 ? values[0] : null);
                 e.SelectToggles = states is Dictionary<string, object> so && so.TryGetValue("selectToggles", out var t) && t is bool b && b;
+            }
+
+            if (components.ContainsKey("quiz"))
+            {
+                var quiz = QuizSpec.Read(e);
+                var problem = quiz == null ? "quiz doit être un objet" : quiz.Problem();
+                if (problem != null) problems.Add($"{id} : {problem}.");
             }
 
             var children = new List<ContentEntity>();

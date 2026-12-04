@@ -32,6 +32,9 @@ namespace Evaveo.MRKit.Content
         public const string ClosePanel = "closePanel";
         public const string PlayMedia = "playMedia";
         public const string PauseMedia = "pauseMedia";
+        public const string ResumeMedia = "resumeMedia";
+        /// <summary>Lecture / pause du média en cours ; sans média, lance celui de l'entité.</summary>
+        public const string TogglePlay = "togglePlay";
         public const string StopMedia = "stopMedia";
         public const string Focus = "focus";
         public const string Unfocus = "unfocus";
@@ -49,7 +52,7 @@ namespace Evaveo.MRKit.Content
 
         public static readonly IReadOnlyCollection<string> Actions = new HashSet<string>
         {
-            GoToStep, Next, Previous, EndTour, OpenPanel, ClosePanel, PlayMedia, PauseMedia, StopMedia, Focus, Unfocus,
+            GoToStep, Next, Previous, EndTour, OpenPanel, ClosePanel, PlayMedia, PauseMedia, ResumeMedia, TogglePlay, StopMedia, Focus, Unfocus,
             Zoom, SetState, ToggleState, Show, Hide, SetFilter, OpenQuiz, CloseQuiz, SetMode, Script,
         };
 

@@ -1,0 +1,189 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Evaveo.MRKit.Json;
+
+namespace Evaveo.MRKit.Content
+{
+    /// <summary>Composant <c>poi</c> d'une entité (spec §4.4) : le point posé sur la maquette.</summary>
+    public sealed class PoiSpec
+    {
+        /// <summary>Clé de texte de l'étiquette (vide = pas d'étiquette).</summary>
+        public string Label;
+        /// <summary>Adresse d'un prefab de point ; vide = celui de l'ancrage s'il en porte un, sinon le point du Kit.</summary>
+        public string Prefab;
+        /// <summary>Décalage local depuis l'ancrage, en mètres (dans le repère de la maquette).</summary>
+        public float[] Offset = { 0f, 0f, 0f };
+        /// <summary><c>always</c> (défaut) ou <c>sequence</c> (visite guidée : premier, puis précédent / actif / suivant).</summary>
+        public string Visible = "always";
+        /// <summary>Condition de visibilité en plus (mêmes clés que <c>if</c>), null = aucune.</summary>
+        public ContentCondition VisibleIf;
+        /// <summary>Caché tant qu'une fiche est ouverte (il passait devant elle).</summary>
+        public bool HideWhenOpen;
+
+        public static PoiSpec Read(ContentEntity e)
+        {
+            var o = e?.Get("poi") as Dictionary<string, object>;
+            if (o == null) return null;
+            var spec = new PoiSpec
+            {
+                Label = MiniJson.Str(o, "label"),
+                Prefab = MiniJson.Str(o, "prefab"),
+                HideWhenOpen = o.TryGetValue("hideWhenOpen", out var h) && h is bool b && b,
+            };
+            var offset = MiniJson.Arr(o, "offset");
+            if (offset != null && offset.Count == 3)
+                for (var i = 0; i < 3; i++)
+                    spec.Offset[i] = offset[i] is double d ? (float)d : 0f;
+            if (o.TryGetValue("visible", out var v))
+            {
+                if (v is string s) spec.Visible = s;
+                else if (v is Dictionary<string, object> c) spec.VisibleIf = ContentSpecsJson.Condition(c);
+            }
+            return spec;
+        }
+    }
+
+    /// <summary>Un chiffre clé d'une fiche : « 13 » + clé de sa légende.</summary>
+    public struct FigureSpec
+    {
+        public string Value;
+        public string Label;
+    }
+
+    /// <summary>Composant <c>panel</c> (spec §4.4) : la fiche accrochée au point.</summary>
+    public sealed class PanelSpec
+    {
+        public string Title;
+        public string Body;
+        public readonly List<FigureSpec> Figures = new List<FigureSpec>();
+        /// <summary>Encadré sous le contenu (titre + texte, clés), ex. « SERVICE EXPERIS ».</summary>
+        public string NoteTitle;
+        public string Note;
+        /// <summary>Entité dont le média se joue dans la fiche (défaut : l'entité elle-même si elle a <c>media</c>).</summary>
+        public string Media;
+        /// <summary>Boutons, dans l'ordre ; chacun lance le déclencheur <c>button</c> avec son id.</summary>
+        public readonly List<string> Buttons = new List<string>();
+
+        public static PanelSpec Read(ContentEntity e)
+        {
+            var o = e?.Get("panel") as Dictionary<string, object>;
+            if (o == null) return null;
+            var spec = new PanelSpec
+            {
+                Title = MiniJson.Str(o, "title"),
+                Body = MiniJson.Str(o, "body"),
+                NoteTitle = MiniJson.Str(o, "noteTitle"),
+                Note = MiniJson.Str(o, "note"),
+                Media = MiniJson.Str(o, "media") ?? (e.Has("media") ? e.Id : null),
+            };
+            var figures = MiniJson.Arr(o, "figures");
+            if (figures != null)
+                foreach (var f in figures)
+                    spec.Figures.Add(new FigureSpec
+                    {
+                        Value = ContentLoader.Text(f is Dictionary<string, object> fo && fo.TryGetValue("value", out var v) ? v : null),
+                        Label = MiniJson.Str(f, "label"),
+                    });
+            var buttons = MiniJson.Arr(o, "buttons");
+            if (buttons != null)
+                foreach (var b in buttons)
+                    if (b is string s) spec.Buttons.Add(s);
+            return spec;
+        }
+    }
+
+    /// <summary>
+    /// Composant <c>quiz</c> (spec §4.4) : une question, des réponses, la bonne, l'explication (clés de texte).
+    /// <c>kind</c> = <c>choice</c> (défaut) ou <c>trueFalse</c> (deux réponses : vrai / faux). La réponse reste sur le casque.
+    /// </summary>
+    public sealed class QuizSpec
+    {
+        public string Question;
+        public readonly List<string> Answers = new List<string>();
+        public int Right;
+        public string Explanation;
+        public string Kind = "choice";
+
+        public bool IsRight(int answer) => answer == Right;
+
+        public static QuizSpec Read(ContentEntity e)
+        {
+            var o = e?.Get("quiz") as Dictionary<string, object>;
+            if (o == null) return null;
+            var spec = new QuizSpec
+            {
+                Question = MiniJson.Str(o, "question"),
+                Explanation = MiniJson.Str(o, "explanation"),
+                Kind = MiniJson.Str(o, "kind") ?? "choice",
+                Right = (int)(MiniJson.Num(o, "right") ?? 0),
+            };
+            var answers = MiniJson.Arr(o, "answers");
+            if (answers != null)
+                foreach (var a in answers)
+                    if (a is string s) spec.Answers.Add(s);
+            return spec;
+        }
+
+        /// <summary>Problème du composant (pour le chargement), null s'il est utilisable.</summary>
+        public string Problem()
+        {
+            if (string.IsNullOrEmpty(Question)) return "quiz sans question";
+            var count = Kind == "trueFalse" ? 2 : Answers.Count;
+            if (Kind != "trueFalse" && Answers.Count < 2) return "quiz : au moins deux réponses";
+            if (Right < 0 || Right >= count) return "quiz : « right » hors des réponses";
+            return null;
+        }
+    }
+
+    static class ContentSpecsJson
+    {
+        internal static ContentCondition Condition(Dictionary<string, object> c)
+        {
+            var checks = new Dictionary<string, string>();
+            foreach (var kv in c) checks[kv.Key] = ContentLoader.Text(kv.Value);
+            return new ContentCondition { Checks = checks };
+        }
+    }
+
+    /// <summary>
+    /// Visibilité d'un point (spec §3) : forçage <c>show</c> / <c>hide</c>, invité en Présentation (rien à toucher),
+    /// filtre de thème, fiche ouverte, visite séquencée, condition. Logique pure.
+    /// </summary>
+    public static class PoiVisibility
+    {
+        public static bool IsVisible(ContentDocument doc, ContentEntity e, PoiSpec spec, IContentState state, bool canAct, string role)
+        {
+            if (e == null || spec == null) return false;
+            var forced = state.Get(ContentKeys.Visible(e.Id));
+            if (forced == "0") return false;
+            if (!canAct) return false;
+            if (forced == "1") return true;
+            var filter = state.Get(ContentKeys.Filter);
+            if (!string.IsNullOrEmpty(filter) && !e.Tags.Contains(filter)) return false;
+            if (spec.HideWhenOpen && !string.IsNullOrEmpty(state.Get(ContentKeys.Panel))) return false;
+            if (spec.Visible == "sequence" && !InSequence(doc, e, state)) return false;
+            return ContentConditions.Holds(spec.VisibleIf, state, role);
+        }
+
+        /// <summary>Visite séquencée : avant tout pas, le premier ; ensuite le précédent, l'actif et le suivant du dernier pas ouvert.</summary>
+        public static bool InSequence(ContentDocument doc, ContentEntity e, IContentState state)
+        {
+            var steps = doc.Scenario.Steps;
+            var mine = -1;
+            for (var i = 0; i < steps.Count; i++)
+                if (steps[i].Entity == e.Id) mine = i;
+            if (mine < 0) return true;   // hors visite : pas concerné
+            var last = doc.Scenario.IndexOf(state.Get(ContentKeys.LastStep));
+            if (last < 0) return mine == 0;
+            return mine >= last - 1 && mine <= last + 1;
+        }
+    }
+
+    /// <summary>Lecture de nombres d'état (zoom, horloge).</summary>
+    public static class ContentNumbers
+    {
+        public static long Long(string s) =>
+            long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
+    }
+}

@@ -5,13 +5,15 @@
 Socle des **XP en données** (musée, maquette à points d'intérêt) : une XP sans code, décrite par un fichier
 `content.json` (entités, composants, scénario). Spec complète : `docs/kit/spec-xp-data.md` du projet hôte.
 
-Étape 1 du pilote (2026-12-04) : le chargement, le scénario et l'état. Les systèmes d'affichage (points, fiches,
-médias, zoom, états visuels) viendront ensuite ; ils lisent l'état, ils n'ont pas de logique de scénario.
+Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = points (`ContentPoiView`) et fiche + quiz
+(`ContentPanelView`, `MRStepPanel`). Les systèmes d'affichage lisent l'état, ils n'ont pas de logique de scénario.
 
 ## Mise en place
 
 1. Fiche : ajouter le module `Content` et y mettre le `content.json` (TextAsset).
-2. Scène : sur l'objet de l'`XpBootstrap`, le composant `DataXpContent`, référencé comme contenu du bootstrap.
+2. Scène : sur l'objet de l'`XpBootstrap`, le composant `DataXpContent`, référencé comme contenu du bootstrap ;
+   y brancher `PF_PoiPoint` (points absents de la maquette), une instance de `PF_MRStepPanel` (cachée) et, au besoin,
+   un `MRLeaderLine` pour le trait.
 3. Maquette : un objet par entité, nommé `Anchor_<Id en PascalCase>` (`chateau_eau` → `Anchor_ChateauEau`) ou
    désigné par le champ `anchor` de l'entité.
 
@@ -39,19 +41,33 @@ médias, zoom, états visuels) viendront ensuite ; ils lisent l'état, ils n'ont
 - **Composants** connus : `poi`, `panel`, `media`, `focus`, `states`, `quiz` (gardés en JSON brut, chaque système lit
   le sien). `states` : `values`, `initial` (sinon la première), `selectToggles`.
 - **Déclencheurs** : `start`, `select`, `button`, `stepEnter`, `stepExit`, `mediaEnd`, `stateChanged`,
-  `quizAnswered`, `filterChanged`, `roleChanged`. Les autres champs d'une règle filtrent les arguments (`"*"` = tout).
+  `quizAnswered`, `filterChanged`, `roleChanged`. Les autres champs d'une règle filtrent les arguments (`"*"` = tout). Les règles qui s'appliquent sont choisies au
+  moment du déclencheur : une règle ne peut pas rendre vraie la condition d'une autre pendant la même passe.
 - **Actions** : `goToStep`, `next`, `previous`, `endTour`, `openPanel`, `closePanel`, `playMedia`, `pauseMedia`,
   `stopMedia`, `focus`, `unfocus`, `zoom` (`by`), `setState` (`entity` ou `global`, `value`), `toggleState`, `show`,
-  `hide`, `setFilter` (`tag`), `openQuiz`, `closeQuiz`, `setMode` (`presentation` / `free`). `script` est réservée
+  `hide`, `togglePlay`, `resumeMedia`, `setFilter` (`tag`), `openQuiz`, `closeQuiz`, `setMode` (`presentation` / `free`). `script` est réservée
   (refusée tant qu'il n'y a pas d'interpréteur). Sans `entity`, une action vise l'entité du pas ou du déclencheur.
 - **Variables** : `$entity`, `$step`, `$focus`, `$panel`.
-- **Conditions** (`if`, sur une règle ou une action) : égalités sur `step`, `focus`, `panel`, `media`, `mode`,
+- **Conditions** (`if`, sur une règle ou une action ; `"!x"` = différent de x, `"!"` = non vide) : égalités sur `step`, `focus`, `panel`, `media`, `playing`, `mode`,
   `filter`, `quiz`, `role` (`presenter` / `guest`), `state.<entité>`, `global.<nom>`. Vide = « rien ».
+
+## Points, fiche, quiz
+
+- `poi` : `label` (clé), `prefab`, `offset` [x, y, z], `visible` (`always`, `sequence`, ou un objet condition comme
+  `{ "focus": "pole1", "media": "" }`), `hideWhenOpen`. Le point déjà posé sous l'ancrage (sans descendre dans
+  l'ancrage d'une autre entité) est repris ; sinon `PF_PoiPoint` est posé. Un invité en Présentation ne voit pas les
+  points (ils ne feraient rien) ; `show` / `hide` forcent.
+- `panel` : `title`, `body`, `figures` [{ `value`, `label` }], `noteTitle` / `note` (encadré), `media`, `buttons`
+  (ids → déclencheur `button` ; libellés = clés `btn.<id>`, `btn.pause` en lecture). Un invité n'a pas de boutons.
+- `quiz` : `question`, `answers`, `right`, `explanation`, `kind` (`choice` / `trueFalse`). Montré quand `xp.quiz` =
+  l'entité de la fiche ; la réponse reste sur le casque (déclencheur `quizAnswered`, `right` = `true` / `false`).
+  Textes du verdict : `quiz.right`, `quiz.wrong` (repli français).
+- Textes : table `texts` du contenu (défaut : l'id de l'XP), clé affichée si absente.
 
 ## État
 
 Toute action est une écriture de clés : `xp.step`, `xp.focus`, `xp.zoom`, `xp.panel`, `xp.media`, `xp.mstart` (début
-sur l'horloge partagée, ms), `xp.playing`, `xp.filter`, `xp.quiz`, `xp.mode`, `xp.started`, `s.<entité>`, `g.<nom>`,
+sur l'horloge partagée, ms), `xp.playing`, `xp.filter`, `xp.quiz`, `xp.mode`, `xp.started`, `xp.last` (dernier pas ouvert), `xp.mpos` (position en pause), `s.<entité>`, `g.<nom>`,
 `v.<entité>` (`show` / `hide`). En **Présentation** (défaut), seul le présentateur (hôte ou seul) joue le scénario et
 l'hôte refuse toute clé du contenu venant d'un participant ; en **Libre**, chaque casque a sa vue locale
 (`ContentStateRouter`), rien ne part sur le réseau, et le retour en Présentation la jette. Les actions de départ ne

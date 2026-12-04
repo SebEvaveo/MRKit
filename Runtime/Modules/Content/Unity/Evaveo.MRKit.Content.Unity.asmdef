@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Content.Unity",
     "rootNamespace": "Evaveo.MRKit.Content",
-    "references": ["Evaveo.MRKit.Content", "Evaveo.MRKit.Json", "Evaveo.MRKit.Core", "Evaveo.MRKit.Flow"],
+    "references": ["Evaveo.MRKit.Content", "Evaveo.MRKit.Json", "Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.UI", "Evaveo.MRKit.Poi"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

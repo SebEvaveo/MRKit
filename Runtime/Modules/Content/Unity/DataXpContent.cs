@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Evaveo.MRKit.Core;
 using Evaveo.MRKit.Core.Modules;
 using Evaveo.MRKit.Flow;
+using Evaveo.MRKit.UI;
 using UnityEngine;
 
 namespace Evaveo.MRKit.Content
@@ -14,7 +15,21 @@ namespace Evaveo.MRKit.Content
     /// </summary>
     public sealed class DataXpContent : MonoBehaviour, IXpContent, IXpRequestValidator
     {
+        [Header("Points")]
+        [Tooltip("Point posé à l'ancrage d'une entité qui n'en a pas dans la maquette (PF_PoiPoint du Kit).")]
+        [SerializeField] GameObject m_PointPrefab;
+
+        [Header("Fiche")]
+        [Tooltip("La fiche d'étape (PF_MRStepPanel du Kit, ou une variante thémée), posée dans la scène, cachée au départ.")]
+        [SerializeField] MRStepPanel m_Panel;
+        [Tooltip("Trait entre le point et la fiche (facultatif).")]
+        [SerializeField] MRLeaderLine m_Leader;
+        [Tooltip("Décalage de la fiche depuis le point (m) : x vers le côté libre, y vers le haut.")]
+        [SerializeField] Vector2 m_PanelOffset = new Vector2(0.24f, 0.18f);
+
         XpContext m_Ctx;
+        ContentPoiView m_Points;
+        ContentPanelView m_PanelView;
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
         bool m_Begun;
@@ -43,19 +58,35 @@ namespace Evaveo.MRKit.Content
             m_Shared = new XpContextContentState(ctx);
             var router = new ContentStateRouter(m_Shared);
             router.Track(m_Shared.Keys);
-            m_Runner = new ScenarioRunner(doc, router, () => IsPresenter ? "presenter" : "guest");
+            m_Runner = new ScenarioRunner(doc, router, Role);
             m_Runner.Problem += p => MRKitLog.Warn("Content : " + p);
             Runtime = new ContentRuntime(doc, router, m_Runner, () => ContentAuthority.CanAct(IsPresenter, router.IsFree), anchors);
             if (ctx.Services != null && !ctx.Services.TryGet<ContentRuntime>(out _)) ctx.Services.Register(Runtime);
+
+            var texts = new ContentTexts(string.IsNullOrEmpty(doc.Texts) ? ctx.Definition.Id : doc.Texts);
+            var viewProblems = new List<string>();
+            m_Points = new ContentPoiView(Runtime, m_PointPrefab, ctx.Definition.Primary, texts, Role, viewProblems);
+            if (m_Panel != null)
+                m_PanelView = new ContentPanelView(Runtime, texts, m_Points, m_Panel, m_Leader,
+                    new ContentPanelView.Layout { AnchorOffset = m_PanelOffset, Board = ctx.Board });
+            foreach (var p in viewProblems) MRKitLog.Warn("Content : " + p);
 
             ctx.RoleChanged += OnRoleChanged;
             StartIfPresenter();
         }
 
+        string Role() => IsPresenter ? "presenter" : "guest";
+
+        void LateUpdate() => m_PanelView?.Tick(Camera.main);
+
         /// <summary>Hôte ou seul : c'est le présentateur.</summary>
         bool IsPresenter => m_Ctx != null && !m_Ctx.IsParticipant;
 
-        void OnRoleChanged(NetRole role) => StartIfPresenter();
+        void OnRoleChanged(NetRole role)
+        {
+            StartIfPresenter();
+            m_Points?.Refresh();
+        }
 
         /// <summary>Le présentateur pose les états de départ et joue le départ (une fois par session, cf. <see cref="ScenarioRunner.Begin"/>).</summary>
         void StartIfPresenter()
@@ -70,6 +101,10 @@ namespace Evaveo.MRKit.Content
         public void End()
         {
             if (m_Ctx != null) m_Ctx.RoleChanged -= OnRoleChanged;
+            m_PanelView?.Dispose();
+            m_PanelView = null;
+            m_Points?.Dispose();
+            m_Points = null;
             m_Shared?.Dispose();
             m_Shared = null;
             Runtime = null;
