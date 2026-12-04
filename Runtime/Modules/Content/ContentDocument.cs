@@ -22,8 +22,10 @@ namespace Evaveo.MRKit.Content
         /// <summary>Entités de premier niveau (leurs enfants dans <see cref="ContentEntity.Children"/>).</summary>
         public IReadOnlyList<ContentEntity> Entities { get; internal set; } = new List<ContentEntity>();
         public ContentScenario Scenario { get; internal set; } = new ContentScenario();
-        /// <summary>Panneau de contrôle (spec §4.7), null sans.</summary>
-        public ContentControls Controls { get; internal set; }
+        /// <summary>Panneaux de contrôle (spec §4.7) : <c>controlPanel</c> (un) et / ou <c>controlPanels</c> (plusieurs barres).</summary>
+        public IReadOnlyList<ContentControls> ControlPanels { get; internal set; } = new List<ContentControls>();
+        /// <summary>Le premier panneau de contrôle, null sans.</summary>
+        public ContentControls Controls => ControlPanels.Count > 0 ? ControlPanels[0] : null;
 
         readonly Dictionary<string, ContentEntity> m_ById = new Dictionary<string, ContentEntity>();
 

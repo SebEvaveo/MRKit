@@ -55,7 +55,7 @@ namespace Evaveo.MRKit.Content
                     active = i;
                     break;
                 }
-            var signature = string.Join("|", shown.ConvertAll(b => b.Id)) + "#" + active;
+            var signature = string.Join("|", shown.ConvertAll(b => b.Id + ":" + b.Label)) + "#" + active;
             if (signature == m_Signature) return;
             m_Signature = signature;
             m_Shown = shown;

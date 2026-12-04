@@ -48,7 +48,7 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
   `hide`, `togglePlay`, `resumeMedia`, `setFilter` (`tag`), `openQuiz`, `closeQuiz`, `setMode` (`presentation` / `free`). `script` est réservée
   (refusée tant qu'il n'y a pas d'interpréteur). Sans `entity`, une action vise l'entité du pas ou du déclencheur.
 - **Variables** : `$entity`, `$step`, `$focus`, `$panel`.
-- **Conditions** (`if`, sur une règle ou une action ; `"!x"` = différent de x, `"!"` = non vide) : égalités sur `step`, `focus`, `panel`, `media`, `playing`, `mode`,
+- **Conditions** (`if`, sur une règle ou une action ; `"!x"` = différent de x, `"!"` = non vide) : égalités sur `step`, `focus`, `panel`, `media`, `playing`, `zoom`, `mode`,
   `filter`, `quiz`, `role` (`presenter` / `guest`), `state.<entité>`, `global.<nom>`. Vide = « rien ».
 
 ## Points, fiche, quiz
@@ -93,7 +93,7 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
 
 ## Panneau de contrôle
 
-`controlPanel` : `bar` (chemin d'une barre `MRTabBar` dans la maquette, ou `DataXpContent.m_ControlBar`), `buttons` :
+`controlPanel` (une barre) et / ou `controlPanels` (liste, une barre chacun) : `bar` (chemin d'une barre `MRTabBar` dans la maquette, ou `DataXpContent.m_ControlBar`), `buttons` :
 `id`, `label` (clé, défaut `btn.<id>`), `for` (`presenter` par défaut, ou `actors` = qui peut agir), `when` (condition :
 montré), `active` (condition : allumé), `class` (style du thème). Un appui = déclencheur `button`. Barre cachée sans
 bouton ; panneaux (barre, fiche) au thème de la fiche.

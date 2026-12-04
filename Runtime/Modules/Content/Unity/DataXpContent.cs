@@ -62,7 +62,7 @@ namespace Evaveo.MRKit.Content
         ContentMediaView m_MediaView;
         ContentFocusView m_FocusView;
         ContentStateView m_StateView;
-        ContentControlView m_ControlView;
+        readonly List<ContentControlView> m_ControlViews = new List<ContentControlView>();
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
         bool m_Begun;
@@ -106,21 +106,22 @@ namespace Evaveo.MRKit.Content
                         AnchorOffset = m_PanelOffset, Board = ctx.Board, ZoomedLift = m_ZoomedPanelLift, ZoomedBack = m_ZoomedPanelBack,
                     });
             m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
-            var bar = m_ControlBar;
-            if (bar == null && doc.Controls != null && !string.IsNullOrEmpty(doc.Controls.Bar) && ctx.Board != null)
-            {
-                var t = ctx.Board.Find(doc.Controls.Bar);
-                bar = t != null ? t.GetComponentInChildren<MRTabBar>(true) : null;
-                if (bar == null) viewProblems.Add($"controlPanel : barre « {doc.Controls.Bar} » introuvable dans la maquette.");
-            }
             // Panneaux au thème de la fiche.
             var theme = ctx.Definition != null ? ctx.Definition.Theme : null;
-            if (theme != null)
+            if (theme != null && m_Panel != null) MRThemes.Apply(MRGrabbablePanel.RootOf(m_Panel).gameObject, theme);
+            for (var i = 0; i < doc.ControlPanels.Count; i++)
             {
-                if (bar != null) MRThemes.Apply(bar.gameObject, theme);
-                if (m_Panel != null) MRThemes.Apply(MRGrabbablePanel.RootOf(m_Panel).gameObject, theme);
+                var controls = doc.ControlPanels[i];
+                var bar = i == 0 ? m_ControlBar : null;
+                if (bar == null && !string.IsNullOrEmpty(controls.Bar) && ctx.Board != null)
+                {
+                    var t = ctx.Board.Find(controls.Bar);
+                    bar = t != null ? t.GetComponentInChildren<MRTabBar>(true) : null;
+                    if (bar == null) viewProblems.Add($"controlPanel : barre « {controls.Bar} » introuvable dans la maquette.");
+                }
+                if (bar != null && theme != null) MRThemes.Apply(bar.gameObject, theme);
+                m_ControlViews.Add(new ContentControlView(Runtime, controls, bar, texts, () => IsPresenter, Role));
             }
-            m_ControlView = new ContentControlView(Runtime, doc.Controls, bar, texts, () => IsPresenter, Role);
             foreach (var p in viewProblems) MRKitLog.Warn("Content : " + p);
             var zoom = ctx.Board != null ? ctx.Board.GetComponentInChildren<IBoardFocus>(true) : null;
             m_FocusView = new ContentFocusView(Runtime, zoom, m_ZoomStep);
@@ -168,7 +169,7 @@ namespace Evaveo.MRKit.Content
         {
             StartIfPresenter();
             m_Points?.Refresh();
-            m_ControlView?.Refresh();
+            foreach (var v in m_ControlViews) v.Refresh();
         }
 
         /// <summary>Le présentateur pose les états de départ et joue le départ (une fois par session, cf. <see cref="ScenarioRunner.Begin"/>).</summary>
@@ -184,8 +185,8 @@ namespace Evaveo.MRKit.Content
         public void End()
         {
             if (m_Ctx != null) m_Ctx.RoleChanged -= OnRoleChanged;
-            m_ControlView?.Dispose();
-            m_ControlView = null;
+            foreach (var v in m_ControlViews) v.Dispose();
+            m_ControlViews.Clear();
             m_StateView?.Dispose();
             m_StateView = null;
             m_FocusView?.Dispose();

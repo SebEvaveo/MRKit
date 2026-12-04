@@ -78,7 +78,17 @@ namespace Evaveo.MRKit.Content
                 }
             doc.Entities = entities;
             doc.Scenario = ReadScenario(MiniJson.Obj(obj, "scenario"), doc, r.Problems);
-            doc.Controls = ContentControls.Read(MiniJson.Obj(obj, "controlPanel"), r.Problems);
+            var panels = new List<ContentControls>();
+            var single = ContentControls.Read(MiniJson.Obj(obj, "controlPanel"), r.Problems);
+            if (single != null) panels.Add(single);
+            var many = MiniJson.Arr(obj, "controlPanels");
+            if (many != null)
+                foreach (var item in many)
+                {
+                    var c = ContentControls.Read(item as Dictionary<string, object>, r.Problems);
+                    if (c != null) panels.Add(c);
+                }
+            doc.ControlPanels = panels;
             r.Document = doc;
             return r;
         }
