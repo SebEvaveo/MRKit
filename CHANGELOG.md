@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Diorama (nouveau module, ex-Experis, mêmes GUID) : maquette animée générique — `SiteBoard` (site découpé par copies de matériaux, murs, toits, jumeaux intérieurs ; chemin `ApplyView` d'Experis retiré), `SiteZone` (zone, toit = `HologramLift`), `PathMover`, `ForkTruck`, `TrailerHitch`, `DioramaCharacter`, `SeatedIK`, `AnimationRate`, `NightLight`, `FaceCamera`, `ViewPointer`, `ScreenFlipbook`, `SeasonFoliage`, `SeasonController`. Flow : `MRWelcomeLogo` (ex-`ExperisWelcomeLogo`). Content : `HologramLift.Parts`. **Experis n'a plus aucun script propre** (contenu = `DataXpContent` + `content.json`).
+- Diorama : nouveau module.
 - Showcase (nouveau module, ex-scripts d'Egypte, mêmes GUID) : `PoiGuide` (fiche unique des points, filtres par onglet, vrai/faux, visite guidée, vidéo), `CutawayBox` (coupe animée d'un modèle au pointage, shader et repère réglables), `ScanSweep` (balayage déclenché), `BoardClipWalls` (profil du terrain sur les parois de découpe du zoom) ; noms des globals shader réglables ; prises Evabox si le paquet est là (`MRKIT_EVABOX`).
 - Showcase : nouveau module.
 - Flow : **`XpContent`**, point d'entrée générique (UI XR + lance les `IXpContent` du Kit posés sur l'objet ou dans le plateau) ; `XpCatalog.Create` ne génère plus de classe `<Id>Content` : une XP naît sans code. Plateau3D : `Plateau3DContent` (maquette + visite). DA Aquarelle : `AquarelleBoardSpace` (ex-GalloRomaine). Studio : `Doctor` et `Publish` signalent chaque script hors du Kit dont dépend l'XP (`TypeLayouts.OwnCode`).

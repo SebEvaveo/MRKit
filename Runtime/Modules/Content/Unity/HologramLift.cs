@@ -43,6 +43,9 @@ namespace Evaveo.MRKit.Content
 
         public bool Revealed { get; private set; }
         public bool Moving => m_Direction != 0;
+
+        /// <summary>Les pièces retirées (le toit).</summary>
+        public System.Collections.Generic.IReadOnlyList<Renderer> Parts => m_Parts;
         Transform Space => m_Space != null ? m_Space : transform;
 
         void Start() => Init();
