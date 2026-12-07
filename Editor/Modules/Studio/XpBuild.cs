@@ -128,7 +128,9 @@ namespace Evaveo.MRKit.Editor
             if (XpSheet.MissingStudio(def) is { } noStudio) return noStudio;
             var scenePath = XpCatalog.ScenePathOf(def);
             if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) return $"ERREUR scène de {id} introuvable.";
-            if (vr && !File.Exists(VrShellScene)) return $"ERREUR scène {VrShellScene} absente.";
+            if (XpDataPublisher.BrokenStyles(def, scenePath) is { Count: > 0 } brokenStyles)
+                return $"ERREUR {id} : thème cassé\n  - " + string.Join("\n  - ", brokenStyles);
+            if (vr &&!File.Exists(VrShellScene)) return $"ERREUR scène {VrShellScene} absente.";
             var headset = def.StudioRead().Headset;
             if (headset == Core.Modules.XrHeadset.Pico && !def.Modules.Any(m => m != null && m.Enabled && m.ModuleId == "Platform.Pico"))
                 return $"ERREUR fiche {id} pour PICO sans le module Platform.Pico (scan de pièce, autorisation SPATIAL_DATA) : XpCli.AddModule(\"{id}\", \"Platform.Pico\").";

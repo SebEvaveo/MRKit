@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Studio : **thème cassé refusé au build et à la publication** (`XpDataPublisher.BrokenStyles` / `BrokenStyleImports`) : un `@import url(...)` d'une .uss / .tss vue par la scène ou le thème de la fiche qui ne mène à aucun fichier bloque `XpBuild.Build`, `PublishData` et `Check` (le casque perdait le thème sans un mot).
+- Plateau3D : visite (`Plateau3DVisit`, `CartelText`, écrans UXML), `EpochPreview` ; bibliothèque de DA Aquarelle (`Runtime/DA`), depuis la branche Art/Experis.
 - Localization : **langues en données** — les langues du projet sont ses locales (métadonnée `KitLanguage` : nom, droite à gauche, polices), ajout / retrait par l'onglet Langues ou `XpLang.AddLanguage` / `RemoveLanguage` (tables de toutes les collections, colonne du Sheet créée à la poussée) ; fiche v2 (`m_Languages`, `m_AuthoredLanguage`, `m_Mode` Choice / Forced / System, `m_Fallback`, `m_Fonts`) ; **chaîne de repli explicite** courante → repli → langue d'écriture → source → clé (fin du repli sur « n'importe quelle langue ») ; rapport des textes manquants (onglet, `XpLang.MissingKeys`, `Doctor` via `IModuleDiagnostic`) au lieu d'un avertissement par clé ; `LocTmp`, `LanguagePicker` limité aux langues de l'XP.
 
 ## [0.3.0] - 2026-12-07

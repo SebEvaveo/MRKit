@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -295,10 +295,16 @@ namespace Evaveo.MRKit.Editor
                     problems.Add($"{path} (groupe Addressables « {group} » exclu des builds : livré nulle part){from}");
             }
 
-            var dependencies = AssetDatabase.GetDependencies(scenePath, true);
+            var dependencies = AssetDatabase.GetDependencies(scenePath, true).ToList();
+            // Le thème de la fiche (posé par XpBootstrap) et ce qu'il importe, même si la scène ne le voit pas.
+            if (XpCatalog.FindDefinition(id) is { Theme: { } theme } && AssetDatabase.GetAssetPath(theme) is { Length: > 0 } themePath)
+                dependencies.AddRange(AssetDatabase.GetDependencies(themePath, true));
+            dependencies = dependencies.Distinct().ToList();
             foreach (var path in dependencies)
             {
                 if (path == scenePath) continue;
+                if (path.EndsWith(".uss") || path.EndsWith(".tss"))
+                    problems.AddRange(BrokenStyleImports(path));
                 if (OtherXpOfPath(path) is { } xp)
                 {
                     problems.Add($"{path} (asset de l'XP {xp})");
@@ -323,6 +329,48 @@ namespace Evaveo.MRKit.Editor
             foreach (System.Text.RegularExpressions.Match m in s_AssetRef.Matches(SafeRead(scenePath)))
                 CheckEntry(m.Groups[1].Value, $" — référencé par {Path.GetFileName(scenePath)}");
             return problems.Distinct().ToList();
+        }
+
+        static readonly System.Text.RegularExpressions.Regex s_StyleImport =
+            new(@"@import\s+url\(\s*[""']?([^""')]+)[""']?\s*\)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>
+        /// Les <c>@import url(...)</c> d'une feuille de style (.uss / .tss) qui ne mènent à aucun fichier. Unity n'en dit
+        /// rien au casque : le thème entier tombe et les panneaux reprennent le style par défaut (cas du 2026-12-07 :
+        /// GalloRomaine.tss importait encore <c>/Assets/Kit/UI/Styles/Theme.uss</c> après le passage au paquet MRKit).
+        /// </summary>
+        /// <summary>Les imports cassés de toutes les feuilles de style vues par la scène et le thème de la fiche.</summary>
+        public static List<string> BrokenStyles(ExperienceDefinition def, string scenePath)
+        {
+            var paths = AssetDatabase.GetDependencies(scenePath, true).ToList();
+            if (def != null && def.Theme != null && AssetDatabase.GetAssetPath(def.Theme) is { Length: > 0 } themePath)
+                paths.AddRange(AssetDatabase.GetDependencies(themePath, true));
+            return paths.Distinct().Where(p => p.EndsWith(".uss") || p.EndsWith(".tss"))
+                .SelectMany(BrokenStyleImports).Distinct().ToList();
+        }
+
+        public static List<string> BrokenStyleImports(string stylePath)
+        {
+            var broken = new List<string>();
+            var dir = Path.GetDirectoryName(stylePath)?.Replace('\\', '/') ?? "";
+            foreach (System.Text.RegularExpressions.Match m in s_StyleImport.Matches(SafeRead(stylePath)))
+            {
+                var url = m.Groups[1].Value.Trim();
+                if (url.StartsWith("unity-theme://")) continue;
+                var target = url;
+                const string db = "project://database/";
+                if (target.StartsWith(db)) target = target.Substring(db.Length);
+                var q = target.IndexOfAny(new[] { '?', '#' });
+                if (q >= 0) target = target.Substring(0, q);
+                target = Uri.UnescapeDataString(target);
+                target = target.StartsWith("/") ? target.TrimStart('/') : Path.Combine(dir, target).Replace('\\', '/');
+                target = Path.GetFullPath(target).Replace('\\', '/');
+                var root = Path.GetFullPath(".").Replace('\\', '/').TrimEnd('/') + "/";
+                var relative = target.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? target.Substring(root.Length) : target;
+                if (string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(relative, AssetPathToGUIDOptions.OnlyExistingAssets)))
+                    broken.Add($"{stylePath} : @import introuvable « {url} » (thème perdu au casque)");
+            }
+            return broken;
         }
 
         static string SafeRead(string path)
