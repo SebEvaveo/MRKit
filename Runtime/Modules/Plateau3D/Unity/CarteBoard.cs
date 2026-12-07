@@ -12,7 +12,7 @@ namespace Evaveo.MRKit.Plateau3D
     /// les casques par une clé de l'état partagé (<see cref="Bind"/>) ; sans contexte, il reste local.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CarteBoard : MonoBehaviour
+    public sealed class CarteBoard : MonoBehaviour, Evaveo.MRKit.Core.Modules.ILightmapKeySource
     {
         [Tooltip("carte.json du kit Plateau 3D (copie dans Content/ de l'XP).")]
         [SerializeField] TextAsset m_Carte;
@@ -43,6 +43,23 @@ namespace Evaveo.MRKit.Plateau3D
 
         /// <summary>L'époque montrée a changé (id).</summary>
         public event Action<string> EpochChanged;
+
+        // Lumière cuite par époque (Kit Lighting, LightmapVariantDriver) : la clé est l'id de l'époque, dans l'ordre de la carte.
+        string Evaveo.MRKit.Core.Modules.ILightmapKeySource.LightmapKey => Epoch;
+        IReadOnlyList<string> Evaveo.MRKit.Core.Modules.ILightmapKeySource.LightmapKeyOrder
+        {
+            get
+            {
+                var ids = new List<string>(Epochs.Count);
+                foreach (var e in Epochs) ids.Add(e.Id);
+                return ids;
+            }
+        }
+        event Action<string> Evaveo.MRKit.Core.Modules.ILightmapKeySource.LightmapKeyChanged
+        {
+            add => EpochChanged += value;
+            remove => EpochChanged -= value;
+        }
 
         Carte Load()
         {

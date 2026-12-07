@@ -19,3 +19,16 @@ Aucune.
 ## Paquets requis
 
 Aucun.
+
+## Lumière cuite d'un prefab : un jeu ou plusieurs (2026-12-07)
+
+- **`PrefabLightmaps`** (sur la racine du prefab) porte la cuisson : un seul jeu de lightmaps, posé seul au démarrage,
+  ou plusieurs **variantes nommées** (clé libre : id d'époque, saison, état de chantier…). Cuisson des variantes :
+  `LightmapVariantCapture` (Editor), une cuisson par état montré.
+- **`LightmapVariantDriver`** choisit la variante selon les paramètres de l'XP :
+  - **source** de la clé : tout composant qui implémente `ILightmapKeySource` (socle ; ex. `CarteBoard` de Plateau3D,
+    clé = époque), trouvé dans les parents si le champ est vide ; ou le code de l'XP (`Show(clé)`) ;
+  - **alias** : plusieurs clés pour une même cuisson ;
+  - **repli** d'une clé non cuite : variante précédente puis suivante dans l'ordre de la source (défaut), précédente,
+    suivante, variante par défaut, ou rien.
+- Un module qui veut piloter des lightmaps implémente `ILightmapKeySource` : il ne dépend pas de Lighting.

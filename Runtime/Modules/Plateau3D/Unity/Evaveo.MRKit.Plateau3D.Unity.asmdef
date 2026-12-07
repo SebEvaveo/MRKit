@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Plateau3D.Unity",
     "rootNamespace": "Evaveo.MRKit.Plateau3D",
-    "references": ["Evaveo.MRKit.Plateau3D", "Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.UI", "Evaveo.MRKit.Poi", "Evaveo.MRKit.Desktop", "Evaveo.MRKit.Lighting"],
+    "references": ["Evaveo.MRKit.Plateau3D", "Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.UI", "Evaveo.MRKit.Poi", "Evaveo.MRKit.Desktop"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

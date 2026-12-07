@@ -82,6 +82,8 @@ namespace Evaveo.MRKit.Lighting
         public IReadOnlyList<Variant> Variants => m_Variants;
         /// <summary>Key of the variant shown (null if none).</summary>
         public string CurrentVariant => m_Current;
+        /// <summary>Variante montrée au départ (vide = la première).</summary>
+        public string DefaultVariant => m_DefaultVariant;
 
         /// <summary>The variant is baked.</summary>
         public bool HasVariant(string key) => IndexOfVariant(key) >= 0;
