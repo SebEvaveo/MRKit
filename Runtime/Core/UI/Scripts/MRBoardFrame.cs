@@ -18,9 +18,12 @@ namespace Evaveo.MRKit.UI
         public readonly Vector3 Along;
         /// <summary>Demi-longueur du bord.</summary>
         public readonly float HalfWidth;
+        /// <summary>Centre de l'emprise, à la hauteur du haut des modèles.</summary>
+        public readonly Vector3 Center;
 
-        MRBoardFrame(Vector3 edge, Vector3 side, Vector3 along, float halfWidth)
+        MRBoardFrame(Vector3 edge, Vector3 side, Vector3 along, float halfWidth, Vector3 center)
         {
+            Center = center;
             Edge = edge;
             Side = side;
             Along = along;
@@ -42,10 +45,13 @@ namespace Evaveo.MRKit.UI
             foreach (var r in board.GetComponentsInChildren<Renderer>())
             {
                 if (r is ParticleSystemRenderer || (skip != null && skip(r))) continue;
-                var b = r.bounds;
+                // Bornes locales du renderer, coins passés au monde : la boîte monde (r.bounds) d'un plateau tourné de
+                // 45° est gonflée de 40 % et poussait les panneaux loin de la maquette.
+                var b = r.localBounds;
+                var t = r.transform;
                 for (var i = 0; i < 8; i++)
                 {
-                    var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    var corner = t.TransformPoint(new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z));
                     var local = inv * (corner - board.position);
                     min = Vector3.Min(min, local);
                     max = Vector3.Max(max, local);
@@ -72,7 +78,8 @@ namespace Evaveo.MRKit.UI
             var along = Vector3.Cross(side, Vector3.up);
             var depth = Mathf.Abs(Vector3.Dot(half, side));
             var width = Mathf.Abs(Vector3.Dot(half, along));
-            return new MRBoardFrame(new Vector3(center.x, max.y, center.z) + side * depth, side, along, width);
+            var top = new Vector3(center.x, max.y, center.z);
+            return new MRBoardFrame(top + side * depth, side, along, width, top);
         }
     }
 }

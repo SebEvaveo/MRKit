@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Evaveo.MRKit.Desktop;
@@ -67,10 +67,22 @@ namespace Evaveo.MRKit.Plateau3D
         [SerializeField, Range(-1.5f, 1.5f)] float m_MenuAlong = -1.05f;
         [Tooltip("Hauteur du centre de la frise au-dessus du haut de la maquette, en mètres.")]
         [SerializeField] float m_TimelineHeight = 0.1f;
-        [Tooltip("Hauteur du cartel au-dessus du point ouvert, en mètres.")]
-        [SerializeField] float m_CartelHeight = 0.2f;
-        [Tooltip("Décalage du cartel vers le visiteur depuis le point ouvert, en mètres (évite qu'il cache le point).")]
-        [SerializeField] float m_CartelTowardViewer = 0.08f;
+        [Tooltip("Espace entre le point ouvert et le BAS du cartel, en mètres (le cartel ne recouvre jamais le point).")]
+        [SerializeField] float m_CartelHeight = 0.09f;
+        [Tooltip("Décalage du cartel vers le visiteur depuis le point ouvert, en mètres (0 = juste au-dessus).")]
+        [SerializeField] float m_CartelTowardViewer;
+        [Tooltip("Matériau du fil entre le cartel et son point (teinté de la couleur des points). Vide = celui de la tige du point.")]
+        [SerializeField] Material m_TetherMaterial;
+        [Tooltip("Épaisseur du fil, en mètres. 0 = pas de fil.")]
+        [SerializeField, Min(0f)] float m_TetherWidth = 0.0015f;
+
+        [Header("Zoom sur le point ouvert (casque et PC)")]
+        [Tooltip("Grossissement de la maquette autour du point ouvert (1 = pas de zoom). La croix du cartel revient à la vue d'ensemble.")]
+        [SerializeField, Range(1f, 4f)] float m_FocusZoom = 1.8f;
+        [Tooltip("Le point ouvert glisse vers le centre de la maquette (0 = il reste en place, 1 = au centre).")]
+        [SerializeField, Range(0f, 1f)] float m_FocusToCenter = 0.6f;
+        [Tooltip("Vitesse de l'animation du zoom (plus haut = plus vif).")]
+        [SerializeField, Min(0.5f)] float m_FocusSharpness = 5f;
 
         [Header("Points d'intérêt")]
         [Tooltip("Taille du point en monde (1 = celle du prefab), quelle que soit l'échelle de la maquette.")]
@@ -127,6 +139,10 @@ namespace Evaveo.MRKit.Plateau3D
         Pack.Point m_Open;
         List<string> m_Pages = new();
         int m_Page;
+        PoiEntry m_Selected;
+        Evaveo.MRKit.Core.Modules.IBoardFocus m_BoardFocus;
+        Vector3 m_RestPos, m_RestScale, m_Center, m_FocusPoint;
+        bool m_HasRest, m_Focused, m_Animating;
 
         public IReadOnlyList<Pack> Packs => m_PackData;
         public Pack CurrentPack => m_Pack >= 0 && m_Pack < m_PackData.Count ? m_PackData[m_Pack] : null;
@@ -144,6 +160,12 @@ namespace Evaveo.MRKit.Plateau3D
             if (m_Board == null)
                 return;
             Parse();
+            var bt = m_Board.transform;
+            m_BoardFocus = bt.GetComponentInParent<Evaveo.MRKit.Core.Modules.IBoardFocus>(true);
+            m_RestPos = bt.localPosition;
+            m_RestScale = bt.localScale;
+            m_HasRest = bt.parent != null;
+            m_Focused = false;
             var theme = m_Theme != null ? m_Theme : ctx?.Definition != null ? ctx.Definition.Theme : null;
             m_Menu = Spawn("Plateau3D Menu", m_MenuScreen, m_MenuDistance, m_MenuSide, m_MenuEyeOffset, theme, out m_MenuRoot);
             m_Timeline = Spawn("Plateau3D Frise", m_TimelineScreen, m_TimelineDistance, m_TimelineSide, m_TimelineEyeOffset, theme, out m_TimelineRoot);
@@ -177,6 +199,7 @@ namespace Evaveo.MRKit.Plateau3D
             if (m_Context != null)
                 m_Context.StateChanged -= OnState;
             ClearPois();
+            Unfocus(true);
             XrUiSetup.DestroyPanel(ref m_Menu);
             XrUiSetup.DestroyPanel(ref m_Timeline);
             XrUiSetup.DestroyPanel(ref m_Cartel);
@@ -288,7 +311,8 @@ namespace Evaveo.MRKit.Plateau3D
         void AttachToBoard()
         {
             if (m_Board == null) return;
-            var board = m_Board.transform;
+            // La racine du plateau (et non la maquette, qui grossit au zoom) : les panneaux ne bougent pas au zoom.
+            var board = BoardRoot;
             var camera = XrUiSetup.ResolveCamera();
             var frame = MRBoardFrame.Measure(board, camera != null ? camera.transform.position : (Vector3?)null,
                 r => r.GetComponentInParent<PoiPoint>() != null);
@@ -303,7 +327,7 @@ namespace Evaveo.MRKit.Plateau3D
         {
             if (m_Cartel == null || DesktopMode.Active) return;
             var entry = m_Pois.Find(e => e.Point == point);
-            var target = entry?.Poi != null ? entry.Poi.transform : entry?.Anchor;
+            var target = entry?.Poi != null ? entry.Poi.Anchor : entry?.Anchor;
             if (target == null)
             {
                 if (!m_CartelPlaced) m_Cartel.Recentre();   // point sans repère : devant le visiteur, une fois
@@ -314,7 +338,17 @@ namespace Evaveo.MRKit.Plateau3D
             var yaw = MRPanelPlacement.Yaw(target.rotation);
             var toHead = camera != null ? Vector3.ProjectOnPlane(camera.transform.position - target.position, Vector3.up) : Vector3.zero;
             var toward = toHead.sqrMagnitude > 1e-4f ? Quaternion.Inverse(yaw) * toHead.normalized * m_CartelTowardViewer : Vector3.zero;
-            MRPanelAnchor.Attach(m_Cartel, target, Vector3.up * m_CartelHeight + toward);
+            var anchor = MRPanelAnchor.Attach(m_Cartel, target, Vector3.up * m_CartelHeight + toward, bottomAligned: true);
+            if (anchor != null)
+            {
+                var material = m_TetherMaterial;
+                if (material == null && m_PoiPrefab != null)
+                {
+                    var stem = m_PoiPrefab.GetComponentInChildren<LineRenderer>(true);
+                    material = stem != null ? stem.sharedMaterial : null;
+                }
+                anchor.SetTether(m_TetherWidth > 0f ? material : null, PoiColor ?? Color.white, m_TetherWidth);
+            }
             m_CartelPlaced = true;
         }
 
@@ -443,8 +477,7 @@ namespace Evaveo.MRKit.Plateau3D
             foreach (var t in m_Board.GetComponentsInChildren<Transform>(true))
                 if (t.name.StartsWith("Anchor_", StringComparison.Ordinal) && !anchors.ContainsKey(t.name))
                     anchors.Add(t.name, t);
-            var color = m_PoiColor.a > 0f ? m_PoiColor
-                : m_Context?.Definition != null ? m_Context.Definition.Primary : (Color?)null;
+            var color = PoiColor;
             var missing = new List<string>();
             foreach (var point in pack.Points)
             {
@@ -467,8 +500,15 @@ namespace Evaveo.MRKit.Plateau3D
             RefreshPois();
         }
 
+        Color? PoiColor => m_PoiColor.a > 0f ? m_PoiColor
+            : m_Context?.Definition != null ? m_Context.Definition.Primary
+            : Evaveo.MRKit.Core.Modules.MRThemePalette.Current?.Primary;
+
+        Transform BoardRoot => m_Board == null ? null : m_HasRest ? m_Board.transform.parent : m_Board.transform;
+
         void ClearPois()
         {
+            m_Selected = null;
             foreach (var e in m_Pois)
                 if (e.Poi != null) Destroy(e.Poi.gameObject);
             m_Pois.Clear();
@@ -540,14 +580,102 @@ namespace Evaveo.MRKit.Plateau3D
             var sources = CartelText.Sources(point, m_FactsData);
             SetText(r, "sources", sources.Count > 0 ? m_SourcesPrefix + string.Join(" · ", sources) : "");
             RefreshCartel();
+            Select(m_Pois.Find(e => e.Point == point));
             ShowCartel(true);
             PointOpened?.Invoke(point);
         }
 
+        /// <summary>Ferme le cartel (croix) : retour à la vue d'ensemble de la maquette.</summary>
         public void CloseCartel()
         {
             m_Open = null;
+            Select(null);
             ShowCartel(false);
+        }
+
+        // ------------------------------------------------------------------ point choisi et zoom
+
+        void Select(PoiEntry entry)
+        {
+            if (m_Selected?.Poi != null) m_Selected.Poi.Selected = false;
+            m_Selected = entry;
+            if (entry?.Poi != null) entry.Poi.Selected = true;
+            if (entry?.Anchor != null && m_FocusZoom > 1.001f) Focus(entry.Anchor);
+            else Unfocus(false);
+        }
+
+        /// <summary>
+        /// Zoom sur un ancrage : le zoom de la table s'il y en a un (<see cref="Evaveo.MRKit.Core.Modules.IBoardFocus"/>),
+        /// sinon la maquette grossit autour du point, qui glisse vers le centre (<see cref="m_FocusToCenter"/>).
+        /// </summary>
+        void Focus(Transform anchor)
+        {
+            if (m_BoardFocus != null)
+            {
+                m_BoardFocus.Focus(anchor, m_FocusZoom);
+                return;
+            }
+            if (!m_HasRest) return;
+            var bt = m_Board.transform;
+            if (!m_Focused)
+            {
+                // Centre de la maquette au repos, dans le repère de la racine.
+                var frame = MRBoardFrame.Measure(bt, null, r => r.GetComponentInParent<PoiPoint>() != null);
+                var world = bt.position + MRPanelPlacement.Yaw(bt.rotation) * frame.Center;
+                m_Center = bt.parent.InverseTransformPoint(world);
+            }
+            m_FocusPoint = bt.InverseTransformPoint(anchor.position);   // repère de la maquette : fixe
+            m_Focused = true;
+            m_Animating = true;
+        }
+
+        void Unfocus(bool instant)
+        {
+            if (m_BoardFocus != null)
+            {
+                if (m_Focused || !instant) m_BoardFocus.ResetFocus();
+                m_Focused = false;
+                return;
+            }
+            if (!m_Focused && !m_Animating) return;
+            m_Focused = false;
+            m_Animating = true;
+            if (instant && m_Board != null && m_HasRest)
+            {
+                m_Board.transform.localPosition = m_RestPos;
+                m_Board.transform.localScale = m_RestScale;
+                m_Animating = false;
+            }
+        }
+
+        void Update()
+        {
+            if (!m_Animating || m_Board == null || !m_HasRest || m_BoardFocus != null) return;
+            var bt = m_Board.transform;
+            Vector3 pos, scale;
+            if (m_Focused)
+            {
+                scale = m_RestScale * m_FocusZoom;
+                var rest = m_RestPos + bt.localRotation * Vector3.Scale(m_RestScale, m_FocusPoint);
+                var goal = Vector3.Lerp(rest, new Vector3(m_Center.x, rest.y, m_Center.z), m_FocusToCenter);
+                pos = goal - bt.localRotation * Vector3.Scale(scale, m_FocusPoint);
+            }
+            else
+            {
+                scale = m_RestScale;
+                pos = m_RestPos;
+            }
+            var t = 1f - Mathf.Exp(-m_FocusSharpness * Time.deltaTime);
+            bt.localScale = Vector3.Lerp(bt.localScale, scale, t);
+            bt.localPosition = Vector3.Lerp(bt.localPosition, pos, t);
+            if ((bt.localScale - scale).sqrMagnitude < 1e-12f && (bt.localPosition - pos).sqrMagnitude < 1e-10f)
+            {
+                bt.localScale = scale;
+                bt.localPosition = pos;
+                m_Animating = false;
+            }
+            foreach (var e in m_Pois)
+                if (e.Poi != null && e.Poi.gameObject.activeSelf) Place(e);   // taille constante en monde pendant le zoom
         }
 
         void Turn(int delta)

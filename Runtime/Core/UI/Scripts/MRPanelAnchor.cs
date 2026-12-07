@@ -16,7 +16,15 @@ namespace Evaveo.MRKit.UI
         [SerializeField] Vector3 m_Offset;
         [Tooltip("Tourné vers le visiteur (sinon : le cap de la cible).")]
         [SerializeField] bool m_FaceViewer = true;
+        [Tooltip("Le décalage vertical place le bas du panneau (et non son centre) : le panneau ne recouvre jamais la cible.")]
+        [SerializeField] bool m_BottomAligned;
 
+        [Header("Fil vers la cible (optionnel)")]
+        [Tooltip("Fil du bas du panneau à la cible (LineRenderer posé par SetTether). Vide = pas de fil.")]
+        [SerializeField] LineRenderer m_Tether;
+
+        static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
+        Collider[] m_Colliders;
         MRGrabbablePanel m_Grab;
         bool m_WasHeld;
 
@@ -27,7 +35,8 @@ namespace Evaveo.MRKit.UI
         /// Attache <paramref name="panel"/> à <paramref name="target"/> (décalage en mètres, repère du cap de la cible) ;
         /// le panneau ne suit plus la tête. Rappelé avec une autre cible : il la suit à son tour (cartel d'un autre point).
         /// </summary>
-        public static MRPanelAnchor Attach(MRButtonPanel panel, Transform target, Vector3 offset, bool faceViewer = true)
+        public static MRPanelAnchor Attach(MRButtonPanel panel, Transform target, Vector3 offset, bool faceViewer = true,
+            bool bottomAligned = false)
         {
             if (panel == null || target == null)
                 return null;
@@ -38,11 +47,78 @@ namespace Evaveo.MRKit.UI
             anchor.m_Target = target;
             anchor.m_Offset = offset;
             anchor.m_FaceViewer = faceViewer;
+            anchor.m_BottomAligned = bottomAligned;
             anchor.Place();
             return anchor;
         }
 
         void Awake() => m_Grab = GetComponent<MRGrabbablePanel>();
+
+        /// <summary>
+        /// Fil du bas du panneau jusqu'à la cible (<paramref name="material"/> : un matériau du projet, teinté par
+        /// <paramref name="color"/> via un bloc de propriétés). Matériau nul : fil retiré.
+        /// </summary>
+        public void SetTether(Material material, Color color, float width)
+        {
+            if (material == null)
+            {
+                if (m_Tether != null) m_Tether.enabled = false;
+                return;
+            }
+            if (m_Tether == null)
+            {
+                var go = new GameObject("Tether");
+                go.transform.SetParent(transform, false);
+                m_Tether = go.AddComponent<LineRenderer>();
+                m_Tether.useWorldSpace = true;
+                m_Tether.positionCount = 2;
+                m_Tether.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                m_Tether.receiveShadows = false;
+                m_Tether.numCapVertices = 2;
+            }
+            m_Tether.enabled = true;
+            m_Tether.sharedMaterial = material;
+            m_Tether.widthMultiplier = width;
+            var block = new MaterialPropertyBlock();
+            block.SetColor(k_BaseColor, color);
+            m_Tether.SetPropertyBlock(block);
+            UpdateTether();
+        }
+
+        void OnDisable()
+        {
+            if (m_Tether != null) m_Tether.enabled = false;
+        }
+
+        void OnEnable()
+        {
+            if (m_Tether != null && m_Tether.sharedMaterial != null) m_Tether.enabled = true;
+        }
+
+        // Bas du panneau : le bas de ses colliders (poignée et corps, à la taille du panneau), sinon son centre.
+        bool TryBottom(out Vector3 bottom, out float below)
+        {
+            m_Colliders ??= GetComponentsInChildren<Collider>(true);
+            var any = false;
+            var b = new Bounds();
+            foreach (var c in m_Colliders)
+            {
+                if (c == null || !c.enabled || !c.gameObject.activeInHierarchy) continue;
+                if (!any) { b = c.bounds; any = true; }
+                else b.Encapsulate(c.bounds);
+            }
+            below = any ? Mathf.Max(0f, transform.position.y - b.min.y) : 0f;
+            bottom = transform.position - Vector3.up * below;
+            return any;
+        }
+
+        void UpdateTether()
+        {
+            if (m_Tether == null || !m_Tether.enabled || m_Target == null) return;
+            TryBottom(out var bottom, out _);
+            m_Tether.SetPosition(0, bottom);
+            m_Tether.SetPosition(1, m_Target.position);
+        }
 
         void LateUpdate()
         {
@@ -52,13 +128,16 @@ namespace Evaveo.MRKit.UI
             if (held)
             {
                 m_WasHeld = true;
+                UpdateTether();
                 return;
             }
             if (m_WasHeld)
             {
                 // Lâché : la nouvelle place devient le décalage, toujours par rapport à la cible.
                 m_WasHeld = false;
-                m_Offset = MRPanelPlacement.OffsetOf(m_Target.position, m_Target.rotation, transform.position);
+                var at = transform.position;
+                if (m_BottomAligned && TryBottom(out var low, out _)) at = low;
+                m_Offset = MRPanelPlacement.OffsetOf(m_Target.position, m_Target.rotation, at);
                 if (m_Grab != null) m_Grab.ForgetMove();
             }
             Place();
@@ -73,6 +152,9 @@ namespace Evaveo.MRKit.UI
             MRPanelPlacement.Anchored(m_Target.position, m_Target.rotation, m_Offset, m_FaceViewer ? head : null,
                 out var position, out var rotation);
             transform.SetPositionAndRotation(position, rotation);
+            if (m_BottomAligned && TryBottom(out _, out var below))
+                transform.position = position + Vector3.up * below;
+            UpdateTether();
         }
     }
 }

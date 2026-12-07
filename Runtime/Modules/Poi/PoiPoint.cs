@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -58,10 +58,27 @@ namespace Evaveo.MRKit.Poi
         [SerializeField] float m_HoverScale = 1.25f;
         [SerializeField] float m_HaloPulse = 0.25f;
 
+        [Header("Game feel")]
+        [Tooltip("Hauteur du point au repos (non visé), en fraction de sa hauteur pleine : tige, point et étiquette " +
+                 "descendent, leur taille ne change pas. Visé ou sélectionné : hauteur pleine.")]
+        [SerializeField, Range(0.1f, 1f)] float m_IdleHeight = 0.45f;
+        [Tooltip("Vitesse de montée / descente (plus haut = plus vif).")]
+        [SerializeField, Min(0.5f)] float m_RiseSharpness = 10f;
+        [Tooltip("Rebond du point à la montée (0 = aucun).")]
+        [SerializeField, Range(0f, 0.5f)] float m_RiseOvershoot = 0.18f;
+        [Tooltip("Grossissement bref du point quand il est choisi.")]
+        [SerializeField, Range(0f, 1f)] float m_SelectPop = 0.45f;
+        [Tooltip("Durée du grossissement à la sélection, en secondes.")]
+        [SerializeField, Min(0.05f)] float m_SelectPopTime = 0.35f;
+
         static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int k_BaseMap = Shader.PropertyToID("_BaseMap");
 
         MaterialPropertyBlock m_Block;
+        Vector3 m_BillboardPos, m_TagPos, m_StemTop;
+        float m_Height = -1f, m_HeightSpeed, m_PopTime = -10f;
+        bool m_Selected;
+        Camera m_Camera;
         Vector3 m_DotScale, m_HaloScale, m_RingScale;
         bool m_Hover;
         float m_HoverAmount;
@@ -93,6 +110,9 @@ namespace Evaveo.MRKit.Poi
             if (m_Dot != null) m_DotScale = m_Dot.localScale;
             if (m_Halo != null) m_HaloScale = m_Halo.transform.localScale;
             if (m_Rings.Length > 0 && m_Rings[0] != null) m_RingScale = m_Rings[0].transform.localScale;
+            if (m_Billboard != null) m_BillboardPos = m_Billboard.localPosition;
+            if (m_Tag != null) m_TagPos = m_Tag.localPosition;
+            if (m_Stem != null && m_Stem.positionCount > 1) m_StemTop = m_Stem.GetPosition(m_Stem.positionCount - 1);
             if (m_HoverChip != null) m_HoverChip.SetActive(false);
             if (m_Interactable == null)
                 m_Interactable = GetComponentInChildren<XRSimpleInteractable>(true);
@@ -135,6 +155,17 @@ namespace Evaveo.MRKit.Poi
         void OnSelect(SelectEnterEventArgs _) => Activate();
         void OnHoverIn(HoverEnterEventArgs _) => m_Hover = true;
         void OnHoverOut(HoverExitEventArgs _) => m_Hover = false;
+
+        /// <summary>Point choisi (cartel ouvert) : il reste à sa hauteur pleine, mis en avant.</summary>
+        public bool Selected
+        {
+            get => m_Selected;
+            set
+            {
+                if (value && !m_Selected) m_PopTime = Time.time;
+                m_Selected = value;
+            }
+        }
 
         /// <summary>As if touched: raises <see cref="Activated"/>.</summary>
         public void Activate()
@@ -238,11 +269,10 @@ namespace Evaveo.MRKit.Poi
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
                 if (r.GetComponent<TMP_Text>() != null) continue;
+                // Sprite : sa couleur ET _BaseColor (le fond du prefab est en URP Unlit, qui ignore la couleur des
+                // sommets : sans le bloc, l'étiquette restait blanche en casque).
                 if (r is SpriteRenderer sprite)
-                {
                     sprite.color = color;
-                    continue;
-                }
                 if (r.sharedMaterial == null || !r.sharedMaterial.HasProperty(k_BaseColor)) continue;
                 var block = new MaterialPropertyBlock();
                 r.GetPropertyBlock(block);
@@ -281,7 +311,7 @@ namespace Evaveo.MRKit.Poi
 
         void LateUpdate()
         {
-            var cam = Camera.main;
+            var cam = ResolveCamera();
             if (cam != null)
             {
                 Face(m_Billboard, cam);
@@ -294,7 +324,11 @@ namespace Evaveo.MRKit.Poi
             m_HoverAmount = Mathf.MoveTowards(m_HoverAmount, hover ? 1f : 0f, Time.deltaTime * 6f);
             if (m_HoverChip != null)
                 m_HoverChip.SetActive(m_HoverAmount > 0.05f && m_Tag == null);
-            var k = Mathf.Lerp(1f, m_HoverScale, m_HoverAmount);
+            Rise(hover || m_Selected);
+            var k = Mathf.Lerp(1f, m_HoverScale, Mathf.Max(m_HoverAmount, m_Selected ? 1f : 0f));
+            var popT = (Time.time - m_PopTime) / m_SelectPopTime;
+            if (popT >= 0f && popT < 1f)
+                k *= 1f + m_SelectPop * Mathf.Sin(popT * Mathf.PI) * (1f - popT);
             if (m_Dot != null)
                 m_Dot.localScale = m_DotScale * k;
             if (m_Halo != null)
@@ -315,6 +349,31 @@ namespace Evaveo.MRKit.Poi
                 m_Block.SetColor(k_BaseColor, new Color(c.r * a, c.g * a, c.b * a, c.a));   // Additive material: the colour is the fade.
                 r.SetPropertyBlock(m_Block);
             }
+        }
+
+        // Hauteur : ressort amorti vers la hauteur pleine (visé / choisi) ou de repos ; tige, point et étiquette suivent.
+        void Rise(bool up)
+        {
+            var goal = up ? 1f : m_IdleHeight;
+            if (m_Height < 0f) m_Height = goal;
+            var w = m_RiseSharpness;
+            var damping = Mathf.Lerp(2f, 1.1f, m_RiseOvershoot * 2f);   // 2 = sans rebond
+            var dt = Mathf.Min(Time.deltaTime, 0.05f);
+            m_HeightSpeed += (w * w * (goal - m_Height) - damping * w * m_HeightSpeed) * dt;
+            m_Height += m_HeightSpeed * dt;
+            if (m_Billboard != null) m_Billboard.localPosition = new Vector3(m_BillboardPos.x, m_BillboardPos.y * m_Height, m_BillboardPos.z);
+            if (m_Tag != null) m_Tag.localPosition = new Vector3(m_TagPos.x, m_TagPos.y * m_Height, m_TagPos.z);
+            if (m_Stem != null && m_Stem.positionCount > 1)
+                m_Stem.SetPosition(m_Stem.positionCount - 1, new Vector3(m_StemTop.x, m_StemTop.y * m_Height, m_StemTop.z));
+        }
+
+        // La caméra du casque vient du XROrigin : le rig MR ne marque aucune caméra MainCamera (Camera.main nul en casque).
+        Camera ResolveCamera()
+        {
+            if (m_Camera != null && m_Camera.isActiveAndEnabled) return m_Camera;
+            var origin = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+            m_Camera = origin != null && origin.Camera != null ? origin.Camera : Camera.main;
+            return m_Camera;
         }
 
         // Turned towards the camera around the vertical axis only, so the text stays upright.
