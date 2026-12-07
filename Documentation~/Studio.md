@@ -21,6 +21,7 @@ Aucune (éditeur seulement).
 - `XpDataPublisher.Publish(id)` publie les bundles d'une XP pour la bibliothèque du Hub, `XpBuild.BuildDefault("Hub")`
   builde l'APK unique. Garde-fous : dépendances manquantes, catalogue qui chargerait depuis l'APK, thème cassé
   (`BrokenStyles` : `@import` introuvable) → refus.
+- **Textes** : les tables de langues de l'XP (sous son dossier) partent dans son groupe de données à la publication ; changer un texte = republier l'XP, pas le Hub. Les locales (langues disponibles) restent dans le Hub.
 - **Compatibilité avec les Hub plus récents** : la publication écrit le contrat de ses données (`XpDataEntry.layout`,
   `TypeLayouts.ForScene` : types sérialisés et leurs champs), le Hub embarque celui de son code
   (`Resources/MRKitTypeLayouts`, `TypeLayouts.ForProject`). Compatible tant que chaque type et champ demandé existe à

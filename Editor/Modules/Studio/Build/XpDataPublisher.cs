@@ -592,8 +592,42 @@ namespace Evaveo.MRKit.Editor
             var guid = AssetDatabase.AssetPathToGUID(XpCatalog.ScenePathOf(def));
             var entry = settings.CreateOrMoveEntry(guid, group, false, false);
             entry.address = SceneAddress(def.Id);
+            MoveLocalizationTables(settings, def.Id, group);
             EditorUtility.SetDirty(group);
             return group;
+        }
+
+        /// <summary>
+        /// Tables de langues de l'XP (tables + données partagées sous son dossier) rangées dans son groupe :
+        /// elles voyagent avec ses données, un texte changé ne demande qu'une republication (pas de rebuild du Hub).
+        /// Adresses et labels gardés ; Localization respecte les groupes choisis. Les locales restent dans le Hub.
+        /// </summary>
+        public static int MoveLocalizationTables(AddressableAssetSettings settings, string id, AddressableAssetGroup group)
+        {
+            var prefix = $"{XpCatalog.Root}/{id}/";
+            var moved = 0;
+            foreach (var g in settings.groups.ToList())
+            {
+                if (g == null || g == group) continue;
+                foreach (var e in g.entries.ToList())
+                {
+                    if (!e.AssetPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    var type = AssetDatabase.GetMainAssetTypeAtPath(e.AssetPath);
+                    if (!IsLocalizationTable(type)) continue;
+                    settings.MoveEntry(e, group, false, false);
+                    moved++;
+                }
+            }
+            return moved;
+        }
+
+        // Par nom : le paquet ne dépend pas de com.unity.localization.
+        static bool IsLocalizationTable(Type type)
+        {
+            for (var t = type; t != null; t = t.BaseType)
+                if (t.FullName is "UnityEngine.Localization.Tables.LocalizationTable" or "UnityEngine.Localization.Tables.SharedTableData")
+                    return true;
+            return false;
         }
 
         // ── Empreintes du code ───────────────────────────────────────────────
