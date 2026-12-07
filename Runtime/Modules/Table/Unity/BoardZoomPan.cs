@@ -133,6 +133,7 @@ namespace Evaveo.MRKit.Table
         Vector3 m_RestScale;          // localScale au repos
         float m_Zoom = 1f;
         Vector2 m_Focus;
+        float m_Floor, m_FloorTarget; // sol de la zone cadrée (repère fenêtre, au repos) : posé sur la table au zoom
         bool m_Ready;
 
         Matrix4x4 WindowToWorld => Matrix4x4.TRS(m_Window.position, m_Window.rotation, Vector3.one);
@@ -337,13 +338,17 @@ namespace Evaveo.MRKit.Table
                 // zoom = multiplicateur du cadrage (Zoom + / −).
                 Model.SetZoom(frameZoom * zoom);
                 Model.SetFocus(centre.x, centre.y);
+                m_FloorTarget = m_FrameFloor;
                 return;
             }
             var local = m_Content.InverseTransformPoint(target.position);
             var q = m_RestWindowPos + m_RestWindowRot * Vector3.Scale(m_RestScale, local);
             Model.SetZoom(zoom);
             Model.SetFocus(q.x, q.z);
+            m_FloorTarget = 0f;
         }
+
+        float m_FrameFloor;
 
         /// <summary>
         /// Cadrage d'une zone : centre (repère fenêtre, au repos) et zoom qui fait tenir la forme et ses extensions dans la
@@ -374,6 +379,10 @@ namespace Evaveo.MRKit.Table
                             new Vector3(i % 2 == 0 ? -1 : 1, i / 2 % 2 == 0 ? -1 : 1, i < 4 ? -1 : 1))));
                 }
             centre = (lo + hi) * 0.5f;
+            // Sol de la zone = bas de sa forme (pas des extensions) : grossi, il reste sur la table au lieu de monter.
+            var fb = shape.bounds;
+            var fl = m_Content.InverseTransformPoint(new Vector3(fb.center.x, fb.min.y, fb.center.z));
+            m_FrameFloor = (m_RestWindowPos + m_RestWindowRot * Vector3.Scale(m_RestScale, fl)).y;
             var half = (hi - lo) * 0.5f;
             zoom = 1;
             if (half.x < 1e-5f || half.y < 1e-5f) return false;
@@ -399,6 +408,7 @@ namespace Evaveo.MRKit.Table
             // zoom interpolé en logarithme : vitesse perçue constante
             m_Zoom = Mathf.Exp(Mathf.Lerp(Mathf.Log(m_Zoom), Mathf.Log((float)Model.Zoom), k));
             m_Focus = Vector2.Lerp(m_Focus, new Vector2((float)Model.FocusX, (float)Model.FocusZ), k);
+            m_Floor = Mathf.Lerp(m_Floor, Model.Zoom > 1.0001 ? m_FloorTarget : 0f, k);
             Apply(m_Zoom, m_Focus);
 
             bool clip = !m_ClipOnlyWhenZoomed || m_Zoom > 1.0005f;
@@ -416,7 +426,7 @@ namespace Evaveo.MRKit.Table
 
         void Apply(float zoom, Vector2 focus)
         {
-            var q = new Vector3((m_RestWindowPos.x - focus.x) * zoom, m_RestWindowPos.y * zoom, (m_RestWindowPos.z - focus.y) * zoom);
+            var q = new Vector3((m_RestWindowPos.x - focus.x) * zoom, (m_RestWindowPos.y - m_Floor) * zoom, (m_RestWindowPos.z - focus.y) * zoom);
             m_Content.SetPositionAndRotation(WindowToWorld.MultiplyPoint3x4(q), m_Window.rotation * m_RestWindowRot);
             m_Content.localScale = m_RestScale * zoom;
         }
@@ -427,7 +437,7 @@ namespace Evaveo.MRKit.Table
             Shader.SetGlobalFloat(k_ClipOn, 0f);
             m_ZoneMask.Clear();
             if (!m_Ready || m_Content == null || m_Window == null) return;
-            m_Zoom = 1f; m_Focus = Vector2.zero;
+            m_Zoom = 1f; m_Focus = Vector2.zero; m_Floor = m_FloorTarget = 0f;
             Apply(1f, Vector2.zero);
             Model.Reset();
             UpdatePins();

@@ -46,6 +46,8 @@ namespace Evaveo.MRKit.Content
                 if (spec == null) continue;
                 var anchor = runtime.Anchor(e.Id);
                 if (anchor == null) continue;   // ancrage absent : déjà signalé
+                // Repère d'ancrage laissé inactif dans la maquette (ancien code qui l'allumait) : le point vit dessous, la vue décide.
+                if (!anchor.gameObject.activeSelf) anchor.gameObject.SetActive(true);
                 var item = new Item { Entity = e, Spec = spec, Point = FindAuthored(anchor, runtime) };
                 if (item.Point == null)
                 {

@@ -252,8 +252,12 @@ namespace Evaveo.MRKit.UI
             ApplyPress();
         }
 
-        public void SetLabel(string text, Color colour, float fontSizePixels)
+        public void SetLabel(string text, Color colour, float fontSizePixels) => SetLabel(text, colour, fontSizePixels, false);
+
+        /// <summary>Label as on the panel button: text, colour, size and weight (same face as the panels).</summary>
+        public void SetLabel(string text, Color colour, float fontSizePixels, bool bold)
         {
+            m_Label.fontStyle = bold ? TMPro.FontStyles.Bold : TMPro.FontStyles.Normal;
             // TextMeshPro neither joins Arabic letters nor lays them right to left: shaped here (Greek, Maltese and
             // Arabic glyphs come from the Kit font's fallbacks, menu MRKit/Langues/Polices TextMeshPro).
             text = Evaveo.MRKit.Core.Modules.TextSources.Current.ForTmp(text);

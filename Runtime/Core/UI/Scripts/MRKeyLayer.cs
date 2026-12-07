@@ -164,14 +164,29 @@ namespace Evaveo.MRKit.UI
                 return;
             }
             var style = button.resolvedStyle;
-            key.SetColour(Opaque(button));
-            key.SetLabel(button.text, style.color, style.fontSize);
+            var cap = Opaque(button);
+            key.SetColour(cap);
+            key.SetLabel(button.text, Readable(style.color, cap), style.fontSize,
+                style.unityFontStyleAndWeight is FontStyle.Bold or FontStyle.BoldAndItalic);
         }
 
         /// <summary>
         /// The button's colour as seen on the panel: themes may give buttons a translucent fill (or a border only), and
         /// a key is opaque, so the fill is laid over the first opaque-ish background behind it.
         /// </summary>
+        /// <summary>
+        /// Text colour of a 3D key: the button's, unless it nearly vanishes on the cap (theme that colours only the
+        /// flat label, default black on a dark cap): then white or near-black, whichever reads, as on the panels.
+        /// </summary>
+        static Color Readable(Color text, Color cap)
+        {
+            static float L(Color c) => 0.2126f * c.linear.r + 0.7152f * c.linear.g + 0.0722f * c.linear.b;
+            float lt = L(text), lc = L(cap);
+            var contrast = (Mathf.Max(lt, lc) + 0.05f) / (Mathf.Min(lt, lc) + 0.05f);
+            if (contrast >= 3f && text.a > 0.5f) return text;
+            return lc < 0.3f ? Color.white : new Color(0.08f, 0.09f, 0.11f);
+        }
+
         static Color Opaque(VisualElement button)
         {
             var fill = button.resolvedStyle.backgroundColor;

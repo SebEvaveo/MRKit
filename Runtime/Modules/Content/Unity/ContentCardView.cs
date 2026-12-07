@@ -43,6 +43,14 @@ namespace Evaveo.MRKit.Content
             if (theme != null) m_Card.SetTheme(theme);
             m_Card.ActionClicked += OnAction;
             m_Runtime.Changed += OnChanged;
+            TextSources.Changed += Relabel;
+            Apply();
+        }
+
+        // Table de langues chargée après l'ouverture (XP en données) : la carte reprend ses textes, plus ses clés.
+        void Relabel()
+        {
+            m_Shown = null;
             Apply();
         }
 
@@ -162,6 +170,7 @@ namespace Evaveo.MRKit.Content
         public void Dispose()
         {
             m_Runtime.Changed -= OnChanged;
+            TextSources.Changed -= Relabel;
             if (m_Card == null) return;
             m_Card.ActionClicked -= OnAction;
             Release();
