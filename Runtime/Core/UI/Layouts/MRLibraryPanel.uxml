@@ -13,11 +13,13 @@
         <ui:VisualElement name="body" class="mr-library-body">
             <ui:ScrollView name="list" class="mr-library-list" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" />
             <ui:VisualElement name="detail" class="mr-library-detail">
-                <ui:VisualElement name="picture" class="mr-library-picture" />
-                <ui:Label name="detail-title" class="mr-library-detail-title" />
-                <ui:Label name="detail-badge" class="mr-library-badge" />
-                <ui:Label name="detail-text" class="mr-body mr-library-text" />
-                <ui:VisualElement name="facts" class="mr-library-facts" />
+                <ui:ScrollView name="detail-scroll" class="mr-library-detail-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto">
+                    <ui:VisualElement name="picture" class="mr-library-picture" />
+                    <ui:Label name="detail-title" class="mr-library-detail-title" />
+                    <ui:Label name="detail-badge" class="mr-library-badge" />
+                    <ui:Label name="detail-text" class="mr-body mr-library-text" />
+                    <ui:VisualElement name="facts" class="mr-library-facts" />
+                </ui:ScrollView>
                 <ui:VisualElement name="progress" class="mr-library-progress">
                     <ui:VisualElement name="progress-fill" class="mr-library-progress-fill" />
                 </ui:VisualElement>

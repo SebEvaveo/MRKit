@@ -325,7 +325,7 @@ namespace Evaveo.MRKit.Table
 
             m_TablePose = pose;
 
-            MRKitLog.Ok($"table: scanned table {size.x:0.00} x {size.y:0.00} m, board centred on it");
+            MRKitLog.Ok($"table: scanned table {size.x:0.00} x {size.y:0.00} m, top at {pose.position:F2} (head {head.position:F2}), board centred on it");
             Place(pose, Source.Table);
             return true;
         }
@@ -374,7 +374,7 @@ namespace Evaveo.MRKit.Table
             m_Board.name = m_Prefab.name;
             m_Board.gameObject.SetActive(!m_Hidden);
             m_BoardCentreLocal = MeasureCentre(m_Board);
-            MRKitLog.Info($"table: board spawned, visible centre offset {m_BoardCentreLocal}");
+            MRKitLog.Info($"table: board spawned, visible centre offset {m_BoardCentreLocal}, visible bottom {MeasureBottom(m_Board):+0.000;-0.000} m from its pivot (the pivot sits on the table top)");
             BoardSpawned?.Invoke(m_Board);
             return true;
         }
@@ -393,6 +393,16 @@ namespace Evaveo.MRKit.Table
             var local = root.InverseTransformPoint(bounds.center);
             local.y = 0f;
             return local;
+        }
+
+        /// <summary>Height of the lowest visible point above the board's pivot (board's local space), for the logs.</summary>
+        static float MeasureBottom(Transform root)
+        {
+            var lowest = float.PositiveInfinity;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(false))
+                if (r.enabled)
+                    lowest = Mathf.Min(lowest, root.InverseTransformPoint(r.bounds.min).y);
+            return float.IsInfinity(lowest) ? 0f : lowest;
         }
 
         // ----------------------------------------------------------------------- table search

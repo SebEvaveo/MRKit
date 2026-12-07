@@ -57,7 +57,6 @@ namespace Evaveo.MRKit.Flow
         bool m_Busy;
         string m_BusyId;
         Rect? m_PlacedOn;
-        float m_PlacedHeight;
         bool m_Placed;
 
         static string CacheDir => Path.Combine(Application.persistentDataPath, "XpData", XpData.Platform);
@@ -116,14 +115,13 @@ namespace Evaveo.MRKit.Flow
             {
                 var top = m_Context.TableTop;
                 var head = MRButtonPanel.ResolveCamera();
-                // Reposé si la table change (le scan affine) ou si la hauteur du panneau change (contenu).
-                var height = m_Panel.HeightPixels;
-                if (head != null && head.transform.localPosition.sqrMagnitude > 0.0001f &&
-                    (!m_Placed || !Same(top, m_PlacedOn) || Mathf.Abs(height - m_PlacedHeight) > 4f))
+                // Taille et place ne se reprennent qu'au changement de table (le scan affine) : le contenu (état,
+                // téléchargement, sélection) ne redimensionne ni ne déplace jamais le panneau.
+                if (head != null && head.transform.localPosition.sqrMagnitude > 0.0001f && (!m_Placed || !Same(top, m_PlacedOn)))
                 {
                     Place(target, top, head.transform.position);
+                    Evaveo.MRKit.Core.MRKitLog.Info($"library: panel placed {(top.HasValue ? $"on the table {top.Value}" : "around the board (no table under it)")} at {target.position:F2}");
                     m_PlacedOn = top;
-                    m_PlacedHeight = height;
                     m_Placed = true;
                 }
                 yield return new WaitForSeconds(0.5f);
@@ -157,7 +155,7 @@ namespace Evaveo.MRKit.Flow
                 edge = new Vector3(left ? rect.xMin : rect.xMax, 0f, Mathf.Clamp(head.z, rect.yMin + 0.3f, rect.yMax - 0.3f));
                 if (rect.height < 0.6f) edge.z = rect.center.y;
             }
-            // Largeur : une part du bord de table, bornée ; la hauteur suit le contenu (panneau responsive).
+            // Largeur : une part du bord de table, bornée ; la hauteur en découle (MRLibraryPanel), fixée jusqu'à la prochaine table.
             var edgeLength = Mathf.Abs(outward.z) > 0.5f ? rect.width : rect.height;
             var widthMetres = Mathf.Clamp(edgeLength * m_EdgeFraction, m_WidthRange.x, m_WidthRange.y);
             if (m_Panel.MetresPerPixel > 0f) m_Panel.Width = widthMetres / m_Panel.MetresPerPixel;

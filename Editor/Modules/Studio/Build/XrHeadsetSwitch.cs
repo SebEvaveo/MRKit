@@ -44,7 +44,11 @@ namespace Evaveo.MRKit.Editor
                     wanted = false;
                 else if (headset == XrHeadset.Pico && IsMeta(f))
                     wanted = false;
-                // Validation PICO : « Only the PICO Touch Interaction Profile is supported » (mains, regard, manettes Meta…).
+                // Mains sur PICO 4 Ultra : rayon et pincement du système par XR_EXT_hand_interaction (doc PICO « Hand
+                // tracking » : ajouter Hand Interaction Profile). La règle de validation PICO l'accepte.
+                else if (headset == XrHeadset.Pico && f.GetType().Name == "HandInteractionProfile")
+                    wanted = true;
+                // Validation PICO : « Only the PICO Touch Interaction Profile is supported » (manettes Meta, Microsoft…).
                 else if (headset == XrHeadset.Pico && f is OpenXRInteractionFeature && !IsPico(f))
                     wanted = false;
                 else if (headset == XrHeadset.Pico && IsPico(f) && k_PicoWanted.Contains(f.GetType().Name))
@@ -54,6 +58,8 @@ namespace Evaveo.MRKit.Editor
                 f.enabled = wanted;
                 m_Changed = true;
             }
+            if (headset == XrHeadset.Pico)
+                ApplyPicoProject();
             // Rien n'a basculé (build Quest sans SDK PICO) : le fichier de réglages n'est pas réécrit.
             if (m_Changed)
                 EditorUtility.SetDirty(settings);
@@ -86,6 +92,7 @@ namespace Evaveo.MRKit.Editor
 
         public void Dispose()
         {
+            RestorePicoProject();
             if (!m_Changed)
                 return;
             foreach (var (feature, enabled) in m_Saved)
@@ -110,7 +117,56 @@ namespace Evaveo.MRKit.Editor
         {
             var type = f.GetType();
             return type.Assembly.GetName().Name.StartsWith("Unity.XR.MetaOpenXR", StringComparison.Ordinal) ||
-                   type.Name == "MetaQuestFeature";
+                   type.Name == "MetaQuestFeature" ||
+                   type.Name == "MetaHandTrackingAim";   // XR_FB_hand_tracking_aim : absent du runtime PICO (PicoAimHands le remplace).
+        }
+
+        /// <summary>
+        /// Réglages du projet PICO (<c>Assets/Resources/PICOProjectSetting.asset</c>) qu'un APK MR du Kit exige : suivi
+        /// des mains (permission HAND_TRACKING + méta-donnée, sinon une seule main remonte), mains haute fréquence, et
+        /// sécurité MR (pas de limite VR en réalité mixte). Posés le temps du build, remis ensuite.
+        /// </summary>
+        static readonly (string Field, int Value)[] k_PicoProject =
+        {
+            ("isHandTracking", 1), ("handTrackingSupportType", 0), ("highFrequencyHand", 1), ("MRSafeguard", 1),
+        };
+
+        readonly List<(string Field, int Value)> m_SavedProject = new();
+        UnityEngine.Object m_PicoProject;
+
+        void ApplyPicoProject()
+        {
+            m_PicoProject = AssetDatabase.FindAssets("t:PICOProjectSetting").Select(AssetDatabase.GUIDToAssetPath)
+                .Select(AssetDatabase.LoadMainAssetAtPath).FirstOrDefault(a => a != null);
+            if (m_PicoProject == null) return;
+            var so = new SerializedObject(m_PicoProject);
+            foreach (var (field, value) in k_PicoProject)
+            {
+                var prop = so.FindProperty(field);
+                if (prop == null) continue;
+                var current = prop.propertyType == SerializedPropertyType.Boolean ? (prop.boolValue ? 1 : 0) : prop.intValue;
+                m_SavedProject.Add((field, current));
+                Set(prop, value);
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssetIfDirty(m_PicoProject);
+        }
+
+        void RestorePicoProject()
+        {
+            if (m_PicoProject == null || m_SavedProject.Count == 0) return;
+            var so = new SerializedObject(m_PicoProject);
+            foreach (var (field, value) in m_SavedProject)
+                if (so.FindProperty(field) is { } prop) Set(prop, value);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssetIfDirty(m_PicoProject);
+        }
+
+        static void Set(SerializedProperty prop, int value)
+        {
+            if (prop.propertyType == SerializedPropertyType.Boolean) prop.boolValue = value != 0;
+            else if (prop.propertyType == SerializedPropertyType.Enum) prop.enumValueIndex = value;
+            else prop.intValue = value;
         }
 
         /// <summary>Le casque dont les features sont actives pour Android : PICO si « PICO Support » l'est.</summary>

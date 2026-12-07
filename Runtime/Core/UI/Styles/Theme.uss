@@ -489,23 +489,26 @@
     -unity-text-align: lower-center;
 }
 
-/* Library panel (MRLibraryPanel). Responsive: no fixed size here. The document's width is set by code
-   (MRLibraryPanel.Width), its height follows the content (MRPanelColliders). Wide: list | detail side by side;
-   narrow (mr-library--narrow, set by code under MRLibraryPanel.NarrowBelow): list above detail. Texts and
-   buttons wrap instead of overflowing; the list scrolls past its max height. */
-.mr-library { flex-direction: column; }
-.mr-library .mr-header { flex-wrap: wrap; align-items: flex-start; }
+/* Library panel (MRLibraryPanel). Size set once by code when the panel is placed (MRLibraryPanel.Width, height
+   = width x HeightRatio): it never changes with the content (status, download, selection). Wide: list | detail side
+   by side; narrow (mr-library--narrow, under MRLibraryPanel.NarrowBelow): list above detail. The status is one line
+   (ellipsis), the list and the detail scroll, the progress bar keeps its room and the actions stay at the bottom. */
+.mr-library { flex-direction: column; flex-grow: 1; flex-shrink: 1; min-height: 0; overflow: hidden; }
+.mr-library .mr-header { flex-wrap: wrap; align-items: flex-start; flex-shrink: 0; }
 .mr-library-heading { flex-direction: column; flex-grow: 1; flex-shrink: 1; min-width: 300px; margin-right: 24px; }
 .mr-library-heading .mr-title, .mr-library-heading .mr-subtitle { white-space: normal; }
-.mr-library-tools { flex-direction: row; flex-wrap: wrap; align-items: center; flex-shrink: 1; }
-.mr-library-tools .mr-status { white-space: normal; margin: 0 20px 12px 0; flex-shrink: 1; }
-.mr-library-tools .mr-button { margin: 0 0 12px 0; }
+.mr-library-tools { flex-direction: row; align-items: center; flex-shrink: 0; }
+.mr-library-tools .mr-status {
+    width: 440px; flex-shrink: 0; margin: 0 20px 12px 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mr-library-tools .mr-button { margin: 0 0 12px 0; flex-shrink: 0; }
 
-.mr-library-body { flex-direction: row; align-items: flex-start; }
-.mr-library--narrow .mr-library-body { flex-direction: column; align-items: stretch; }
+.mr-library-body { flex-direction: row; align-items: stretch; flex-grow: 1; flex-shrink: 1; min-height: 0; overflow: hidden; }
+.mr-library--narrow .mr-library-body { flex-direction: column; }
 
-.mr-library-list { width: 34%; min-width: 320px; max-height: 1000px; margin-right: 32px; flex-shrink: 0; }
-.mr-library--narrow .mr-library-list { width: auto; min-width: 0; max-height: 420px; margin: 0 0 24px 0; }
+.mr-library-list { width: 34%; min-width: 320px; margin-right: 32px; flex-shrink: 0; }
+.mr-library--narrow .mr-library-list { width: auto; min-width: 0; height: 25%; flex-shrink: 0; margin: 0 0 24px 0; }
 .mr-library-list .unity-scroll-view__content-container { flex-direction: column; }
 .mr-library-item {
     min-height: 110px; margin: 0 0 16px 0; padding: 14px 30px;
@@ -516,9 +519,11 @@
 .mr-library-item--selected { color: var(--mr-accent-text); background-color: var(--mr-accent); border-color: var(--mr-accent-edge); }
 
 .mr-library-detail {
-    flex-grow: 1; flex-shrink: 1; min-width: 0; flex-direction: column; padding: 32px;
+    flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0; flex-direction: column; padding: 32px;
     background-color: var(--mr-secondary); border-radius: 48px; overflow: hidden;
 }
+.mr-library-detail-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.mr-library-detail-scroll .unity-scroll-view__content-container { flex-direction: column; }
 .mr-library-picture {
     height: 280px; margin-bottom: 20px; border-radius: 32px;
     background-color: var(--mr-base-edge); -unity-background-scale-mode: scale-and-crop;
@@ -536,10 +541,10 @@
 .mr-library-fact { flex-direction: column; flex-grow: 0; flex-shrink: 0; width: 46%; margin: 0 4% 14px 0; }
 .mr-library-fact-label { font-size: 26px; color: var(--mr-text-soft); white-space: normal; }
 .mr-library-fact-value { font-size: 32px; color: var(--mr-text); -unity-font-style: bold; white-space: normal; }
-.mr-library-progress { height: 22px; margin-bottom: 20px; border-radius: 11px; background-color: var(--mr-base-edge); overflow: hidden; }
+.mr-library-progress { height: 22px; flex-shrink: 0; margin: 16px 0 20px 0; border-radius: 11px; background-color: var(--mr-base-edge); overflow: hidden; }
 .mr-library-progress-fill { height: 100%; width: 0%; background-color: var(--mr-accent); }
-.mr-library-actions { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
-.mr-library-actions .mr-button { margin: 0 20px 16px 0; white-space: normal; flex-shrink: 1; }
+.mr-library-actions { flex-direction: row; flex-wrap: nowrap; align-items: flex-start; flex-shrink: 0; }
+.mr-library-actions .mr-button { min-width: 0; margin: 0 16px 16px 0; white-space: nowrap; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
 .mr-library-empty { font-size: 34px; color: var(--mr-text-soft); white-space: normal; }
 
 /* ---- Fiche d'étape (MRStepPanel, XP en données) : reprise de la fiche d'Experis ---- */

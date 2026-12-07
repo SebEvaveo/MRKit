@@ -44,6 +44,20 @@ namespace Evaveo.MRKit.Localization.Tests
         [Test] public void Lookup_EmptyCell_FallsBackToEnglish() => Assert.AreEqual("Back", Make().Lookup("fr", "Kit", "kit.back"));
         [Test] public void Lookup_MissingKey_ReturnsKey() => Assert.AreEqual("kit.nope", Make().Lookup("fr", "Kit", "kit.nope"));
         [Test] public void Lookup_UnloadedTable_ReturnsKey() => Assert.AreEqual("x", Make().Lookup("fr", "Other", "x"));
+        [Test]
+        public void Lookup_WrittenInOneLanguage_FallsBackOnIt()
+        {
+            // Experis : only French is written; an English or Chinese headset gets the French text, not the key.
+            var c = new LocCatalog();
+            c.Set("en", "Xp", new Dictionary<string, string>());
+            c.Set("fr", "Xp", new Dictionary<string, string> { ["xp.title"] = "Pôle 1" });
+            Assert.AreEqual("Pôle 1", c.Lookup("en", "Xp", "xp.title"));
+            Assert.AreEqual("Pôle 1", c.Lookup("ar", "Xp", "xp.title"));
+            Assert.IsTrue(c.Contains("Xp", "xp.title"));
+            Assert.IsTrue(c.IsEmpty("en", "Xp"));
+            Assert.IsFalse(c.IsEmpty("fr", "Xp"));
+        }
+
         [Test] public void Has_ReportsLoadedTables() { var c = Make(); Assert.IsTrue(c.Has("fr", "Kit")); Assert.IsFalse(c.Has("ar", "Kit")); }
 
         [Test]

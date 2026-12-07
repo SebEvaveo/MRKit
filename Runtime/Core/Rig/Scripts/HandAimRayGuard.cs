@@ -38,6 +38,15 @@ namespace UnityEngine.XR.Templates.MRTTabletopAssets
         /// <summary>True while the runtime publishes a valid aim for this hand (the ray is shown and cast).</summary>
         public bool AimValid { get; private set; }
 
+        /// <summary>
+        /// Set while the hand is within reach of something it can touch (<c>MRHandProximity</c>): the far ray waits, the
+        /// finger acts. This component is the only writer of the ray's <c>enableFarCasting</c>: far casting = aim valid
+        /// and not suppressed, written every frame. The rig ships far casting off; before this, it came on only after a
+        /// tracking loss (the guard wrote it on changes only) and the hub, which never called
+        /// <c>XrUiSetup.EnableFarPointing</c>, often had no laser at all (PICO, 2026-12-04).
+        /// </summary>
+        public bool FarSuppressed { get; set; }
+
         Interaction.Toolkit.Interactors.NearFarInteractor m_Ray;
 
         void Awake()
@@ -109,11 +118,12 @@ namespace UnityEngine.XR.Templates.MRTTabletopAssets
 
         void SetVisuals(bool shown)
         {
+            var far = shown && !FarSuppressed;
+            if (m_Ray != null && m_Ray.enableFarCasting != far)
+                m_Ray.enableFarCasting = far;
             if (m_VisualsShown == shown)
                 return;
             m_VisualsShown = shown;
-            if (m_Ray != null)
-                m_Ray.enableFarCasting = shown;
             foreach (var go in m_HideWhenHandLost)
                 if (go != null)
                     go.SetActive(shown);

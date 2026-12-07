@@ -106,6 +106,10 @@ namespace Evaveo.MRKit.Flow
                 StartupEvents.RaiseWelcomePanelReady(m_WelcomePanel);   // Navigateur : le module Desktop le cache.
             }
 
+            // Every XP's panels (welcome, library, steps) are pointed at by the ray: the rig ships far casting off
+            // (tabletop UI was poked) and each content had to switch it on; the hub never did (PICO, 2026-12-04).
+            Evaveo.MRKit.UI.XrUiSetup.EnableFarPointing();
+
             m_Status = new StatusModel();
             if (m_StatusBar != null)
                 m_StatusBar.Attach(m_Status);
@@ -179,9 +183,24 @@ namespace Evaveo.MRKit.Flow
             var modules = new List<IMRModule>();
             if (def == null)
                 return modules;
+            var platform = PlatformModules.CreateCurrent(out var platformId);
             foreach (var config in def.Modules)
-                if (config != null && config.Enabled)
-                    modules.Add(config.CreateModule());
+            {
+                if (config == null || !config.Enabled)
+                    continue;
+                // Module de plateforme : celui du casque courant seulement (voir PlatformModules).
+                if (platform != null && PlatformModules.IsPlatform(config.ModuleId))
+                {
+                    if (config.ModuleId != platformId)
+                        continue;
+                    modules.Add(config.CreateModule());   // celui de la fiche, avec ses réglages
+                    platform = null;
+                    continue;
+                }
+                modules.Add(config.CreateModule());
+            }
+            if (platform != null)
+                modules.Add(platform);   // casque absent de la fiche (XP publiée depuis l'autre marque)
             return modules;
         }
 

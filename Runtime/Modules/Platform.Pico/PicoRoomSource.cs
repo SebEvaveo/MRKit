@@ -20,17 +20,14 @@ namespace Evaveo.MRKit.Platform.Pico
     {
         public const string SpatialDataPermission = "com.picovr.permission.SPATIAL_DATA";
 
-        [SerializeField]
-        [Tooltip("Les boîtes 3D du SDK sont en repère OpenXR (main droite), contrairement aux ancres qu'il convertit déjà. " +
-                 "Coché : converties vers Unity (z inversé). À décocher si les tables apparaissent en miroir au casque.")]
-        bool m_ConvertBoxesToUnity = true;
-
-        [SerializeField]
-        [Tooltip("Le décalage des murs (rectangle 2D) est le coin du rectangle, comme XrRect2Df d'OpenXR. " +
-                 "À décocher s'il s'avère être son centre (murs décalés d'une demi-longueur au casque).")]
-        bool m_WallOffsetIsCorner = true;
+        // Boîtes et murs comme l'exemple officiel PICO (doc « Scene Capture », Unity OpenXR 1.4) : boîte 3D = enfant de
+        // l'ancre, localPosition = sa position telle quelle, rotation = celle de l'ancre (« rotation not support » : le SDK
+        // rend un quaternion nul) ; mur 2D centré sur l'ancre (« offset not support », (0, 0) relevé au casque).
+        // Avant (2026-12-04) : z de la boîte inversé + rotation nulle composée = orientation de l'ancre perdue, table
+        // relevée à 2,08 m du sol scanné.
 
         readonly List<ulong> m_Anchors = new();
+        readonly HashSet<ulong> m_LoggedTables = new();
         bool m_Starting;
         bool m_Started;
         volatile bool m_Dirty;
@@ -185,13 +182,10 @@ namespace Evaveo.MRKit.Platform.Pico
                     PXR_MixedReality.GetSceneBox3DData(h, out var boxPos, out var boxRot, out var extent) != PxrResult.SUCCESS)
                     continue;
 
-                if (m_ConvertBoxesToUnity)
-                {
-                    boxPos.z = -boxPos.z;
-                    boxRot = new Quaternion(boxRot.x, boxRot.y, -boxRot.z, -boxRot.w);
-                }
                 var centre = anchorPos + anchorRot * boxPos;
-                var rot = anchorRot * boxRot;
+                var rot = anchorRot;
+                if (label == PxrSemanticLabel.Table && m_LoggedTables.Add(h))
+                    MRKitLog.Info($"pico room: table anchor {anchorPos:F2} rot {anchorRot.eulerAngles:F0}, box at {boxPos:F2} size {extent:F2} (box rotation {boxRot}, ignored)");
                 if (TryFlatten(centre, rot, extent, out var table))
                 {
                     table.Id1 = h;
@@ -247,7 +241,7 @@ namespace Evaveo.MRKit.Platform.Pico
                     continue;
 
                 // Rectangle dans le plan XY de l'ancre (normale = son Z).
-                var local = m_WallOffsetIsCorner ? offset + 0.5f * extent : offset;
+                var local = offset;   // (0, 0) : le mur est centré sur son ancre (exemple PICO).
                 var centre = anchorPos + anchorRot * new Vector3(local.x, local.y, 0f);
                 var right = anchorRot * Vector3.right;
                 var up = anchorRot * Vector3.up;
@@ -263,8 +257,49 @@ namespace Evaveo.MRKit.Platform.Pico
             }
         }
 
-        /// <summary>Pose de l'ancre (espace de suivi, déjà en repère Unity par le SDK) ramenée dans le monde de l'XROrigin.</summary>
+        /// <summary>
+        /// Pose de l'ancre (déjà en repère Unity par le SDK) ramenée dans le monde de l'XROrigin, hauteur recalée sur le sol.
+        /// Le SDK lit le scan dans son propre espace (<c>baseSpace = 0</c>), pas celui de l'app : à plat les positions
+        /// collent, mais la hauteur est décalée (table relevée à 2,55 m, tête à 1,58 m, 2026-12-04). La hauteur prise
+        /// au-dessus du sol scanné est reportée au-dessus du sol de l'XROrigin, quel que soit l'espace du SDK.
+        /// </summary>
         bool TryAnchorPose(ulong handle, out Vector3 position, out Quaternion rotation)
+        {
+            if (!TryRawPose(handle, out position, out rotation))
+                return false;
+            if (TryFloorCorrection(out var dy))
+                position.y += dy;
+            return true;
+        }
+
+        float m_LoggedCorrection = float.NaN;
+
+        /// <summary>Décalage vertical entre le sol du scan (ancre étiquetée Floor) et le sol de l'XROrigin.</summary>
+        bool TryFloorCorrection(out float dy)
+        {
+            dy = 0f;
+            if (m_Origin == null)
+                m_Origin = FindAnyObjectByType<XROrigin>();
+            if (m_Origin == null)
+                return false;
+            foreach (var h in m_Anchors)
+            {
+                if (PXR_MixedReality.GetSceneSemanticLabel(h, out var label) != PxrResult.SUCCESS || label != PxrSemanticLabel.Floor)
+                    continue;
+                if (!TryRawPose(h, out var floor, out _))
+                    continue;
+                dy = m_Origin.transform.position.y - floor.y;
+                if (float.IsNaN(m_LoggedCorrection) || Mathf.Abs(dy - m_LoggedCorrection) > 0.05f)
+                {
+                    m_LoggedCorrection = dy;
+                    MRKitLog.Info($"pico room: scanned floor at y {floor.y:F2}, app floor at y {m_Origin.transform.position.y:F2}: heights moved by {dy:+0.00;-0.00} m");
+                }
+                return true;
+            }
+            return false;
+        }
+
+        bool TryRawPose(ulong handle, out Vector3 position, out Quaternion rotation)
         {
             if (PXR_MixedReality.LocateAnchor(handle, out position, out rotation) != PxrResult.SUCCESS)
                 return false;

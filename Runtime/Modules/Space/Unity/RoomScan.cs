@@ -96,14 +96,16 @@ namespace Evaveo.MRKit.Table
             m_Planes = FindAnyObjectByType<ARPlaneManager>();
 
             // Casque dont le scan ne passe pas par AR Foundation (PICO) : sa source remplace boîtes et plans.
-            m_Source = RoomSources.Current;
-            if (m_Source != null)
-            {
-                m_Source.Changed += OnSourceChanged;
-                MRKitLog.Info($"room: scan read from {m_Source.GetType().Name}");
-            }
+            ResolveSource();
 
-            // Ask up front, so the room already scanned on this headset shows up without a button press.
+            // Ask up front, so the room already scanned on this headset shows up without a button press. One frame
+            // later: the platform modules (PICO room source) are installed by then.
+            StartCoroutine(RequestAfterInstall());
+        }
+
+        System.Collections.IEnumerator RequestAfterInstall()
+        {
+            yield return null;
             RequestPermission(null);
         }
 
@@ -182,6 +184,7 @@ namespace Evaveo.MRKit.Table
         /// <summary>The room counts once one of its scanned pieces (box or plane) is actively tracked.</summary>
         bool IsRoomTracked()
         {
+            ResolveSource();
             if (m_Source != null)
                 return m_Source.IsRoomTracked;
             if (m_Boxes != null)
@@ -199,6 +202,7 @@ namespace Evaveo.MRKit.Table
 
         public string Describe()
         {
+            ResolveSource();
             if (m_Source != null)
             {
                 var found = new System.Collections.Generic.List<ScannedTable>();
@@ -221,6 +225,7 @@ namespace Evaveo.MRKit.Table
             // An explicit action: asks again even after a refusal in this session (not after « don't ask again »).
             RequestPermission(askAgain: true, granted: () =>
             {
+                ResolveSource();
                 if (m_Source != null)
                 {
                     MRKitLog.Info(m_Source.RequestScan() ? "room: headset room capture launched" : "room: room capture refused");
@@ -242,8 +247,21 @@ namespace Evaveo.MRKit.Table
             });
         }
 
+        /// <summary>
+        /// The headset's own scan source (PICO), registered by its platform module. Read again until found: the module
+        /// can install after this Start, and asking Meta's USE_SCENE on a PICO is refused for good (no table, ever).
+        /// </summary>
+        void ResolveSource()
+        {
+            if (m_Source != null || RoomSources.Current == null) return;
+            m_Source = RoomSources.Current;
+            m_Source.Changed += OnSourceChanged;
+            MRKitLog.Info($"room: scan read from {m_Source.GetType().Name}");
+        }
+
         void RequestPermission(System.Action granted, bool askAgain = false)
         {
+            ResolveSource();
             var permission = m_Source?.ScenePermission ?? Evaveo.MRKit.Platform.Meta.MetaScene.ScenePermission;
             // Through the queue: asked while another dialog is up, Android drops the request with no dialog. A refusal
             // is remembered there: not asked again by itself, only by an explicit action (askAgain).

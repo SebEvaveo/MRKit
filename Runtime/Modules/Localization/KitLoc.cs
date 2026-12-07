@@ -126,11 +126,13 @@ namespace Evaveo.MRKit.Localization
                 Load(t);
         }
 
-        static void Load(string table)
+        static void Load(string table) => Load(table, new[] { LocRules.Source, Current }.Distinct());
+
+        static void Load(string table, IEnumerable<string> codes)
         {
             if (!LocalizationSettings.HasSettings || !LocalizationSettings.InitializationOperation.IsDone)
                 return;
-            foreach (var code in new[] { LocRules.Source, Current }.Distinct())
+            foreach (var code in codes)
             {
                 if (s_Catalog.Has(code, table) || !s_Loading.Add((code, table)))
                     continue;
@@ -152,6 +154,10 @@ namespace Evaveo.MRKit.Localization
                         return;
                     }
                     s_Catalog.Set(c, table, Read(h.Result));
+                    // Nothing in the source language (an XP written in one language): its other languages are loaded
+                    // too, so a text missing here falls back on the one that has it (LocCatalog.Lookup), never empty.
+                    if (c == LocRules.Source && s_Catalog.IsEmpty(c, table))
+                        Load(table, Available);
                     Changed?.Invoke();
                 };
             }

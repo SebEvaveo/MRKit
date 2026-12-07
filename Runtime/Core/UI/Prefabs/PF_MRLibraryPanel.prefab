@@ -471,7 +471,7 @@ MonoBehaviour:
   m_CardName: panel
   m_HandleRowName: grab-row
   m_HandleWidthPx: 500
-  m_GrowWithContent: 1
+  m_GrowWithContent: 0
 --- !u!114 &1891042429701696474
 MonoBehaviour:
   m_ObjectHideFlags: 0

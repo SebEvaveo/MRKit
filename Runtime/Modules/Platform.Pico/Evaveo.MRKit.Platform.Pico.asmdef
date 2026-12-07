@@ -7,7 +7,10 @@
         "Evaveo.MRKit.Table",
         "Unity.XR.CoreUtils",
         "Unity.XR.OpenXR",
-        "Unity.XR.OpenXR.Features.PICOSupport"
+        "Unity.XR.OpenXR.Features.PICOSupport",
+        "Unity.XR.Hands",
+        "Unity.InputSystem",
+        "Unity.XR.Interaction.Toolkit"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

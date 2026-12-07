@@ -55,21 +55,26 @@ namespace Evaveo.MRKit.UI
         [SerializeField, TextArea(1, 3), Tooltip("Shown in the list when it has no item.")]
         string m_EmptyText = "Aucune expérience.";
 
-        [Header("Taille (responsive)")]
-        [SerializeField, Min(400f), Tooltip("Largeur du panneau, en pixels d'interface. La hauteur suit le contenu.")]
+        [Header("Taille (fixée au placement)")]
+        [SerializeField, Min(400f), Tooltip("Largeur du panneau, en pixels d'interface. La hauteur en découle (Hauteur / largeur) ; le contenu ne la change jamais.")]
         float m_Width = 1500f;
         [SerializeField, Min(400f), Tooltip("Largeur minimale acceptée par Width.")]
         float m_MinWidth = 900f;
         [SerializeField, Min(400f), Tooltip("Largeur maximale acceptée par Width.")]
         float m_MaxWidth = 2400f;
-        [SerializeField, Min(200f), Tooltip("Hauteur minimale, en pixels d'interface : au-delà, la hauteur suit le contenu.")]
-        float m_MinHeight = 500f;
+        [SerializeField, Range(0.3f, 1.5f), Tooltip("Hauteur du panneau en part de sa largeur (bornée ci-dessous).")]
+        float m_HeightRatio = 0.55f;
+        [SerializeField, Min(200f), Tooltip("Hauteur minimale, en pixels d'interface.")]
+        float m_MinHeight = 900f;
+        [SerializeField, Min(200f), Tooltip("Hauteur maximale, en pixels d'interface.")]
+        float m_MaxHeight = 1500f;
         [SerializeField, Min(400f), Tooltip("En dessous de cette largeur, la liste passe au-dessus du détail au lieu d'à côté.")]
-        float m_NarrowBelow = 1300f;
+        float m_NarrowBelow = 1000f;
 
         /// <summary>
-        /// Largeur du panneau en pixels d'interface (bornée par min / max). La hauteur suit le contenu
-        /// (<see cref="MRPanelColliders"/>) ; sous <see cref="m_NarrowBelow"/>, la liste passe au-dessus du détail.
+        /// Largeur du panneau en pixels d'interface (bornée par min / max). La hauteur en découle
+        /// (<see cref="m_HeightRatio"/>) : la taille n'est posée qu'ici, jamais par le contenu (état, téléchargement,
+        /// sélection) ; la liste et le détail défilent. Sous <see cref="m_NarrowBelow"/>, la liste passe au-dessus du détail.
         /// </summary>
         public float Width
         {
@@ -81,7 +86,7 @@ namespace Evaveo.MRKit.UI
             }
         }
 
-        /// <summary>Hauteur actuelle du panneau, en pixels d'interface (elle suit le contenu).</summary>
+        /// <summary>Hauteur du panneau, en pixels d'interface (fixée avec <see cref="Width"/>).</summary>
         public float HeightPixels => m_Document != null ? m_Document.worldSpaceSize.y : m_MinHeight;
 
         /// <summary>Mètres par pixel d'interface à l'échelle actuelle (pour régler <see cref="Width"/> en mètres).</summary>
@@ -97,8 +102,9 @@ namespace Evaveo.MRKit.UI
         void ApplyWidth()
         {
             if (m_Document == null) return;
-            // Hauteur minimale ici ; MRPanelColliders l'agrandit (ou la réduit) ensuite selon le contenu.
-            m_Document.worldSpaceSize = new Vector2(m_Width, m_MinHeight);
+            // Taille fixe : posée ici seulement (MRPanelColliders du prefab ne grandit pas avec le contenu).
+            var height = Mathf.Clamp(m_Width * m_HeightRatio, m_MinHeight, Mathf.Max(m_MinHeight, m_MaxHeight));
+            m_Document.worldSpaceSize = new Vector2(m_Width, height);
             Root?.Q("panel")?.EnableInClassList("mr-library--narrow", m_Width < m_NarrowBelow);
             m_Dirty = true;
         }
@@ -266,7 +272,8 @@ namespace Evaveo.MRKit.UI
         {
             var bar = root?.Q("progress");
             if (bar == null) return;
-            bar.style.display = progress < 0f ? DisplayStyle.None : DisplayStyle.Flex;
+            // La barre garde sa place, cachée ou non : rien ne bouge au début ni à la fin d'un téléchargement.
+            bar.style.visibility = progress < 0f ? Visibility.Hidden : Visibility.Visible;
             root.Q("progress-fill").style.width = Length.Percent(Mathf.Clamp01(progress) * 100f);
         }
     }

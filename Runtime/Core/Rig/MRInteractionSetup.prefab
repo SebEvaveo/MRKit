@@ -1834,6 +1834,11 @@ PrefabInstance:
       propertyPath: m_PositionStabilization
       value: 0.02
       objectReference: {fileID: 0}
+    - target: {fileID: 1767224799749263632, guid: d6878e1999eb4b44a9f5a263af86c185,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 42d03ee42270e20439d37227570e20d1, type: 2}
     - target: {fileID: 1820897918385990095, guid: d6878e1999eb4b44a9f5a263af86c185,
         type: 3}
       propertyPath: m_CameraYOffset
@@ -1944,6 +1949,11 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2553128217704023685, guid: d6878e1999eb4b44a9f5a263af86c185,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 42d03ee42270e20439d37227570e20d1, type: 2}
     - target: {fileID: 2572820093246560282, guid: d6878e1999eb4b44a9f5a263af86c185,
         type: 3}
       propertyPath: m_ConeCastAngle
@@ -2290,6 +2300,11 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4745283757763871083, guid: d6878e1999eb4b44a9f5a263af86c185,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 42d03ee42270e20439d37227570e20d1, type: 2}
     - target: {fileID: 4802244060605695621, guid: d6878e1999eb4b44a9f5a263af86c185,
         type: 3}
       propertyPath: m_ConeCastAngle
@@ -2831,6 +2846,11 @@ PrefabInstance:
       propertyPath: m_SelectEntered.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
       value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
+    - target: {fileID: 8761454206906519439, guid: d6878e1999eb4b44a9f5a263af86c185,
+        type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 42d03ee42270e20439d37227570e20d1, type: 2}
     - target: {fileID: 8856519734889302113, guid: d6878e1999eb4b44a9f5a263af86c185,
         type: 3}
       propertyPath: m_ConeCastAngle
@@ -3112,6 +3132,10 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 7859350189044781361}
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2218496723442559054, guid: d6878e1999eb4b44a9f5a263af86c185,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2878735133757854488}
     - targetCorrespondingSourceObject: {fileID: 657184242118504722, guid: d6878e1999eb4b44a9f5a263af86c185,
         type: 3}
       insertIndex: -1
@@ -3338,6 +3362,26 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 5827793368813552312}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &5632266133985503990 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2218496723442559054, guid: d6878e1999eb4b44a9f5a263af86c185,
+    type: 3}
+  m_PrefabInstance: {fileID: 5827793368813552312}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2878735133757854488
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5632266133985503990}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad8df610949ec2941b9e7ab61dfbdca0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Evaveo.MRKit.Rig::Evaveo.MRKit.Rig.HandsFirstModality
+  m_Manager: {fileID: 0}
+  m_HandGrace: 0.4
 --- !u!4 &5684662119113075334 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2162714242004346942, guid: d6878e1999eb4b44a9f5a263af86c185,

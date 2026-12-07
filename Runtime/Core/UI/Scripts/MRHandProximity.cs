@@ -33,12 +33,20 @@ namespace Evaveo.MRKit.UI
 
         readonly Collider[] m_Hits = new Collider[16];
         bool m_Near;
+        // The hand's aim guard owns far casting (aim valid and not near): near is handed to it. No guard (controller):
+        // far casting is written here.
+        UnityEngine.XR.Templates.MRTTabletopAssets.HandAimRayGuard m_Guard;
+
+        void Awake()
+        {
+            if (m_NearFar != null && m_NearFar.transform.parent != null)
+                m_Guard = m_NearFar.transform.parent.GetComponentInChildren<UnityEngine.XR.Templates.MRTTabletopAssets.HandAimRayGuard>(true);
+        }
 
         void OnDisable()
         {
-            if (m_NearFar != null)
-                m_NearFar.enableFarCasting = true;
             m_Near = false;
+            Apply();
         }
 
         void Update()
@@ -53,7 +61,15 @@ namespace Evaveo.MRKit.UI
             if (near == m_Near)
                 return;
             m_Near = near;
-            m_NearFar.enableFarCasting = !near;
+            Apply();
+        }
+
+        void Apply()
+        {
+            if (m_Guard != null)
+                m_Guard.FarSuppressed = m_Near;
+            else if (m_NearFar != null)
+                m_NearFar.enableFarCasting = !m_Near;
         }
 
         bool Touchable(Vector3 tip, float radius)
