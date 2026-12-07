@@ -1,5 +1,11 @@
 # DA / _Commun — partagé entre toutes les DA
 
+## Documentation (`Documentation~/`)
+
+| Fiche | Rôle |
+|---|---|
+| `Echelle_maquette.md` | taille des objets sur la table quelle que soit la surface représentée : tailles fixes par catégorie, monuments, budget de surface, vignettes, paysage, air entre bâtiments ; procédure du plateau de test |
+
 ## Outils (`Tools~/`)
 
 | Outil | Rôle |

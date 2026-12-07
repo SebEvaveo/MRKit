@@ -46,5 +46,12 @@ orange, cheveux noirs).
 
 ## Échelle
 
-Racine de maquette à l'échelle de la table (référence : ×0,0041), enfants en mètres réels. Perso Tripo (GLB ~0,98 m) :
-échelle 1,88 sous cette racine.
+**Racine de maquette à 1** (positions en mètres de table) ; chaque objet porte l'**échelle de sa catégorie**, tenue
+dans le profil d'échelle du projet (fiche `_Commun/Documentation~/Echelle_maquette.md`) : maison 0,0122 (1:82),
+arbre ~0,0125, personnage 0,0159 (1:63). Un ajustement par situation change la valeur de la catégorie, pas les
+instances une par une.
+
+Perso Tripo (GLB ~0,98 m) : le FBX exporté est ramené à ~1,85 m réels (×1,88), puis prend l'échelle personnage.
+
+La scène de référence suit cette convention (remise à plat le 2026-12-07, positions monde inchangées : lightmap et
+vertex paint toujours valides).

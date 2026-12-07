@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- DA / Plateau3D (fusion /main/Art/Experis cs:756-766, pt.ravel) : fiche commune « échelle de maquette » (`DA/_Commun/Documentation~/Echelle_maquette.md`), tailles de la DA Aquarelle dans la Bible, scène de référence à racine 1 ; `Plateau3DTools.Check` lit le facteur effectif (échelle dans le prefab × dénominateur), valable pour une racine à 1 comme à 1:dénominateur.
 - UI : `MRBoardFrame` mesure par les bornes locales des meshes (la boîte monde d'un plateau tourné, gonflée de 40 %, envoyait les panneaux autour du visiteur) ; `MRPanelAnchor` : bas du panneau posé au-dessus de la cible (`bottomAligned`) et fil jusqu'à elle (`SetTether`).
 - Poi : fond de l'étiquette teinté par `_BaseColor` (le sprite URP Unlit ignorait sa couleur : étiquette blanche en casque) ; caméra du rig (XROrigin) pour tourner étiquette et point ; game feel : point bas au repos (`m_IdleHeight`, taille inchangée), monte avec rebond au survol, reste haut et pulse une fois quand il est choisi (`Selected`).
 - Plateau3D : cartel au-dessus du point ouvert sans le recouvrir, relié par un fil ; zoom sur le point ouvert (`m_FocusZoom`, `m_FocusToCenter`, ou `IBoardFocus` de la table) et retour à la vue d'ensemble par la croix ; menu et frise attachés à la racine du plateau (immobiles pendant le zoom).

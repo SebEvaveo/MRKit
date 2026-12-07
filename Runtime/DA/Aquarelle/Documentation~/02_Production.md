@@ -19,6 +19,12 @@ Chaque recette : **entrée → outil → sortie → contrôle**. Ouvrir le sampl
 
 ## Bâtiment (sample : `Samples/Scene_Reference`, modèles `SM_DA_Aquarelle_Maison_*`, `_Basilique_01`)
 
+**Peu de détail, des volumes pleins** (retour de l'infographiste, 2026-12-04) : on lit le bâtiment à quelques
+centimètres sur la table. Volumes simples et trapus (règles de masse de `_Commun/Documentation~/Echelle_maquette.md` :
+hauteur ≥ 0,45 × longueur, gros toit qui déborde, plan compact). Avant d'ajouter une arête, se demander si l'encre
+ou une **arête adoucie (soften : normales lissées)** suffit — pas de chanfrein ni de géométrie pour un détail que le
+trait peut porter.
+
 1. `Tools~/Blender/da_aquarelle_models.py` : modèle à taille réelle, pivot au sol, façade (porte) vers −Z Unity ;
    arêtes subdivisées ≤ 1,2 m ; UV en **îlots plans** (un par face plane + étiquette toit / mur / podium / colonne)
    dans un atlas 2048 commun, écrit `ilots_encre.json`.

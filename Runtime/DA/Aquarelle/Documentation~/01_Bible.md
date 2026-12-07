@@ -34,11 +34,24 @@ mélangent en couleur parasite (bleu + or = vert).
 
 ## Proportions et échelle
 
-- Modèles **à taille réelle** (mètres), réduits par la racine de la maquette (scène de référence : ×0,0041).
+- Modèles **à taille réelle** (mètres). Dans la scène : **racine de maquette à 1, scale de chaque objet = échelle
+  de sa catégorie** (fiche `_Commun/Documentation~/Echelle_maquette.md`). La scène de référence suit cette règle
+  depuis le 2026-12-07 (racine `Maquette` à 1, groupes à 1, scale lu directement sur chaque objet).
 - Personnages : figurines à grosse tête (≈ 3 têtes de haut, concept `Samples/Perso_Garcon`), silhouette exagérée
   pour rester lisible à quelques millimètres ; ~1,85 m une fois mis à l'échelle de la maquette (×1,88 du GLB Tripo).
-- **Proportions VR : à valider en casque** (rapport tête / corps, taille des persos face aux bâtiments, épaisseur
-  minimale de trait à la distance de lecture). À compléter ici une fois validé.
+- **Tailles sur la table** (mesurées dans `Samples/Scene_Reference`, validées le 2026-12-07) — valeurs de départ
+  de la fiche commune `_Commun/Documentation~/Echelle_maquette.md`, **indépendantes de la surface représentée** :
+
+  | Catégorie | Échelle effective | Sur la table |
+  |---|---|---|
+  | Maison (`SM_DA_Aquarelle_Maison_*`) | 1:82 | 11 à 17 cm de long, 6 à 9 cm de haut |
+  | Basilique / monument | 1:75 jusqu'à 35 cm, puis compression (fiche, règle 2) | 45 cm (basilique) |
+  | Arbre / bosquet (`Arbre_*`, `Bosquet_*`) | ~1:80 | 9 à 11 cm ; `Tree_01` élancé 14,5 cm |
+  | Personnage (`Personnage_*`) | 1:63 | 2,7 cm |
+
+  Échelle effective = le scale de l'objet (racine à 1) : maisons 0,0122, basilique 0,0134, personnages 0,0159.
+- **Proportions VR : à valider en casque** (rapport tête / corps, épaisseur minimale de trait à la distance de
+  lecture). À compléter ici une fois validé.
 
 ## Budgets (Quest)
 
@@ -47,4 +60,4 @@ mélangent en couleur parasite (bleu + or = vert).
 | Personnage | ≤ 2 000 tris (Tripo `face_limit` 2000 → ~1 500) | couleur de base 4096 générée, importée en 2048 |
 | Bâtiment | low-poly, arêtes subdivisées ≤ 1,2 m (pour le vertex paint) | atlas d'encre 2048 partagé par tous les bâtiments |
 | Sol (feuille) | ~9 000 sommets (vertex paint) | encre 2048 |
-| Lightmaps | Shadowmask, 2000 texels/unité à ×0,0041 | à réduire pour le Quest (7 × 2048 aujourd'hui) |
+| Lightmaps | Shadowmask, 2000 texels par mètre de table | à réduire pour le Quest (7 × 2048 aujourd'hui) |

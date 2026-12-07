@@ -93,7 +93,9 @@ namespace Evaveo.MRKit.Plateau3D.Editor
                             if (!anchors.TryGetValue(AnchorNames.AnchorObject(a.Id), out var t)) line += ", absent de la maquette";
                             else
                             {
-                                var s = t.localScale.x;
+                                // facteur effectif = échelle de l'ancrage dans le prefab × dénominateur : vaut pour une racine
+                                // à 1:dénominateur (ancrage = facteur) comme pour une racine à 1 (ancrage = facteur / dénominateur)
+                                var s = carte.Denominator > 0 ? t.lossyScale.x * (float)carte.Denominator : t.localScale.x;
                                 if (Mathf.Abs(s - (float)a.Factor) > 0.001f) line += $", facteur {s:0.##} (carte : {a.Factor:0.##})";
                             }
                         }

@@ -7,7 +7,7 @@ d'exemples à imiter. Construite dans GodMode tant qu'elle mûrit ; **à terme, 
 
 | Dossier | Rôle |
 |---|---|
-| `_Commun/` | ce qui sert à **plusieurs DA** : outils Tripo, export Blender d'un perso Tripo, (à venir) import Unity automatique, assets neutres |
+| `_Commun/` | ce qui sert à **plusieurs DA** : fiche « Échelle de maquette », outils Tripo, export Blender d'un perso Tripo, (à venir) import Unity automatique, assets neutres |
 | `Aquarelle/` | DA « maquette de musée peinte à l'aquarelle sur papier Canson » — voir `Aquarelle/README.md` |
 
 ## Règles de la bibliothèque

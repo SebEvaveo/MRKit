@@ -5,7 +5,8 @@ qui juge la DA** : tout nouvel asset s'y contrôle (`Documentation~/04_Validatio
 
 ## Composition
 
-Racine `Maquette` à l'échelle 0,0041, enfants en mètres réels. Feuille de 112 × 78 m (46 × 32 cm sur la table) :
+Racine `Maquette` à l'échelle 1 (positions en mètres de table), chaque objet à l'échelle de sa catégorie (maisons
+0,0122, personnages 0,0159… : Bible, « Proportions et échelle ») ; modèles en mètres réels. Sur la feuille :
 2 temples, une basilique, 18 maisons en îlots, cyprès par paires, arbres ronds, bosquets, buissons, un rocher,
 silhouettes de personnages en petits groupes sur le forum, 3 `PersoGarcon` (sample `Perso_Garcon`) ; pile de pages
 et socle en bois sous la feuille.
