@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-12-07
 - Core : **modules de plateforme selon le casque** (`PlatformModules` : `Register(id, isCurrent, create)`) : une XP en données lancée par le hub prend le module de la plateforme qui tourne (Meta ou PICO, détecté par `OpenXRRuntime.name`), avec les réglages de sa fiche s'il y en a.
 - Platform.Pico : **mains** (`PicoAimHands` : rayon et pincement du système, Hand Interaction Profile, repli sur les articulations ; pose du système retenue seulement près du poignet suivi ; état renvoyé après une remise à zéro des périphériques), **sol** (`PicoFloorOrigin`), autorisation `HAND_TRACKING` par la file, réglages PICO du build (suivi des mains, haute fréquence, MR safeguard) ; table du scan lue comme l'exemple de la doc PICO (boîte enfant de l'ancre, rotation de l'ancre), hauteurs recalées sur l'ancre du sol.
 - Rig : **les mains suivies passent avant les manettes** (`HandsFirstModality`, à côté du `XRInputModalityManager`) : des manettes posées et suivies ne coupent plus les mains ni ne tirent leurs lasers.
