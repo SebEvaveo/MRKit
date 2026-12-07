@@ -16,6 +16,17 @@ Aucune (éditeur seulement).
 
 `XpCatalog`, `XpBuild`, `XpCli` (retours « OK … » / « ERREUR … »), `IXpBuildCheck`.
 
+## XP en données pour le Hub (APK unique)
+
+- `XpDataPublisher.Publish(id)` publie les bundles d'une XP pour la bibliothèque du Hub, `XpBuild.BuildDefault("Hub")`
+  builde l'APK unique. Garde-fous : dépendances manquantes, catalogue qui chargerait depuis l'APK, thème cassé
+  (`BrokenStyles` : `@import` introuvable) → refus.
+- **Compatibilité avec les Hub plus récents** : la publication écrit le contrat de ses données (`XpDataEntry.layout`,
+  `TypeLayouts.ForScene` : types sérialisés et leurs champs), le Hub embarque celui de son code
+  (`Resources/MRKitTypeLayouts`, `TypeLayouts.ForProject`). Compatible tant que chaque type et champ demandé existe à
+  l'identique (`XpData.Missing`) : un Hub plus récent reste compatible, une XP qui utilise un type nouveau demande un
+  Hub rebuildé. Publications anciennes : empreinte de code comme avant.
+
 ## Paquets requis
 
 Aucun.

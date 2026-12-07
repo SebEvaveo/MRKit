@@ -7,7 +7,7 @@ Paquet UPM `com.evaveo.mrkit`, namespaces `Evaveo.MRKit.*`. Unity 6, URP, OpenXR
 - **Socle** (`Runtime/Core`, `Editor/Core`) : `Core`, `Permissions`, `Rig`, `UI`, `Flow`. Il ne référence **aucun** module.
   Un module peut référencer le socle ; deux modules ne se voient que si le graphe le déclare (`ModuleGraph`, tests
   d'architecture). Les découplages passent par des interfaces du socle (`ITextSource`, `ILineLink`, `ISharedSession`,
-  `IRoleChoice`, `ICornerTarget`…).
+  `IRoleChoice`, `ICornerTarget`, `IThemePalette`, `ILightmapKeySource`, `IBoardFocus`…).
 - **Module** (`Runtime/Modules/<Id>`) : `IMRModule` (`Id`, `Install(MRContext, ICollection<IStartupStep>)`) +
   `ModuleConfig` sérialisé sur la fiche + `ModuleDescriptor` (catalogue) + page `Documentation~/<Id>.md`.
   `Install` enregistre des services et des étapes ; un composant ne se pose que par `MRHost.Ensure<T>()` (idempotent), jamais `AddComponent`.
@@ -32,7 +32,8 @@ Paquet UPM `com.evaveo.mrkit`, namespaces `Evaveo.MRKit.*`. Unity 6, URP, OpenXR
 
 ## Travailler
 
-- `git pull` avant ; une ligne de `CHANGELOG.md` par changement ; commit + push du paquet, puis commit du projet hôte.
+- `git pull` avant ; une ligne de `CHANGELOG.md` par changement ; commit + push du paquet (distant GitHub `SebEvaveo/MRKit`, `main` ; `Tools~/Check-Secrets.ps1 -RepoPath <paquet>` d'abord), puis commit du projet hôte.
+- Panneaux d'une XP : attachés au plateau (`MRPanelAnchor.AttachToEdge`), jamais à la tête ; billboard seulement en option.
 - Commandes : `unity command eval '<C#>'` ; tout ce qui recompile : `unity command eval --detach '…'`, puis attendre.
 - Tests : `unity command run_tests --mode EditMode --filter Evaveo.MRKit` ; console à 0 erreur / 0 warning.
 - Version : `package.json` et tag `vX.Y.Z` identiques (fenêtre `MRKit/Paquet` → Taguer).

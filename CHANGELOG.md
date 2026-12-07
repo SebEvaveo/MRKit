@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Docs : Studio (XP en données, contrat de compatibilité), CLAUDE.md (distant GitHub, panneaux attachés au plateau, interfaces du socle).
 - Lighting : **lumière cuite pilotée de façon générique** — `LightmapVariantDriver` (ex-`EpochLightmaps` de Plateau3D, même GUID : les prefabs migrent seuls) choisit la variante de `PrefabLightmaps` d'après une clé : source `ILightmapKeySource` (socle) ou code de l'XP (`Show`), alias, repli réglable (précédente/suivante/défaut/aucun) ; un seul jeu = `PrefabLightmaps` seul. `CarteBoard` est une source (clé = époque) ; Plateau3D ne dépend plus de Lighting. `PrefabLightmaps.DefaultVariant`. Doc : `Documentation~/Lighting.md`.
 - Lighting / Plateau3D (fusion /main/Art/Experis cs:769-773, pt.ravel) : variantes de lightmaps par époque (`PrefabLightmaps` variantes, `EpochLightmaps` sur le plateau, `LightmapVariantCapture` en Editor, tests) ; namespaces passés en `Evaveo.MRKit.*`, Plateau3D.Unity → Lighting (asmdef + `ModuleGraph`).
 - Plateau3D : cartel fermé = plus de fil, de poignée ni de colliders dans le monde.
