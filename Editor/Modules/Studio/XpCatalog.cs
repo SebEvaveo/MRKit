@@ -50,7 +50,7 @@ namespace Evaveo.MRKit.Editor
                 foreach (var f in s_Folders)
                     EnsureFolder($"{root}/{f}", createdFolders);
 
-                WriteRulesAndAssembly(id, root, withContent: true);
+                WriteRulesAndAssembly(id, root);
 
                 var scenePath = $"{root}/{id}.unity";
                 var boardPath = $"{root}/Art/Prefabs/PF_{id}_Board.prefab";
@@ -74,7 +74,7 @@ namespace Evaveo.MRKit.Editor
                 AssetDatabase.SaveAssetIfDirty(def);
 
                 AssignDefinitionInScene(scenePath, def);
-                XpContentWiring.Schedule(id, scenePath);
+                Debug.Log(XpContentWiring.Wire(id, scenePath));
                 return $"OK XP {id} créée dans {root} (scène {scenePath}, plateau {boardPath}).";
             }
             catch (Exception e)
@@ -135,7 +135,7 @@ namespace Evaveo.MRKit.Editor
             }
         }
 
-        static void WriteRulesAndAssembly(string id, string root, bool withContent = false)
+        static void WriteRulesAndAssembly(string id, string root)
         {
             var rules = File.ReadAllText(RulesTemplate).Replace("{{ID}}", id).Replace("{{ROOT}}", root);
             File.WriteAllText($"{root}/CLAUDE.md", rules, new UTF8Encoding(false));
@@ -143,11 +143,10 @@ namespace Evaveo.MRKit.Editor
 
             var asmdefPath = $"{root}/Dev/Scripts/GodMode.XP.{id}.asmdef";
             File.WriteAllText(asmdefPath, AsmdefJson(id), new UTF8Encoding(false));
-            // An asmdef without any script raises a console warning: give it a first script. A new XP gets its
-            // IXpContent entry point (wired on the scene's XpBootstrap once compiled, see XpContentWiring);
-            // an adopted one keeps an empty anchor, its scene already has its own content.
-            var anchorPath = withContent ? $"{root}/Dev/Scripts/{id}Content.cs" : $"{root}/Dev/Scripts/{id}Assembly.cs";
-            File.WriteAllText(anchorPath, withContent ? ContentStub(id) :
+            // An asmdef without any script raises a console warning: give it an empty anchor. The XP's entry point is the
+            // Kit's XpContent (XpContentWiring): a new XP has no code of its own, it publishes as data without a Hub rebuild.
+            var anchorPath = $"{root}/Dev/Scripts/{id}Assembly.cs";
+            File.WriteAllText(anchorPath, 
                 $"namespace GodMode.XP.{id}\n{{\n    /// <summary>Assembly GodMode.XP.{id} : le code propre à l'XP va dans ce dossier.</summary>\n    static class {id}Assembly {{ }}\n}}\n",
                 new UTF8Encoding(false));
             AssetDatabase.ImportAsset(asmdefPath);
@@ -444,36 +443,6 @@ namespace Evaveo.MRKit.Editor
             "    \"autoReferenced\": true,\n" +
             "    \"noEngineReferences\": false\n" +
             "}\n";
-
-        internal static string ContentTypeName(string id) => $"GodMode.XP.{id}.{id}Content, GodMode.XP.{id}";
-
-        static string ContentStub(string id) => $@"using Evaveo.MRKit.Core;
-using Evaveo.MRKit.Flow;
-using Evaveo.MRKit.UI;
-using UnityEngine;
-
-namespace GodMode.XP.{id}
-{{
-    /// <summary>Point d'entrée de l'XP {id} : appelé par XpBootstrap une fois le plateau posé et le rôle connu.</summary>
-    public sealed class {id}Content : MonoBehaviour, IXpContent
-    {{
-        XpContext m_Context;
-
-        public void Begin(XpContext ctx)
-        {{
-            m_Context = ctx;
-            XrUiSetup.EnsureEventSystem(transform);
-            XrUiSetup.EnableFarPointing();
-            MRKitLog.Ok(""{id.ToLowerInvariant()}: started"");
-        }}
-
-        public void End()
-        {{
-            m_Context = null;
-        }}
-    }}
-}}
-".Replace("\r\n", "\n");
 
         static void AssignDefinitionInScene(string scenePath, ExperienceDefinition def)
         {

@@ -31,6 +31,21 @@ namespace Evaveo.MRKit.Editor
                 .Select(a => a.name).ToHashSet(StringComparer.Ordinal);
         }
 
+        /// <summary>
+        /// Types d'un contrat (lignes « Type, Assembly|… ») écrits hors du paquet MRKit (code d'une XP ou du projet) :
+        /// une XP qui en dépend oblige à rebuilder le Hub à chaque changement. Le but : aucun.
+        /// </summary>
+        public static List<string> OwnCode(IEnumerable<string> layout)
+        {
+            var root = MRKitPaths.Root.Replace('\\', '/').TrimEnd('/') + "/";
+            var own = CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies)
+                .Where(a => a.sourceFiles.Length > 0 && !a.sourceFiles.All(f => f.Replace('\\', '/').StartsWith(root))
+                            && a.sourceFiles.Any(f => f.Replace('\\', '/').StartsWith("Assets/")))
+                .Select(a => a.name).ToHashSet(StringComparer.Ordinal);
+            return layout.Select(l => l.Split('|')[0]).Where(k => k.Contains(", ") && own.Contains(k.Substring(k.LastIndexOf(", ") + 2)))
+                .Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
+        }
+
         /// <summary>Contrat de tout le code du projet : écrit dans l'APK du Hub à son build.</summary>
         public static List<string> ForProject()
         {

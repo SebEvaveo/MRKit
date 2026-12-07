@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Flow : **`XpContent`**, point d'entrée générique (UI XR + lance les `IXpContent` du Kit posés sur l'objet ou dans le plateau) ; `XpCatalog.Create` ne génère plus de classe `<Id>Content` : une XP naît sans code. Plateau3D : `Plateau3DContent` (maquette + visite). DA Aquarelle : `AquarelleBoardSpace` (ex-GalloRomaine). Studio : `Doctor` et `Publish` signalent chaque script hors du Kit dont dépend l'XP (`TypeLayouts.OwnCode`).
 - Studio : les **tables de langues d'une XP** (tables + données partagées sous `Assets/XPs/<Id>`) sont rangées dans son groupe `<Id>-Data` à la publication (`MoveLocalizationTables`) : elles voyagent avec ses données, un texte changé = republier l'XP, plus de rebuild du Hub (Experis affichait les clés : tables périmées dans le Hub). Les locales restent dans le Hub.
 - Studio : le build du Hub écrit de nouveau son contrat (`MRKitTypeLayouts`) ; sans lui, une XP passée en livraison « Bibliothèque » après le build (Egypte, Rome) était déclarée incompatible (repli sur les empreintes).
 - Docs : Studio (XP en données, contrat de compatibilité), CLAUDE.md (distant GitHub, panneaux attachés au plateau, interfaces du socle).

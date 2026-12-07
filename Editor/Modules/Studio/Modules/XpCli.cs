@@ -52,6 +52,9 @@ namespace Evaveo.MRKit.Editor
                 ? $"OK {id} : prêt"
                 : $"ERREUR {id} : {problems.Count} problème{(problems.Count > 1 ? "s" : "")}");
             foreach (var p in problems) text.Append('\n').Append(p);
+            var scene = XpCatalog.ScenePathOf(def);
+            if (!string.IsNullOrEmpty(scene) && System.IO.File.Exists(scene))
+                text.Append(XpDataPublisher.OwnCodeWarning(TypeLayouts.ForScene(scene, new[] { UnityEditor.AssetDatabase.GetAssetPath(def) })));
             if (PendingModuleAdd.Active) text.Append("\nen attente : ").Append(PendingModuleAdd.Describe());
             return text.ToString();
         }

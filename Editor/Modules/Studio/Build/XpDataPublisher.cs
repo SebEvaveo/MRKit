@@ -212,7 +212,7 @@ namespace Evaveo.MRKit.Editor
                 }
                 return $"OK {id} publiée (d{entry.version}, {entry.size / (1024f * 1024f):0.#} Mo) dans {output}" +
                        (switched ? " — passée en livraison « Bibliothèque du Hub »" : "") +
-                       $". Bibliothèque : {string.Join(", ", manifest.xps.Select(x => x.id))}.";
+                       $". Bibliothèque : {string.Join(", ", manifest.xps.Select(x => x.id))}." + OwnCodeWarning(entry.layout);
             }
             catch (Exception e)
             {
@@ -441,24 +441,13 @@ namespace Evaveo.MRKit.Editor
             var created = XpCatalog.Create(id);
             if (!created.StartsWith("OK")) return created;
 
-            // Pas de contenu propre : la bibliothèque du Kit. Le câblage différé du contenu généré est annulé.
-            XpContentWiring.Cancel(id);
-            var root = $"{XpCatalog.Root}/{id}";
-            var stub = $"{root}/Dev/Scripts/{id}Content.cs";
-            if (File.Exists(stub))
-            {
-                AssetDatabase.DeleteAsset(stub);
-                File.WriteAllText($"{root}/Dev/Scripts/{id}Assembly.cs",
-                    $"namespace GodMode.XP.{id}\n{{\n    /// <summary>Assembly GodMode.XP.{id} : APK unique, contenu = XpLibraryContent du Kit.</summary>\n    static class {id}Assembly {{ }}\n}}\n",
-                    new UTF8Encoding(false));
-                AssetDatabase.ImportAsset($"{root}/Dev/Scripts/{id}Assembly.cs");
-            }
-
+            // Contenu : la bibliothèque du Kit (XpLibraryContent) à la place de l'XpContent générique.
             var def = XpCatalog.FindDefinition(id);
             var scenePath = XpCatalog.ScenePathOf(def);
             var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(scenePath);
             var bootstrap = UnityEngine.Object.FindFirstObjectByType<XpBootstrap>(FindObjectsInactive.Include);
             if (bootstrap == null) return $"ERREUR aucun XpBootstrap dans {scenePath}.";
+            if (bootstrap.GetComponent<XpContent>() is { } generic) UnityEngine.Object.DestroyImmediate(generic);
             var content = bootstrap.GetComponent<XpLibraryContent>() ?? bootstrap.gameObject.AddComponent<XpLibraryContent>();
             var contentSo = new SerializedObject(content);
             contentSo.FindProperty("m_PanelPrefab").objectReferenceValue = panel;
@@ -477,7 +466,7 @@ namespace Evaveo.MRKit.Editor
             def.Studio().SetDelivery(XpDelivery.Host, dataUrl.Trim().TrimEnd('/'));
             EditorUtility.SetDirty(def);
             AssetDatabase.SaveAssetIfDirty(def);
-            return $"OK APK unique {id} : fiche {root}/{id}.asset, scène {scenePath} (bibliothèque sur la table), données {def.Studio().DataUrl}. " +
+            return $"OK APK unique {id} : fiche {AssetDatabase.GetAssetPath(def)}, scène {scenePath} (bibliothèque sur la table), données {def.Studio().DataUrl}. " +
                    "Poser nom / paquet / icône / description sur la fiche, puis la builder comme une XP.";
         }
 
@@ -595,6 +584,15 @@ namespace Evaveo.MRKit.Editor
             MoveLocalizationTables(settings, def.Id, group);
             EditorUtility.SetDirty(group);
             return group;
+        }
+
+        /// <summary>« » ou l'alerte des scripts écrits hors du Kit dont l'XP dépend (chacun oblige à rebuilder le Hub).</summary>
+        public static string OwnCodeWarning(IEnumerable<string> layout)
+        {
+            var own = TypeLayouts.OwnCode(layout ?? Enumerable.Empty<string>());
+            return own.Count == 0 ? "" :
+                $"\nATTENTION {own.Count} script(s) hors du Kit : chaque changement oblige à rebuilder le Hub (les passer dans le Kit) :\n  " +
+                string.Join("\n  ", own);
         }
 
         /// <summary>
