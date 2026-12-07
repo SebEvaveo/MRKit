@@ -88,7 +88,11 @@ namespace Evaveo.MRKit.UI
             m_TetherEnd = end;
             if (material == null)
             {
-                if (m_Tether != null) m_Tether.enabled = false;
+                if (m_Tether != null)
+                {
+                    m_Tether.enabled = false;
+                    m_Tether.sharedMaterial = null;   // OnEnable ne le rallume plus
+                }
                 return;
             }
             if (m_Tether == null)

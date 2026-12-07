@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Lighting / Plateau3D (fusion /main/Art/Experis cs:769-773, pt.ravel) : variantes de lightmaps par époque (`PrefabLightmaps` variantes, `EpochLightmaps` sur le plateau, `LightmapVariantCapture` en Editor, tests) ; namespaces passés en `Evaveo.MRKit.*`, Plateau3D.Unity → Lighting (asmdef + `ModuleGraph`).
+- Plateau3D : cartel fermé = plus de fil, de poignée ni de colliders dans le monde.
 - UI : `MRPanelAnchor` orienté une fois puis **fixe dans le repère de la cible** (ne suit plus le visiteur qui tourne autour) ; billboard en option (`m_FaceViewer`) ; preset **`AttachToEdge`** (pupitre au bord du plateau, incliné, comme Experis) ; `MRBoardFrame.EdgeRotation`, `Bottom`, `HalfSize` ; fil vers un autre point que la cible ; bornes des colliders synchronisées (le bas du panneau se mesurait à l'origine). `XpHub` : bouton en pupitre.
 - Poi : zone de touche en capsule sur toute la hauteur (`m_HitRadius`) ; l'étiquette suit le point qui grossit (position dans le repère de la racine) ; billboard en option (`m_FaceCamera`) ; `FullTop`.
 - Plateau3D : menu et frise en pupitre au bord (`m_MenuTilt`, `m_TimelineTilt`, billboard `m_PanelsFaceViewer`) ; cartel posé sur la racine du point (plus de tremblement), au-dessus de l'étiquette ; zoom **coupé à l'emprise** (`_GMBoardClip`, shaders DA Aquarelle) et points hors emprise cachés ; `IBoardFocus` « faux nul » de l'Editor écarté.

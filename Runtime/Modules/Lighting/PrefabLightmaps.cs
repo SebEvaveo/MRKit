@@ -39,8 +39,26 @@ namespace Evaveo.MRKit.Lighting
             public MixedLightingMode MixedMode;
         }
 
+        /// <summary>
+        /// A named set of slots (one bake of the same board in another state: an epoch, a season…). Its lightmaps are in
+        /// <see cref="m_Maps"/> with the others: all are registered once, switching only re-points the renderers.
+        /// </summary>
+        [Serializable]
+        public struct Variant
+        {
+            public string Key;
+            public Slot[] Slots;
+        }
+
         [SerializeField] Map[] m_Maps = Array.Empty<Map>();
         [SerializeField] Slot[] m_Slots = Array.Empty<Slot>();
+        [Tooltip("Bakes of the board in several states (epochs…). Empty = a single bake (Slots).")]
+        [SerializeField] Variant[] m_Variants = Array.Empty<Variant>();
+        [Tooltip("Variant shown at start (empty = the first).")]
+        [SerializeField] string m_DefaultVariant;
+
+        int[] m_Remap;          // own map index → index in LightmapSettings.lightmaps (after Apply)
+        string m_Current;
         [SerializeField] BakedLight[] m_Lights = Array.Empty<BakedLight>();
         [SerializeField] LightmapsMode m_Mode = LightmapsMode.NonDirectional;
 
@@ -61,8 +79,61 @@ namespace Evaveo.MRKit.Lighting
         public string BakedAt => m_BakedAt;
         public string Fingerprint => m_Fingerprint;
         public IReadOnlyList<Slot> Slots => m_Slots;
+        public IReadOnlyList<Variant> Variants => m_Variants;
+        /// <summary>Key of the variant shown (null if none).</summary>
+        public string CurrentVariant => m_Current;
+
+        /// <summary>The variant is baked.</summary>
+        public bool HasVariant(string key) => IndexOfVariant(key) >= 0;
+
+        int IndexOfVariant(string key)
+        {
+            if (string.IsNullOrEmpty(key))
+                return -1;
+            for (var i = 0; i < m_Variants.Length; i++)
+                if (m_Variants[i].Key == key)
+                    return i;
+            return -1;
+        }
 
         void Awake() => Apply();
+
+        /// <summary>
+        /// Shows the bake <paramref name="key"/>: its renderers take their slot; the renderers baked only in other variants
+        /// lose theirs (they are expected to be hidden in this state). False if the variant is not baked (nothing changes).
+        /// </summary>
+        public bool UseVariant(string key)
+        {
+            var v = IndexOfVariant(key);
+            if (v < 0)
+                return false;
+            if (m_Remap == null)
+                Apply();    // registers the maps, then comes back here through the default variant
+            if (m_Current == key)
+                return true;
+            var chosen = new HashSet<Renderer>();
+            foreach (var slot in m_Variants[v].Slots)
+                if (slot.Renderer != null)
+                    chosen.Add(slot.Renderer);
+            foreach (var other in m_Variants)
+                foreach (var slot in other.Slots)
+                    if (slot.Renderer != null && !chosen.Contains(slot.Renderer))
+                        slot.Renderer.lightmapIndex = -1;
+            foreach (var slot in m_Variants[v].Slots)
+                Point(slot);
+            m_Current = key;
+            return true;
+        }
+
+        void Point(Slot slot)
+        {
+            if (slot.Renderer == null || m_Remap == null)
+                return;
+            slot.Renderer.lightmapIndex = slot.Lightmap >= 0 && slot.Lightmap < m_Remap.Length ? m_Remap[slot.Lightmap] : -1;
+            slot.Renderer.lightmapScaleOffset = slot.ScaleOffset;
+            if (m_NoRealtimeShadowsWhenBaked && slot.Renderer.lightmapIndex >= 0)
+                slot.Renderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
 
         /// <summary>Adds the prefab's lightmaps to the scene's and points the renderers at them. Safe to call twice.</summary>
         public void Apply()
@@ -95,14 +166,16 @@ namespace Evaveo.MRKit.Lighting
             LightmapSettings.lightmapsMode = m_Mode;
             LightmapSettings.lightmaps = data;
 
+            m_Remap = new int[m_Maps.Length];
+            for (var i = 0; i < m_Maps.Length; i++)
+                m_Remap[i] = LightmapSlots.Remap(i, map);
             foreach (var slot in m_Slots)
+                Point(slot);
+            if (m_Variants.Length > 0)
             {
-                if (slot.Renderer == null)
-                    continue;
-                slot.Renderer.lightmapIndex = LightmapSlots.Remap(slot.Lightmap, map);
-                slot.Renderer.lightmapScaleOffset = slot.ScaleOffset;
-                if (m_NoRealtimeShadowsWhenBaked && slot.Renderer.lightmapIndex >= 0)
-                    slot.Renderer.shadowCastingMode = ShadowCastingMode.Off;
+                var start = m_Current ?? (HasVariant(m_DefaultVariant) ? m_DefaultVariant : m_Variants[0].Key);
+                m_Current = null;
+                UseVariant(start);
             }
 
             // Without their baked state the lights would light the baked renderers a second time, in realtime.
@@ -129,6 +202,52 @@ namespace Evaveo.MRKit.Lighting
             m_Maps = maps ?? Array.Empty<Map>();
             m_Slots = slots ?? Array.Empty<Slot>();
             m_Lights = lights ?? Array.Empty<BakedLight>();
+            m_Mode = mode;
+        }
+
+        /// <summary>
+        /// Editor baker only: stores (or replaces) the variant <paramref name="key"/>; <paramref name="slots"/> index
+        /// <paramref name="maps"/>. Maps no longer used by any slot are dropped, the others renumbered.
+        /// </summary>
+        public void SetVariant(string key, Map[] maps, Slot[] slots, BakedLight[] lights, LightmapsMode mode)
+        {
+            var all = new List<Map>(m_Maps);
+            var remapped = new Slot[slots?.Length ?? 0];
+            for (var i = 0; i < remapped.Length; i++)
+            {
+                var s = slots[i];
+                if (s.Lightmap >= 0 && s.Lightmap < maps.Length)
+                {
+                    var at = all.FindIndex(m => m.Color == maps[s.Lightmap].Color);
+                    if (at < 0) { all.Add(maps[s.Lightmap]); at = all.Count - 1; }
+                    s.Lightmap = at;
+                }
+                remapped[i] = s;
+            }
+            var variants = new List<Variant>(m_Variants);
+            var v = variants.FindIndex(x => x.Key == key);
+            if (v >= 0) variants[v] = new Variant { Key = key, Slots = remapped };
+            else variants.Add(new Variant { Key = key, Slots = remapped });
+
+            // drop the maps nobody points at any more (a variant baked again)
+            var used = new bool[all.Count];
+            foreach (var s in m_Slots) if (s.Lightmap >= 0 && s.Lightmap < used.Length) used[s.Lightmap] = true;
+            foreach (var x in variants) foreach (var s in x.Slots) if (s.Lightmap >= 0 && s.Lightmap < used.Length) used[s.Lightmap] = true;
+            var newIndex = new int[all.Count];
+            var kept = new List<Map>();
+            for (var i = 0; i < all.Count; i++) { newIndex[i] = used[i] ? kept.Count : -1; if (used[i]) kept.Add(all[i]); }
+            Slot[] Renumber(Slot[] src)
+            {
+                var r = new Slot[src.Length];
+                for (var i = 0; i < src.Length; i++) { r[i] = src[i]; if (r[i].Lightmap >= 0 && r[i].Lightmap < newIndex.Length) r[i].Lightmap = newIndex[r[i].Lightmap]; }
+                return r;
+            }
+            m_Slots = Renumber(m_Slots);
+            for (var i = 0; i < variants.Count; i++)
+                variants[i] = new Variant { Key = variants[i].Key, Slots = Renumber(variants[i].Slots) };
+            m_Maps = kept.ToArray();
+            m_Variants = variants.ToArray();
+            if (lights != null) m_Lights = lights;
             m_Mode = mode;
         }
 
