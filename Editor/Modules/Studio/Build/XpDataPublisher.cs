@@ -659,6 +659,10 @@ namespace Evaveo.MRKit.Editor
                 Directory.CreateDirectory($"{k_Generated}/Resources");
                 File.WriteAllText($"{k_Generated}/Resources/{XpData.StampsResource}.txt",
                     string.Join("\n", xps.Select(d => $"{d.Id}={CodeStamp(d.Id)}")), new UTF8Encoding(false));
+                // Contrat du code de l'APK (types sérialisables et leurs champs) : une XP publiée plus tard, ou passée en
+                // livraison « Bibliothèque » après ce build, reste ouvrable tant que ses types existent ici à l'identique.
+                File.WriteAllText($"{k_Generated}/Resources/{XpData.LayoutsResource}.txt",
+                    string.Join("\n", TypeLayouts.ForProject()), new UTF8Encoding(false));
 
                 var assemblies = xps.SelectMany(d => RuntimeAssemblies($"{XpCatalog.Root}/{d.Id}"))
                     .Concat(RuntimeAssemblies(MRKitPaths.Root)).Distinct().OrderBy(a => a).ToList();
