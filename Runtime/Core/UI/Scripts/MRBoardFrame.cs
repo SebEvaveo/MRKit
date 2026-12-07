@@ -20,10 +20,16 @@ namespace Evaveo.MRKit.UI
         public readonly float HalfWidth;
         /// <summary>Centre de l'emprise, à la hauteur du haut des modèles.</summary>
         public readonly Vector3 Center;
+        /// <summary>Bas de l'emprise (hauteur du plus bas des modèles).</summary>
+        public readonly float Bottom;
+        /// <summary>Demi-taille de l'emprise : x et z du repère du cap.</summary>
+        public readonly Vector2 HalfSize;
 
-        MRBoardFrame(Vector3 edge, Vector3 side, Vector3 along, float halfWidth, Vector3 center)
+        MRBoardFrame(Vector3 edge, Vector3 side, Vector3 along, float halfWidth, Vector3 center, float bottom, Vector2 halfSize)
         {
             Center = center;
+            Bottom = bottom;
+            HalfSize = halfSize;
             Edge = edge;
             Side = side;
             Along = along;
@@ -31,6 +37,9 @@ namespace Evaveo.MRKit.UI
         }
 
         /// <summary>Point au bord : <paramref name="along"/> en fraction de la demi-longueur, marge et hauteur en mètres.</summary>
+        /// <summary>Rotation (repère du cap) d'un panneau posé au bord, face au visiteur, incliné comme un pupitre.</summary>
+        public Quaternion EdgeRotation(float tilt) => Quaternion.LookRotation(-Side, Vector3.up) * Quaternion.Euler(tilt, 0f, 0f);
+
         public Vector3 At(float along, float margin, float height) => Edge + Along * (along * HalfWidth) + Side * margin + Vector3.up * height;
 
         /// <summary>
@@ -79,7 +88,7 @@ namespace Evaveo.MRKit.UI
             var depth = Mathf.Abs(Vector3.Dot(half, side));
             var width = Mathf.Abs(Vector3.Dot(half, along));
             var top = new Vector3(center.x, max.y, center.z);
-            return new MRBoardFrame(top + side * depth, side, along, width, top);
+            return new MRBoardFrame(top + side * depth, side, along, width, top, min.y, new Vector2(half.x, half.z));
         }
     }
 }

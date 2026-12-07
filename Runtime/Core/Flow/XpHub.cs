@@ -71,7 +71,7 @@ namespace Evaveo.MRKit.Flow
             {
                 var camera = XrUiSetup.ResolveCamera();
                 var frame = MRBoardFrame.Measure(board, camera != null ? camera.transform.position : (Vector3?)null);
-                MRPanelAnchor.Attach(panel, board, frame.At(1.1f, 0.05f, 0.08f));
+                MRPanelAnchor.AttachToEdge(panel, board, frame, 1.1f, 0.05f, 0.08f, 20f);   // pupitre au coin du plateau
             }
             else
                 panel.Recentre();

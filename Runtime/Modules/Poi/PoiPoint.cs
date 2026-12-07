@@ -51,6 +51,14 @@ namespace Evaveo.MRKit.Poi
         [Header("Interaction")]
         [Tooltip("Empty = the first XRSimpleInteractable in the children.")]
         [SerializeField] XRSimpleInteractable m_Interactable;
+        [Tooltip("Zone de touche / visée : capsule du sol au haut de l'étiquette, de ce rayon (unités du prefab ; le point " +
+                 "fait ~9 de large). 0 = seulement le collider du point.")]
+        [SerializeField, Min(0f)] float m_HitRadius = 10f;
+
+        [Header("Orientation")]
+        [Tooltip("Point et étiquette tournés vers le visiteur (billboard). Décoché : ils gardent l'orientation du prefab, " +
+                 "qui suit celle du plateau.")]
+        [SerializeField] bool m_FaceCamera = true;
 
         [Header("Animation")]
         [SerializeField] float m_RipplePeriod = 2.2f;
@@ -79,6 +87,9 @@ namespace Evaveo.MRKit.Poi
         float m_Height = -1f, m_HeightSpeed, m_PopTime = -10f;
         bool m_Selected;
         Camera m_Camera;
+        CapsuleCollider m_Hit;
+        Vector3 m_BillboardRoot;
+        float m_DotK = 1f;
         Vector3 m_DotScale, m_HaloScale, m_RingScale;
         bool m_Hover;
         float m_HoverAmount;
@@ -111,7 +122,9 @@ namespace Evaveo.MRKit.Poi
             if (m_Halo != null) m_HaloScale = m_Halo.transform.localScale;
             if (m_Rings.Length > 0 && m_Rings[0] != null) m_RingScale = m_Rings[0].transform.localScale;
             if (m_Billboard != null) m_BillboardPos = m_Billboard.localPosition;
-            if (m_Tag != null) m_TagPos = m_Tag.localPosition;
+            // Étiquette : position dans le repère de la racine du point (m_Tag peut être un enfant, ex. « Face »).
+            if (m_Tag != null) m_TagPos = transform.InverseTransformPoint(m_Tag.position);
+            if (m_Billboard != null) m_BillboardRoot = transform.InverseTransformPoint(m_Billboard.position);
             if (m_Stem != null && m_Stem.positionCount > 1) m_StemTop = m_Stem.GetPosition(m_Stem.positionCount - 1);
             if (m_HoverChip != null) m_HoverChip.SetActive(false);
             if (m_Interactable == null)
@@ -121,6 +134,7 @@ namespace Evaveo.MRKit.Poi
                 Debug.LogWarning($"PoiPoint {name}: no XRSimpleInteractable in the children, the point cannot be opened", this);
                 return;
             }
+            AddHitZone();
             if (m_Interactable.GetComponent<XRPokeFilter>() == null)
             {
                 var filter = m_Interactable.gameObject.AddComponent<XRPokeFilter>();
@@ -150,6 +164,41 @@ namespace Evaveo.MRKit.Poi
             m_Interactable.hoverEntered.RemoveListener(OnHoverIn);
             m_Interactable.hoverExited.RemoveListener(OnHoverOut);
             m_Hover = false;
+        }
+
+        // Capsule sur toute la hauteur, ajoutée aux colliders de l'interactable (désactivé le temps de l'ajout : XRI lit
+        // sa liste à l'enregistrement). Un composant de collision, pas de géométrie visible.
+        void AddHitZone()
+        {
+            if (m_HitRadius <= 0f) return;
+            m_Hit = gameObject.AddComponent<CapsuleCollider>();
+            m_Hit.direction = 1;
+            m_Hit.isTrigger = false;
+            UpdateHitZone(1f);
+            var was = m_Interactable.enabled;
+            m_Interactable.enabled = false;
+            if (!m_Interactable.colliders.Contains(m_Hit)) m_Interactable.colliders.Add(m_Hit);
+            m_Interactable.enabled = was;
+        }
+
+        void UpdateHitZone(float height)
+        {
+            if (m_Hit == null) return;
+            var top = Mathf.Max(m_TagPos.y, m_BillboardRoot.y) * height + m_HitRadius;
+            m_Hit.radius = m_HitRadius;
+            m_Hit.height = Mathf.Max(top, m_HitRadius * 2f);
+            m_Hit.center = new Vector3(0f, m_Hit.height * 0.5f, 0f);
+        }
+
+        /// <summary>Haut de l'étiquette à hauteur pleine (point visé ou choisi), dans le monde : où poser un panneau au-dessus.</summary>
+        public Vector3 FullTop
+        {
+            get
+            {
+                var tagY = m_BillboardRoot.y + (m_TagPos.y - m_BillboardRoot.y) * m_HoverScale;
+                var half = m_TagBackground != null ? Mathf.Abs(m_TagBackground.localScale.y * (m_Tag != null ? m_Tag.localScale.y : 1f)) * 0.5f : 0f;
+                return transform.TransformPoint(new Vector3(0f, tagY + half, 0f));
+            }
         }
 
         void OnSelect(SelectEnterEventArgs _) => Activate();
@@ -312,7 +361,7 @@ namespace Evaveo.MRKit.Poi
         void LateUpdate()
         {
             var cam = ResolveCamera();
-            if (cam != null)
+            if (cam != null && m_FaceCamera)
             {
                 Face(m_Billboard, cam);
                 Face(m_Tag, cam);
@@ -324,11 +373,12 @@ namespace Evaveo.MRKit.Poi
             m_HoverAmount = Mathf.MoveTowards(m_HoverAmount, hover ? 1f : 0f, Time.deltaTime * 6f);
             if (m_HoverChip != null)
                 m_HoverChip.SetActive(m_HoverAmount > 0.05f && m_Tag == null);
-            Rise(hover || m_Selected);
             var k = Mathf.Lerp(1f, m_HoverScale, Mathf.Max(m_HoverAmount, m_Selected ? 1f : 0f));
             var popT = (Time.time - m_PopTime) / m_SelectPopTime;
             if (popT >= 0f && popT < 1f)
                 k *= 1f + m_SelectPop * Mathf.Sin(popT * Mathf.PI) * (1f - popT);
+            m_DotK = k;
+            Rise(hover || m_Selected);
             if (m_Dot != null)
                 m_Dot.localScale = m_DotScale * k;
             if (m_Halo != null)
@@ -362,7 +412,10 @@ namespace Evaveo.MRKit.Poi
             m_HeightSpeed += (w * w * (goal - m_Height) - damping * w * m_HeightSpeed) * dt;
             m_Height += m_HeightSpeed * dt;
             if (m_Billboard != null) m_Billboard.localPosition = new Vector3(m_BillboardPos.x, m_BillboardPos.y * m_Height, m_BillboardPos.z);
-            if (m_Tag != null) m_Tag.localPosition = new Vector3(m_TagPos.x, m_TagPos.y * m_Height, m_TagPos.z);
+            // L'étiquette reste au-dessus du point quand il grossit : son écart au point suit la taille du point.
+            if (m_Tag != null)
+                m_Tag.position = transform.TransformPoint(new Vector3(m_TagPos.x,
+                    m_BillboardRoot.y * m_Height + (m_TagPos.y - m_BillboardRoot.y) * m_DotK, m_TagPos.z));
             if (m_Stem != null && m_Stem.positionCount > 1)
                 m_Stem.SetPosition(m_Stem.positionCount - 1, new Vector3(m_StemTop.x, m_StemTop.y * m_Height, m_StemTop.z));
         }

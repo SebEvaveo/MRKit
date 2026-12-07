@@ -66,9 +66,16 @@ namespace Evaveo.MRKit.Plateau3D
         [Tooltip("Position du menu le long du bord, en fraction de la demi-largeur (-1 = coin gauche, 0 = centre).")]
         [SerializeField, Range(-1.5f, 1.5f)] float m_MenuAlong = -1.05f;
         [Tooltip("Hauteur du centre de la frise au-dessus du haut de la maquette, en mètres.")]
-        [SerializeField] float m_TimelineHeight = 0.1f;
-        [Tooltip("Espace entre le point ouvert et le BAS du cartel, en mètres (le cartel ne recouvre jamais le point).")]
-        [SerializeField] float m_CartelHeight = 0.09f;
+        [SerializeField] float m_TimelineHeight = 0.06f;
+        [Tooltip("Inclinaison du menu, en degrés (pupitre : 0 = debout, 90 = couché sur la table).")]
+        [SerializeField, Range(0f, 90f)] float m_MenuTilt = 20f;
+        [Tooltip("Inclinaison de la frise, en degrés (Experis : 25).")]
+        [SerializeField, Range(0f, 90f)] float m_TimelineTilt = 25f;
+        [Tooltip("Billboard : menu, frise et cartel tournés vers le visiteur à chaque image. Décoché (défaut) : orientés une " +
+                 "fois, puis fixes dans le repère du plateau (comme Experis).")]
+        [SerializeField] bool m_PanelsFaceViewer;
+        [Tooltip("Espace entre le haut de l'étiquette du point ouvert et le BAS du cartel, en mètres (le cartel ne recouvre jamais le point).")]
+        [SerializeField] float m_CartelHeight = 0.04f;
         [Tooltip("Décalage du cartel vers le visiteur depuis le point ouvert, en mètres (0 = juste au-dessus).")]
         [SerializeField] float m_CartelTowardViewer;
         [Tooltip("Matériau du fil entre le cartel et son point (teinté de la couleur des points). Vide = celui de la tige du point.")]
@@ -83,6 +90,13 @@ namespace Evaveo.MRKit.Plateau3D
         [SerializeField, Range(0f, 1f)] float m_FocusToCenter = 0.6f;
         [Tooltip("Vitesse de l'animation du zoom (plus haut = plus vif).")]
         [SerializeField, Min(0.5f)] float m_FocusSharpness = 5f;
+        [Tooltip("Zoomé : la maquette est coupée à son emprise au repos (shaders du Kit qui lisent _GMBoardClip, ex. DA " +
+                 "Aquarelle) ; les points hors de l'emprise sont cachés.")]
+        [SerializeField] bool m_FocusClip = true;
+        [Tooltip("Marge ajoutée à l'emprise de découpe, en mètres (négatif = rentrée).")]
+        [SerializeField] float m_FocusClipMargin;
+        [Tooltip("Profondeur gardée sous le bas de la maquette, en mètres ; en dessous, tout est coupé.")]
+        [SerializeField, Min(0.001f)] float m_FocusClipBottom = 0.02f;
 
         [Header("Points d'intérêt")]
         [Tooltip("Taille du point en monde (1 = celle du prefab), quelle que soit l'échelle de la maquette.")]
@@ -142,7 +156,11 @@ namespace Evaveo.MRKit.Plateau3D
         PoiEntry m_Selected;
         Evaveo.MRKit.Core.Modules.IBoardFocus m_BoardFocus;
         Vector3 m_RestPos, m_RestScale, m_Center, m_FocusPoint;
-        bool m_HasRest, m_Focused, m_Animating;
+        bool m_HasRest, m_Focused, m_Animating, m_Clipping;
+        Vector3 m_WindowLocal;      // centre de l'emprise au repos (bas de la maquette), repère de la racine
+        Vector2 m_WindowHalf;
+        static readonly int k_ClipOn = Shader.PropertyToID("_GMBoardClipOn");
+        static readonly int k_Clip = Shader.PropertyToID("_GMBoardClip");
 
         public IReadOnlyList<Pack> Packs => m_PackData;
         public Pack CurrentPack => m_Pack >= 0 && m_Pack < m_PackData.Count ? m_PackData[m_Pack] : null;
@@ -162,10 +180,20 @@ namespace Evaveo.MRKit.Plateau3D
             Parse();
             var bt = m_Board.transform;
             m_BoardFocus = bt.GetComponentInParent<Evaveo.MRKit.Core.Modules.IBoardFocus>(true);
+            if (m_BoardFocus is UnityEngine.Object o && o == null) m_BoardFocus = null;   // « faux nul » de l'Editor
             m_RestPos = bt.localPosition;
             m_RestScale = bt.localScale;
             m_HasRest = bt.parent != null;
             m_Focused = false;
+            if (m_HasRest)
+            {
+                // Emprise au repos, une fois : fenêtre de découpe et centre vers lequel glisse le point ouvert.
+                var frame = MRBoardFrame.Measure(bt, null, r => r.GetComponentInParent<PoiPoint>() != null);
+                var yaw = MRPanelPlacement.Yaw(bt.rotation);
+                m_Center = bt.parent.InverseTransformPoint(bt.position + yaw * frame.Center);
+                m_WindowLocal = bt.parent.InverseTransformPoint(bt.position + yaw * new Vector3(frame.Center.x, frame.Bottom, frame.Center.z));
+                m_WindowHalf = frame.HalfSize;
+            }
             var theme = m_Theme != null ? m_Theme : ctx?.Definition != null ? ctx.Definition.Theme : null;
             m_Menu = Spawn("Plateau3D Menu", m_MenuScreen, m_MenuDistance, m_MenuSide, m_MenuEyeOffset, theme, out m_MenuRoot);
             m_Timeline = Spawn("Plateau3D Frise", m_TimelineScreen, m_TimelineDistance, m_TimelineSide, m_TimelineEyeOffset, theme, out m_TimelineRoot);
@@ -317,9 +345,9 @@ namespace Evaveo.MRKit.Plateau3D
             var frame = MRBoardFrame.Measure(board, camera != null ? camera.transform.position : (Vector3?)null,
                 r => r.GetComponentInParent<PoiPoint>() != null);
             if (m_Timeline != null)
-                MRPanelAnchor.Attach(m_Timeline, board, frame.At(0f, m_EdgeMargin, m_TimelineHeight));
+                MRPanelAnchor.AttachToEdge(m_Timeline, board, frame, 0f, m_EdgeMargin, m_TimelineHeight, m_TimelineTilt, m_PanelsFaceViewer);
             if (m_Menu != null)
-                MRPanelAnchor.Attach(m_Menu, board, frame.At(m_MenuAlong, m_EdgeMargin, m_MenuHeight));
+                MRPanelAnchor.AttachToEdge(m_Menu, board, frame, m_MenuAlong, m_EdgeMargin, m_MenuHeight, m_MenuTilt, m_PanelsFaceViewer);
         }
 
         /// <summary>Cartel au-dessus du point ouvert, un peu vers le visiteur : il suit le point (et la maquette).</summary>
@@ -327,7 +355,9 @@ namespace Evaveo.MRKit.Plateau3D
         {
             if (m_Cartel == null || DesktopMode.Active) return;
             var entry = m_Pois.Find(e => e.Point == point);
-            var target = entry?.Poi != null ? entry.Poi.Anchor : entry?.Anchor;
+            // Cible : la racine du point (immobile) ; le haut de son étiquette à hauteur pleine donne la hauteur, une fois.
+            // (Viser le point lui-même faisait trembler le cartel avec l'animation du point.)
+            var target = entry?.Poi != null ? entry.Poi.transform : entry?.Anchor;
             if (target == null)
             {
                 if (!m_CartelPlaced) m_Cartel.Recentre();   // point sans repère : devant le visiteur, une fois
@@ -338,7 +368,9 @@ namespace Evaveo.MRKit.Plateau3D
             var yaw = MRPanelPlacement.Yaw(target.rotation);
             var toHead = camera != null ? Vector3.ProjectOnPlane(camera.transform.position - target.position, Vector3.up) : Vector3.zero;
             var toward = toHead.sqrMagnitude > 1e-4f ? Quaternion.Inverse(yaw) * toHead.normalized * m_CartelTowardViewer : Vector3.zero;
-            var anchor = MRPanelAnchor.Attach(m_Cartel, target, Vector3.up * m_CartelHeight + toward, bottomAligned: true);
+            var lift = entry?.Poi != null ? Mathf.Max(0f, entry.Poi.FullTop.y - target.position.y) : 0f;
+            var anchor = MRPanelAnchor.Attach(m_Cartel, target, Vector3.up * (lift + m_CartelHeight) + toward,
+                m_PanelsFaceViewer, bottomAligned: true);
             if (anchor != null)
             {
                 var material = m_TetherMaterial;
@@ -347,7 +379,8 @@ namespace Evaveo.MRKit.Plateau3D
                     var stem = m_PoiPrefab.GetComponentInChildren<LineRenderer>(true);
                     material = stem != null ? stem.sharedMaterial : null;
                 }
-                anchor.SetTether(m_TetherWidth > 0f ? material : null, PoiColor ?? Color.white, m_TetherWidth);
+                anchor.SetTether(m_TetherWidth > 0f ? material : null, PoiColor ?? Color.white, m_TetherWidth,
+                    entry?.Poi != null ? entry.Poi.Anchor : null);
             }
             m_CartelPlaced = true;
         }
@@ -617,13 +650,6 @@ namespace Evaveo.MRKit.Plateau3D
             }
             if (!m_HasRest) return;
             var bt = m_Board.transform;
-            if (!m_Focused)
-            {
-                // Centre de la maquette au repos, dans le repère de la racine.
-                var frame = MRBoardFrame.Measure(bt, null, r => r.GetComponentInParent<PoiPoint>() != null);
-                var world = bt.position + MRPanelPlacement.Yaw(bt.rotation) * frame.Center;
-                m_Center = bt.parent.InverseTransformPoint(world);
-            }
             m_FocusPoint = bt.InverseTransformPoint(anchor.position);   // repère de la maquette : fixe
             m_Focused = true;
             m_Animating = true;
@@ -646,11 +672,51 @@ namespace Evaveo.MRKit.Plateau3D
                 m_Board.transform.localScale = m_RestScale;
                 m_Animating = false;
             }
+            if (instant) SetClip(false);
+        }
+
+        // Fenêtre de découpe = emprise de la maquette au repos (la racine ne bouge pas au zoom).
+        void SetClip(bool on)
+        {
+            on &= m_FocusClip && m_HasRest && m_Board != null;
+            if (on)
+            {
+                var root = m_Board.transform.parent;
+                var window = Matrix4x4.TRS(root.TransformPoint(m_WindowLocal), MRPanelPlacement.Yaw(root.rotation), Vector3.one);
+                var s = Matrix4x4.Scale(new Vector3(1f / Mathf.Max(1e-4f, m_WindowHalf.x + m_FocusClipMargin), 1f / m_FocusClipBottom,
+                    1f / Mathf.Max(1e-4f, m_WindowHalf.y + m_FocusClipMargin)));
+                Shader.SetGlobalMatrix(k_Clip, s * window.inverse);
+            }
+            if (on == m_Clipping) return;
+            m_Clipping = on;
+            Shader.SetGlobalFloat(k_ClipOn, on ? 1f : 0f);
+            if (!on)
+                foreach (var e in m_Pois)
+                    if (e.Poi != null && e.Poi.gameObject.activeSelf) ShowPoi(e, true);
+        }
+
+        bool InWindow(Vector3 world)
+        {
+            var root = m_Board.transform.parent;
+            var local = Quaternion.Inverse(MRPanelPlacement.Yaw(root.rotation)) * (world - root.TransformPoint(m_WindowLocal));
+            return Mathf.Abs(local.x) <= m_WindowHalf.x + m_FocusClipMargin && Mathf.Abs(local.z) <= m_WindowHalf.y + m_FocusClipMargin;
+        }
+
+        // Un point hors de la fenêtre est caché (ses renderers seulement : le point garde son état et ses abonnements).
+        static void ShowPoi(PoiEntry e, bool shown)
+        {
+            foreach (var r in e.Poi.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = !shown;
+            foreach (var c in e.Poi.GetComponentsInChildren<Collider>(true)) c.enabled = shown;
         }
 
         void Update()
         {
-            if (!m_Animating || m_Board == null || !m_HasRest || m_BoardFocus != null) return;
+            if (m_BoardFocus != null || m_Board == null || !m_HasRest) return;
+            SetClip(m_Focused || m_Animating);
+            if (m_Clipping)
+                foreach (var e in m_Pois)
+                    if (e.Poi != null && e.Poi.gameObject.activeSelf) ShowPoi(e, InWindow(e.Poi.transform.position));
+            if (!m_Animating) return;
             var bt = m_Board.transform;
             Vector3 pos, scale;
             if (m_Focused)

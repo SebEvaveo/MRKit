@@ -14,8 +14,11 @@ namespace Evaveo.MRKit.UI
         [SerializeField] Transform m_Target;
         [Tooltip("Décalage en mètres dans le repère du cap de la cible (x droite, y haut, z avant).")]
         [SerializeField] Vector3 m_Offset;
-        [Tooltip("Tourné vers le visiteur (sinon : le cap de la cible).")]
-        [SerializeField] bool m_FaceViewer = true;
+        [Tooltip("Billboard : tourné vers le visiteur à chaque image. Décoché (défaut) : orientation fixe dans le repère " +
+                 "de la cible (m_LocalRotation), choisie une fois à l'attache — le panneau ne bouge plus quand on tourne autour.")]
+        [SerializeField] bool m_FaceViewer;
+        [Tooltip("Orientation fixe, dans le repère du cap de la cible (sans billboard).")]
+        [SerializeField] Quaternion m_LocalRotation = Quaternion.identity;
         [Tooltip("Le décalage vertical place le bas du panneau (et non son centre) : le panneau ne recouvre jamais la cible.")]
         [SerializeField] bool m_BottomAligned;
 
@@ -25,6 +28,7 @@ namespace Evaveo.MRKit.UI
 
         static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
         Collider[] m_Colliders;
+        Transform m_TetherEnd;
         MRGrabbablePanel m_Grab;
         bool m_WasHeld;
 
@@ -35,8 +39,8 @@ namespace Evaveo.MRKit.UI
         /// Attache <paramref name="panel"/> à <paramref name="target"/> (décalage en mètres, repère du cap de la cible) ;
         /// le panneau ne suit plus la tête. Rappelé avec une autre cible : il la suit à son tour (cartel d'un autre point).
         /// </summary>
-        public static MRPanelAnchor Attach(MRButtonPanel panel, Transform target, Vector3 offset, bool faceViewer = true,
-            bool bottomAligned = false)
+        public static MRPanelAnchor Attach(MRButtonPanel panel, Transform target, Vector3 offset, bool faceViewer = false,
+            bool bottomAligned = false, Quaternion? localRotation = null)
         {
             if (panel == null || target == null)
                 return null;
@@ -48,8 +52,29 @@ namespace Evaveo.MRKit.UI
             anchor.m_Offset = offset;
             anchor.m_FaceViewer = faceViewer;
             anchor.m_BottomAligned = bottomAligned;
+            anchor.m_LocalRotation = localRotation ?? anchor.FacingNow(target, offset);
             anchor.Place();
             return anchor;
+        }
+
+        /// <summary>
+        /// Preset Kit « pupitre au bord du plateau » (comme Experis) : au bord de <paramref name="frame"/> côté visiteur,
+        /// <paramref name="along"/> en fraction de la demi-largeur, marge et hauteur en mètres, face au visiteur et incliné
+        /// de <paramref name="tilt"/> degrés ; fixe dans le repère du plateau (il suit le plateau, pas la tête).
+        /// </summary>
+        public static MRPanelAnchor AttachToEdge(MRButtonPanel panel, Transform board, MRBoardFrame frame, float along,
+            float margin, float height, float tilt, bool faceViewer = false) =>
+            Attach(panel, board, frame.At(along, margin, height), faceViewer, false, frame.EdgeRotation(tilt));
+
+        // Face au visiteur tel qu'il est maintenant, exprimé dans le repère du cap de la cible : figé ensuite.
+        Quaternion FacingNow(Transform target, Vector3 offset)
+        {
+            var camera = XrUiSetup.ResolveCamera();
+            var yaw = MRPanelPlacement.Yaw(target.rotation);
+            var position = target.position + yaw * offset;
+            var facing = camera != null ? Vector3.ProjectOnPlane(position - camera.transform.position, Vector3.up) : yaw * Vector3.forward;
+            if (facing.sqrMagnitude < 1e-4f) facing = yaw * Vector3.forward;
+            return Quaternion.Inverse(yaw) * Quaternion.LookRotation(facing.normalized, Vector3.up);
         }
 
         void Awake() => m_Grab = GetComponent<MRGrabbablePanel>();
@@ -58,8 +83,9 @@ namespace Evaveo.MRKit.UI
         /// Fil du bas du panneau jusqu'à la cible (<paramref name="material"/> : un matériau du projet, teinté par
         /// <paramref name="color"/> via un bloc de propriétés). Matériau nul : fil retiré.
         /// </summary>
-        public void SetTether(Material material, Color color, float width)
+        public void SetTether(Material material, Color color, float width, Transform end = null)
         {
+            m_TetherEnd = end;
             if (material == null)
             {
                 if (m_Tether != null) m_Tether.enabled = false;
@@ -99,6 +125,7 @@ namespace Evaveo.MRKit.UI
         bool TryBottom(out Vector3 bottom, out float below)
         {
             m_Colliders ??= GetComponentsInChildren<Collider>(true);
+            Physics.SyncTransforms();   // bornes des colliders à jour de la pose qu'on vient de donner
             var any = false;
             var b = new Bounds();
             foreach (var c in m_Colliders)
@@ -117,7 +144,7 @@ namespace Evaveo.MRKit.UI
             if (m_Tether == null || !m_Tether.enabled || m_Target == null) return;
             TryBottom(out var bottom, out _);
             m_Tether.SetPosition(0, bottom);
-            m_Tether.SetPosition(1, m_Target.position);
+            m_Tether.SetPosition(1, (m_TetherEnd != null ? m_TetherEnd : m_Target).position);
         }
 
         void LateUpdate()
@@ -138,6 +165,7 @@ namespace Evaveo.MRKit.UI
                 var at = transform.position;
                 if (m_BottomAligned && TryBottom(out var low, out _)) at = low;
                 m_Offset = MRPanelPlacement.OffsetOf(m_Target.position, m_Target.rotation, at);
+                m_LocalRotation = Quaternion.Inverse(MRPanelPlacement.Yaw(m_Target.rotation)) * transform.rotation;
                 if (m_Grab != null) m_Grab.ForgetMove();
             }
             Place();
@@ -147,10 +175,20 @@ namespace Evaveo.MRKit.UI
         {
             if (m_Target == null)
                 return;
-            var camera = XrUiSetup.ResolveCamera();
-            var head = camera != null ? camera.transform.position : (Vector3?)null;
-            MRPanelPlacement.Anchored(m_Target.position, m_Target.rotation, m_Offset, m_FaceViewer ? head : null,
-                out var position, out var rotation);
+            Vector3 position;
+            Quaternion rotation;
+            if (m_FaceViewer)
+            {
+                var camera = XrUiSetup.ResolveCamera();
+                var head = camera != null ? camera.transform.position : (Vector3?)null;
+                MRPanelPlacement.Anchored(m_Target.position, m_Target.rotation, m_Offset, head, out position, out rotation);
+            }
+            else
+            {
+                var yaw = MRPanelPlacement.Yaw(m_Target.rotation);
+                position = m_Target.position + yaw * m_Offset;
+                rotation = yaw * m_LocalRotation;
+            }
             transform.SetPositionAndRotation(position, rotation);
             if (m_BottomAligned && TryBottom(out _, out var below))
                 transform.position = position + Vector3.up * below;
