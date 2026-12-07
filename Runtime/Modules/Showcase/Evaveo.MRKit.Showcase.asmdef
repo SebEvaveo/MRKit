@@ -1,0 +1,36 @@
+{
+    "name": "Evaveo.MRKit.Showcase",
+    "rootNamespace": "Evaveo.MRKit.Showcase",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.UI",
+        "Evaveo.MRKit.Poi",
+        "Evaveo.MRKit.Media",
+        "Evaveo.MRKit.Table",
+        "Evaveo.MRKit.Table.Unity",
+        "Unity.XR.Interaction.Toolkit",
+        "Evabox.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "MRKIT_META_OPENXR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.meta-openxr",
+            "expression": "",
+            "define": "MRKIT_META_OPENXR"
+        },
+        {
+            "name": "com.evaveo.evabox",
+            "expression": "",
+            "define": "MRKIT_EVABOX"
+        }
+    ],
+    "noEngineReferences": false
+}

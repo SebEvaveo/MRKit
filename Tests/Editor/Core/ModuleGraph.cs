@@ -52,6 +52,7 @@ namespace Evaveo.MRKit.Core.Tests
             ["Evaveo.MRKit.Video360"] = new[] { "Evaveo.MRKit.Media" },
             ["Evaveo.MRKit.Plateau3D"] = new[] { "Evaveo.MRKit.Plateau3D", "Evaveo.MRKit.Poi", "Evaveo.MRKit.Desktop" },   // Editor → Unity ; visite : points du Kit, banc navigateur
             ["Evaveo.MRKit.Content"] = new[] { "Evaveo.MRKit.Poi", "Evaveo.MRKit.Media", "Evaveo.MRKit.Video360" },
+            ["Evaveo.MRKit.Showcase"] = new[] { "Evaveo.MRKit.Poi", "Evaveo.MRKit.Media", "Evaveo.MRKit.Table" },   // vitrine : guide des points, coupe, balayage, parois de découpe
             ["Evaveo.MRKit.Studio.RemoteBuild"] = new[] { Studio },
             ["Evaveo.MRKit.Evabox.Editor"] = new[] { Studio },
         };
