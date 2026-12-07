@@ -94,5 +94,23 @@ namespace Evaveo.MRKit.Localization.Editor
             c.Absent.AddRange(known.Where(k => !c.Languages.ContainsKey(k)));
             return c;
         }
+
+        /// <summary>
+        /// Gives each project language without a column (<see cref="Columns.Absent"/>) a new column after the last of the
+        /// header (<paramref name="headerWidth"/> columns), records it in <paramref name="cols"/> and returns them, in order:
+        /// the Sheet follows the project's languages. A column is never removed.
+        /// </summary>
+        public static List<(string code, int column)> AddMissing(Columns cols, int headerWidth)
+        {
+            var added = new List<(string, int)>();
+            var next = Math.Max(headerWidth, Math.Max(cols.KeyColumn, cols.Languages.Values.DefaultIfEmpty(-1).Max()) + 1);
+            foreach (var code in cols.Absent)
+            {
+                cols.Languages[code] = next;
+                added.Add((code, next++));
+            }
+            cols.Absent.Clear();
+            return added;
+        }
     }
 }

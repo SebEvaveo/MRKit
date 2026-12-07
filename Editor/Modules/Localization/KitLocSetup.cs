@@ -12,20 +12,14 @@ using UnityEngine.Localization.Tables;
 namespace Evaveo.MRKit.Localization.Editor
 {
     /// <summary>
-    /// Idempotent set-up of the kit's languages: settings, the five locales (English source and fallback), the Kit
-    /// table, and an XP's table on demand. Each call answers « OK … » / « ERREUR … ».
+    /// Idempotent set-up of the kit's languages: settings, locales (a new project starts with <see cref="LocLanguages.Seed"/>;
+    /// after that the languages are the project's data, added or removed by <see cref="LocLanguages"/>), their
+    /// <see cref="KitLanguage"/> metadata, the Kit table, and an XP's table on demand. Each call answers « OK … » / « ERREUR … ».
     /// </summary>
     public static class KitLocSetup
     {
         public const string Root = "Packages/com.evaveo.mrkit/Runtime/Modules/Localization";
-        public const string SettingsDir = Root + "/Settings";
         public const string TablesDir = Root + "/Tables";
-
-        /// <summary>Project languages, in display order: code and native name.</summary>
-        public static readonly (string code, string native)[] Languages =
-        {
-            ("en", "English"), ("fr", "Français"), ("el", "Ελληνικά"), ("mt", "Malti"), ("ar", "العربية"),
-        };
 
         static readonly Dictionary<string, (string en, string fr)> k_KitTexts = new()
         {
@@ -55,45 +49,40 @@ namespace Evaveo.MRKit.Localization.Editor
 
         public static string Ensure()
         {
-            Directory.CreateDirectory(SettingsDir);
             Directory.CreateDirectory(TablesDir);
+            var folder = LocLanguages.Folder;
 
             var settings = LocalizationEditorSettings.ActiveLocalizationSettings;
             if (settings == null)
             {
+                Directory.CreateDirectory(folder);
                 settings = ScriptableObject.CreateInstance<LocalizationSettings>();
                 settings.name = "Localization Settings";
-                AssetDatabase.CreateAsset(settings, SettingsDir + "/Localization Settings.asset");
+                AssetDatabase.CreateAsset(settings, folder + "/Localization Settings.asset");
                 LocalizationEditorSettings.ActiveLocalizationSettings = settings;
             }
 
-            var locales = new Dictionary<string, Locale>();
-            foreach (var (code, _) in Languages)
-            {
-                var locale = LocalizationEditorSettings.GetLocale(new LocaleIdentifier(code));
-                if (locale == null)
-                {
-                    locale = Locale.CreateLocale(new LocaleIdentifier(code));
-                    AssetDatabase.CreateAsset(locale, $"{SettingsDir}/Locale {code}.asset");
-                    LocalizationEditorSettings.AddLocale(locale);
-                }
-                locales[code] = locale;
-            }
+            if (LocalizationEditorSettings.GetLocales().Count == 0)
+                foreach (var code in LocLanguages.Seed)
+                    LocLanguages.Add(code);
+            foreach (var locale in LocalizationEditorSettings.GetLocales())
+                if (locale != null)
+                    LocLanguages.EnsureMetadata(locale);
 
-            var en = locales[LocRules.Source];
-            foreach (var (code, locale) in locales)
+            var source = LocLanguages.Find(LocLanguages.Source);
+            foreach (var locale in LocalizationEditorSettings.GetLocales())
             {
-                if (code == LocRules.Source || locale.Metadata.GetMetadata<FallbackLocale>() != null)
+                if (locale == null || locale == source || source == null || locale.Metadata.GetMetadata<FallbackLocale>() != null)
                     continue;
-                locale.Metadata.AddMetadata(new FallbackLocale(en));
+                locale.Metadata.AddMetadata(new FallbackLocale(source));
                 EditorUtility.SetDirty(locale);
             }
 
             var selectors = settings.GetStartupLocaleSelectors();
             if (!selectors.OfType<PlayerPrefLocaleSelector>().Any())
                 selectors.Insert(0, new PlayerPrefLocaleSelector { PlayerPreferenceKey = KitLoc.PrefKey });
-            if (!selectors.OfType<SpecificLocaleSelector>().Any())
-                selectors.Add(new SpecificLocaleSelector { LocaleId = en.Identifier });
+            if (source != null && !selectors.OfType<SpecificLocaleSelector>().Any())
+                selectors.Add(new SpecificLocaleSelector { LocaleId = source.Identifier });
             settings.GetStringDatabase().UseFallback = true;
             EditorUtility.SetDirty(settings);
 
@@ -102,7 +91,9 @@ namespace Evaveo.MRKit.Localization.Editor
                 SetIfEmpty(kit, key, enText, frText);
 
             AssetDatabase.SaveAssets();
-            return $"OK langues : {locales.Count} locales, table « {KitLoc.KitTable} » ({kit.SharedData.Entries.Count} clés).";
+            KitLoc.Reload();
+            return $"OK langues : {LocLanguages.Codes.Count} locales ({string.Join(", ", LocLanguages.Codes)}), " +
+                   $"table « {KitLoc.KitTable} » ({kit.SharedData.Entries.Count} clés).";
         }
 
         /// <summary>The string table collection <paramref name="name"/>, created in <paramref name="dir"/> if absent.</summary>

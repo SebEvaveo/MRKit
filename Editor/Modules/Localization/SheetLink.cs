@@ -159,6 +159,8 @@ namespace Evaveo.MRKit.Localization.Editor
 
                 var rows = ReadRows(sheets, link);
                 var remote = ToSnapshot(rows, cols);
+                // A project language without a column gets one (header = its code): the Sheet follows the project.
+                var newColumns = SheetMerge.AddMissing(cols, titles.Count);
                 var result = SheetMerge.Push(LoadBase(table), LocTables.Snapshot(collection), remote);
                 conflicts?.AddRange(result.Conflicts);
 
@@ -170,7 +172,10 @@ namespace Evaveo.MRKit.Localization.Editor
                         rowOf[k] = r;
                 }
 
-                var updates = new List<ValueRange>();
+                var updates = newColumns.Select(nc => new ValueRange
+                {
+                    Range = $"'{link.tab}'!{A1(nc.column, 0)}", Values = new List<IList<object>> { new List<object> { nc.code } },
+                }).ToList();
                 var appended = new List<IList<object>>();
                 var skipped = 0;
                 var written = new List<(string key, string code)>();
@@ -214,7 +219,9 @@ namespace Evaveo.MRKit.Localization.Editor
                     remote[cell] = result.ToPush[cell];
                 SaveBase(table, remote);
 
-                var msg = $"OK poussé : {updates.Count} cellule(s) mises à jour, {appended.Count} clé(s) ajoutée(s)";
+                var msg = $"OK poussé : {updates.Count - newColumns.Count} cellule(s) mises à jour, {appended.Count} clé(s) ajoutée(s)";
+                if (newColumns.Count > 0)
+                    msg += $" ; colonne(s) ajoutée(s) : {string.Join(", ", newColumns.Select(nc => nc.code))}";
                 if (result.Conflicts.Count > 0)
                     msg += $" ; {result.Conflicts.Count} conflit(s) NON poussé(s) (modifiés aussi dans le Sheet) — tirer puis corriger";
                 if (skipped > 0)

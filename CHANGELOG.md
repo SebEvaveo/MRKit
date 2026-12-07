@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Localization : **langues en données** — les langues du projet sont ses locales (métadonnée `KitLanguage` : nom, droite à gauche, polices), ajout / retrait par l'onglet Langues ou `XpLang.AddLanguage` / `RemoveLanguage` (tables de toutes les collections, colonne du Sheet créée à la poussée) ; fiche v2 (`m_Languages`, `m_AuthoredLanguage`, `m_Mode` Choice / Forced / System, `m_Fallback`, `m_Fonts`) ; **chaîne de repli explicite** courante → repli → langue d'écriture → source → clé (fin du repli sur « n'importe quelle langue ») ; rapport des textes manquants (onglet, `XpLang.MissingKeys`, `Doctor` via `IModuleDiagnostic`) au lieu d'un avertissement par clé ; `LocTmp`, `LanguagePicker` limité aux langues de l'XP.
 
 ## [0.3.0] - 2026-12-07
 - Core : **modules de plateforme selon le casque** (`PlatformModules` : `Register(id, isCurrent, create)`) : une XP en données lancée par le hub prend le module de la plateforme qui tourne (Meta ou PICO, détecté par `OpenXRRuntime.name`), avec les réglages de sa fiche s'il y en a.

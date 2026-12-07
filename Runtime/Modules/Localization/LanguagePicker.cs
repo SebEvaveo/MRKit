@@ -7,8 +7,9 @@ namespace Evaveo.MRKit.Localization
 {
     /// <summary>
     /// A row of buttons, one per language, each written in its own language (English, Ελληνικά, العربية…). The
-    /// default constructor lists the project's languages and switches <see cref="KitLoc"/>; the chosen one carries
-    /// the class <c>loc-picker__current</c>.
+    /// default constructor lists the languages the current XP offers (<see cref="KitLoc.Available"/>) and switches
+    /// <see cref="KitLoc"/>; it hides itself when there is nothing to choose (language forced by the sheet, or only one).
+    /// The chosen one carries the class <c>loc-picker__current</c>.
     /// </summary>
     public sealed class LanguagePicker : VisualElement
     {
@@ -21,6 +22,7 @@ namespace Evaveo.MRKit.Localization
         public LanguagePicker() : this(KitLoc.Available, KitLoc.Set)
         {
             RegisterCallback<AttachToPanelEvent>(_ => { KitLoc.Changed += Mark; Mark(); });
+            style.display = KitLoc.CanChoose ? DisplayStyle.Flex : DisplayStyle.None;
             RegisterCallback<DetachFromPanelEvent>(_ => KitLoc.Changed -= Mark);
         }
 
@@ -44,6 +46,7 @@ namespace Evaveo.MRKit.Localization
 
         void Mark()
         {
+            style.display = KitLoc.CanChoose ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var (code, b) in m_Buttons)
                 b.EnableInClassList(CurrentClass, code == KitLoc.Current);
         }

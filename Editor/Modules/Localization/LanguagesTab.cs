@@ -13,9 +13,10 @@ using UnityEngine.UIElements;
 namespace Evaveo.MRKit.Editor
 {
     /// <summary>
-    /// Langues tab: the XP's texts and the Kit's shared ones as a spreadsheet (key × en fr el mt ar), editable,
-    /// empty cells flagged ⚠, a « manquants en … » filter and each language's completion; below, the Google Sheet
-    /// connection of each table (Tester / Tirer / Pousser) and this computer's OAuth client.
+    /// Langues tab: the project's languages (= its locales, + / −), the XP's language profile (languages offered, language
+    /// it is written in ★, default, mode, fallback), the missing-texts report; then the XP's texts and the Kit's shared
+    /// ones as a spreadsheet (key × the XP's languages), editable, empty cells flagged ⚠, a « manquants en … » filter and
+    /// each language's completion; below, the Google Sheet connection of each table and this computer's OAuth client.
     /// </summary>
     [XpTabForModule("Localization", Label = "Langues", Icon = "d_TextAsset Icon")]
     public sealed class LanguagesTab : IXpTab
@@ -30,6 +31,9 @@ namespace Evaveo.MRKit.Editor
         VisualElement m_Connection;
         VisualElement m_Create;
         Label m_Conflicts;
+        VisualElement m_Project;
+        VisualElement m_Profile;
+        Label m_Report;
         readonly List<LocGrid.Row> m_Rows = new();
         LocGrid m_Model;
 
@@ -44,6 +48,20 @@ namespace Evaveo.MRKit.Editor
             m_Create.AddToClassList("xp-row");
             setup.Add(m_Create);
             root.Add(setup);
+
+            var projectTitle = new Label("Langues du projet");
+            projectTitle.AddToClassList("xp-title");
+            root.Add(projectTitle);
+            m_Project = new VisualElement();
+            root.Add(m_Project);
+            var profileTitle = new Label("Langues de cette XP");
+            profileTitle.AddToClassList("xp-title");
+            profileTitle.style.marginTop = 8;
+            root.Add(profileTitle);
+            m_Profile = new VisualElement();
+            root.Add(m_Profile);
+            m_Report = new Label { style = { whiteSpace = WhiteSpace.Normal, marginTop = 4, opacity = 0.85f } };
+            root.Add(m_Report);
 
             var bar = new VisualElement();
             bar.AddToClassList("xp-row");
@@ -95,8 +113,12 @@ namespace Evaveo.MRKit.Editor
 
         void Reload()
         {
-            var codes = LocTables.Codes;
+            BuildProject();
+            BuildProfile();
+            var (offered, _) = LocReport.ProfileOf(m_Xp);
+            var codes = m_Xp != null && LocReport.ConfigOf(m_Xp) != null ? offered : (List<string>)LocTables.Codes.ToList();
             BuildColumns(codes);
+            m_Report.text = m_Xp == null ? "" : "Textes manquants (chaîne de repli de chaque langue) :\n" + LocReport.Of(m_Xp).Describe();
 
             var kit = LocTables.KitTable;
             var xpTable = LocTables.XpTable(m_Xp?.Id);
@@ -152,7 +174,7 @@ namespace Evaveo.MRKit.Editor
                 var c = code;
                 m_Grid.columns.Add(new Column
                 {
-                    title = LocRules.NativeName(c) + $" ({c})",
+                    title = (c == Authored ? "★ " : "") + LocRules.NativeName(c) + $" ({c})",
                     width = 200,
                     stretchable = true,
                     makeCell = () =>
@@ -187,6 +209,114 @@ namespace Evaveo.MRKit.Editor
                     },
                 });
             }
+        }
+
+        string Authored
+        {
+            get
+            {
+                var config = LocReport.ConfigOf(m_Xp);
+                return config == null ? null : string.IsNullOrEmpty(config.AuthoredLanguage) ? LocLanguages.Source : config.AuthoredLanguage;
+            }
+        }
+
+        void BuildProject()
+        {
+            m_Project.Clear();
+            var row = new VisualElement();
+            row.AddToClassList("xp-row");
+            row.style.flexWrap = Wrap.Wrap;
+            var source = LocLanguages.Source;
+            foreach (var code in LocLanguages.Codes)
+            {
+                var c = code;
+                var chip = new VisualElement { style = { flexDirection = FlexDirection.Row, marginRight = 8 } };
+                var name = new Label($"{LocRules.NativeName(c)} ({c}){(c == source ? " · source" : "")}{(LocRules.IsRtl(c) ? " · rtl" : "")}")
+                    { style = { unityTextGenerator = TextGeneratorType.Advanced, unityTextAlign = TextAnchor.MiddleLeft } };
+                chip.Add(name);
+                if (c != source)
+                    chip.Add(new Button(() =>
+                    {
+                        if (!EditorUtility.DisplayDialog("Retirer une langue",
+                                $"Retirer « {c} » du projet ? Ses tables (Kit et toutes les XP) sont supprimées. Les colonnes du Google Sheet restent.",
+                                "Retirer", "Annuler"))
+                            return;
+                        Say(LocLanguages.Remove(c));
+                        Reload();
+                    }) { text = "−", tooltip = $"Retirer {c} du projet" });
+                row.Add(chip);
+            }
+            m_Project.Add(row);
+
+            var add = new VisualElement();
+            add.AddToClassList("xp-row");
+            var newCode = new TextField("Ajouter (code)") { style = { minWidth = 200 } };
+            var native = new TextField("nom (vide = culture)") { style = { minWidth = 220 } };
+            add.Add(newCode);
+            add.Add(native);
+            add.Add(new Button(() => { Say(LocLanguages.Add(newCode.value, native.value)); Reload(); }) { text = "+ Ajouter la langue" });
+            add.Add(new Button(() => { Say(LocLanguages.MoveToProject()); Reload(); })
+                { text = "Ranger dans le projet", tooltip = $"Déplace réglages et locales encore dans le paquet vers {LocLanguages.Folder}" });
+            m_Project.Add(add);
+        }
+
+        void BuildProfile()
+        {
+            m_Profile.Clear();
+            var config = LocReport.ConfigOf(m_Xp);
+            if (m_Xp == null || config == null)
+            {
+                m_Profile.Add(new Label("Pas de module Localization sur cette fiche."));
+                return;
+            }
+            var id = m_Xp.Id;
+            var project = LocLanguages.Codes;
+            var chosen = config.Languages.ToList();
+
+            var offered = new VisualElement();
+            offered.AddToClassList("xp-row");
+            offered.style.flexWrap = Wrap.Wrap;
+            offered.Add(new Label("Proposées :") { style = { unityTextAlign = TextAnchor.MiddleLeft, marginRight = 6 } });
+            foreach (var code in project)
+            {
+                var c = code;
+                var t = new Toggle($"{c}") { value = chosen.Count == 0 || chosen.Contains(c), style = { marginRight = 8 } };
+                t.RegisterValueChangedCallback(ev =>
+                {
+                    var now = (chosen.Count == 0 ? project.ToList() : chosen).Where(x => x != c).ToList();
+                    if (ev.newValue) now.Add(c);
+                    var list = project.Where(now.Contains).ToList();
+                    Say(XpLang.SetXp(id, "languages", list.Count == project.Count ? "" : string.Join(", ", list)));
+                    Reload();
+                });
+                offered.Add(t);
+            }
+            m_Profile.Add(offered);
+
+            var row = new VisualElement();
+            row.AddToClassList("xp-row");
+            var none = "—";
+            var options = new List<string> { none };
+            options.AddRange(project);
+            DropdownField Pick(string label, string field, string value, string tooltip)
+            {
+                var d = new DropdownField(label, options, Math.Max(0, options.IndexOf(string.IsNullOrEmpty(value) ? none : value))) { tooltip = tooltip };
+                d.RegisterValueChangedCallback(ev => { Say(XpLang.SetXp(id, field, ev.newValue == none ? "" : ev.newValue)); Reload(); });
+                return d;
+            }
+            row.Add(Pick("★ Écrite en", "authored", config.AuthoredLanguage, "Langue d'écriture : repli de toute langue où un texte manque (— = source du projet)."));
+            row.Add(Pick("Par défaut", "default", config.DefaultLanguage, "Langue au premier lancement (— = système, sinon langue d'écriture)."));
+            var mode = new EnumField("Mode", config.Mode) { tooltip = "Choice : le joueur choisit. Forced : langue par défaut imposée, pas de sélecteur. System : langue de l'appareil." };
+            mode.RegisterValueChangedCallback(ev => { Say(XpLang.SetXp(id, "mode", ev.newValue.ToString())); Reload(); });
+            row.Add(mode);
+            m_Profile.Add(row);
+
+            var fallback = new TextField("Repli avant ★ (ex. « en »)") { value = string.Join(", ", config.Fallback), isDelayed = true };
+            fallback.RegisterValueChangedCallback(ev => { Say(XpLang.SetXp(id, "fallback", ev.newValue)); Reload(); });
+            m_Profile.Add(fallback);
+            var problem = config.Validate();
+            if (!string.IsNullOrEmpty(problem))
+                m_Profile.Add(new Label("⚠ " + problem) { style = { color = new Color(1f, 0.6f, 0.3f) } });
         }
 
         static void Mark(TextField f, string value)

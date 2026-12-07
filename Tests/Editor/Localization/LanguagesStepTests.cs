@@ -8,16 +8,18 @@ namespace Evaveo.MRKit.Localization.Tests
     {
         sealed class FakeLoc : ILocBackend
         {
-            public string Current { get; set; } = "en";
-            public IReadOnlyList<string> Available { get; set; } = new[] { "en", "fr", "ar" };
-            public bool HasChosen { get; set; }
+            public bool IsInitialized { get; set; } = true;
+            public LocProfile Configured;
+            public int Starts;
             public readonly HashSet<string> Ready = new HashSet<string>();
             public readonly List<string> Required = new List<string>();
-            public readonly List<string> Sets = new List<string>();
-            public void Set(string code) { Sets.Add(code); Current = code; }
+            public void Configure(LocProfile profile) => Configured = profile;
+            public string ApplyStartLanguage() { Starts++; return "en"; }
             public void Require(string table) => Required.Add(table);
             public bool IsReady(string table) => Ready.Contains(table);
         }
+
+        static readonly LocProfile k_Experis = new(new[] { "fr", "en" }, "fr", "fr", LanguageMode.Choice, null, null);
 
         static StartupPipeline Run(LanguagesStep step)
         {
@@ -27,35 +29,36 @@ namespace Evaveo.MRKit.Localization.Tests
         }
 
         [Test]
-        public void FirstLaunch_SetsDefaultLanguage()
+        public void Begin_AppliesProfile_ThenStartLanguage()
         {
             var loc = new FakeLoc();
-            Run(new LanguagesStep("fr", new string[0], 10f, loc));
-            CollectionAssert.AreEqual(new[] { "fr" }, loc.Sets);
+            Run(new LanguagesStep(k_Experis, new string[0], 10f, loc));
+            Assert.AreSame(k_Experis, loc.Configured);
+            Assert.AreEqual(1, loc.Starts);
         }
 
         [Test]
-        public void PlayerChoice_IsKept()
+        public void StartLanguage_WaitsForInitialisation()
         {
-            var loc = new FakeLoc { HasChosen = true };
-            Run(new LanguagesStep("fr", new string[0], 10f, loc));
-            CollectionAssert.IsEmpty(loc.Sets);
-        }
-
-        [Test]
-        public void UnknownDefault_IsIgnored()
-        {
-            var loc = new FakeLoc();
-            Run(new LanguagesStep("xx", new string[0], 10f, loc));
-            CollectionAssert.IsEmpty(loc.Sets);
+            var loc = new FakeLoc { IsInitialized = false };
+            var p = Run(new LanguagesStep(k_Experis, new string[0], 10f, loc));
+            Assert.AreEqual(0, loc.Starts);
+            Assert.IsFalse(p.Finished);
+            loc.IsInitialized = true;
+            p.Tick(0.1f);
+            Assert.AreEqual(1, loc.Starts);
+            Assert.IsTrue(p.Finished);
+            p.Tick(0.1f);
+            Assert.AreEqual(1, loc.Starts);
         }
 
         [Test]
         public void WaitsForTables_ThenFinishes()
         {
             var loc = new FakeLoc();
-            var p = Run(new LanguagesStep("en", new[] { "A", "B", "A", " " }, 10f, loc));
+            var p = Run(new LanguagesStep(null, new[] { "A", "B", "A", " " }, 10f, loc));
             CollectionAssert.AreEqual(new[] { "A", "B" }, loc.Required);
+            Assert.AreSame(LocProfile.Default, loc.Configured);
             Assert.IsFalse(p.Finished);
             loc.Ready.Add("A");
             p.Tick(1f);
@@ -69,7 +72,7 @@ namespace Evaveo.MRKit.Localization.Tests
         public void TablesTooSlow_FailsWithSkip()
         {
             var loc = new FakeLoc();
-            var p = Run(new LanguagesStep("en", new[] { "A" }, 5f, loc, k => "T:" + k));
+            var p = Run(new LanguagesStep(null, new[] { "A" }, 5f, loc, k => "T:" + k));
             p.Tick(5.1f);
             Assert.AreEqual(StepState.Failed, p.CurrentState);
             Assert.AreEqual("T:kit.welcome.texts", p.StatusText);

@@ -6,8 +6,24 @@ using Evaveo.MRKit.Core.Modules;
 
 namespace Evaveo.MRKit.Editor
 {
+    /// <summary>
+    /// Constats propres à un module que ses réglages seuls ne disent pas (ex. textes manquants du module Localization) ;
+    /// toute classe Editor qui l'implémente (constructeur sans paramètre) est appelée par <see cref="XpModules.Diagnose"/>.
+    /// </summary>
+    public interface IModuleDiagnostic
+    {
+        string ModuleId { get; }
+        IEnumerable<ModuleIssue> Diagnose(ExperienceDefinition def);
+    }
+
     public static partial class XpModules
     {
+        static List<IModuleDiagnostic> s_Diagnostics;
+
+        static IEnumerable<IModuleDiagnostic> Diagnostics => s_Diagnostics ??= UnityEditor.TypeCache.GetTypesDerivedFrom<IModuleDiagnostic>()
+            .Where(t => !t.IsAbstract && !t.IsInterface && t.GetConstructor(Type.EmptyTypes) != null)
+            .Select(t => (IModuleDiagnostic)Activator.CreateInstance(t)).ToList();
+
         /// <summary>
         /// Constats sur les modules actifs, dans l'ordre de la fiche : paquet manquant, mise à niveau des réglages,
         /// sortie à choisir, réglage manquant ; un seul <c>Ready</c> pour un module sans problème.
@@ -42,6 +58,11 @@ namespace Evaveo.MRKit.Editor
                 catch (Exception e) { setting = e.Message; }
                 if (!string.IsNullOrEmpty(setting))
                     mine.Add(new ModuleIssue(id, ModuleIssueKind.MissingSetting, setting));
+                foreach (var check in Diagnostics.Where(c => c.ModuleId == id))
+                {
+                    try { mine.AddRange(check.Diagnose(def) ?? Enumerable.Empty<ModuleIssue>()); }
+                    catch (Exception e) { mine.Add(new ModuleIssue(id, ModuleIssueKind.MissingSetting, e.Message)); }
+                }
                 issues.AddRange(mine.Count > 0 ? mine : new List<ModuleIssue> { new(id, ModuleIssueKind.Ready, "prêt") });
             }
             return issues;

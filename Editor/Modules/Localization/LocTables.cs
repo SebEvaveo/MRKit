@@ -10,15 +10,8 @@ namespace Evaveo.MRKit.Localization.Editor
     /// <summary>Reads and writes the String Table Collections for the Langues tab: rows, cells, snapshots.</summary>
     public static class LocTables
     {
-        /// <summary>Project languages that exist as locales, in the kit's display order.</summary>
-        public static IReadOnlyList<string> Codes
-        {
-            get
-            {
-                var present = LocalizationEditorSettings.GetLocales().Select(l => l.Identifier.Code).ToHashSet();
-                return KitLocSetup.Languages.Select(l => l.code).Where(present.Contains).ToList();
-            }
-        }
+        /// <summary>The project's languages (<see cref="LocLanguages.Codes"/>): source first.</summary>
+        public static IReadOnlyList<string> Codes => LocLanguages.Codes;
 
         /// <summary>The table of an XP: same name as its id, in Assets/XPs/&lt;Id&gt;/Dev/Localization.</summary>
         public static StringTableCollection XpTable(string xpId) =>
