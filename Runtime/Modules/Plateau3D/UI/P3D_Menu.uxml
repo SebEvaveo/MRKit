@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Menu principal (Plateau3DVisit) : titre de la carte, question fil rouge du parcours, parcours (packs, 3 au plus) et rappel des panneaux. -->
+    <Style src="Plateau3D.uss" />
+    <ui:Label name="title" class="p3d-h1" text="Une ville gallo-romaine" />
+    <ui:Label name="question" class="p3d-question" text="Question fil rouge du parcours." />
+    <ui:Label name="eyebrow" class="p3d-eyebrow" text="PARCOURS" />
+    <ui:VisualElement name="packs" class="p3d-menu__entries" />
+    <ui:Label name="pack-info" class="p3d-meta" text="Public · durée" />
+    <ui:VisualElement class="p3d-menu__actions">
+        <ui:Button name="recentre" class="mr-button" text="Rappeler les panneaux" />
+    </ui:VisualElement>
+</ui:UXML>

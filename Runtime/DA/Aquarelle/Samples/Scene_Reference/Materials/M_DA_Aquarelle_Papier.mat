@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_DA_Aquarelle_Papier
+  m_Shader: {fileID: 4800000, guid: 5610a233e07dd27458a411b44955a56c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _MASK_MODE_SPHERETEST
+  - _OUTLINE_AUCUN
+  - _TRI_SPACE_MONDE
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BrushTex:
+        m_Texture: {fileID: 2800000, guid: 16d9040c4284d4b43bda16bf9e94b0e9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainTex:
+        m_Texture: {fileID: 2800000, guid: a7ed454152278b747838ad50b3f2086c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HatchTex:
+        m_Texture: {fileID: 2800000, guid: a18de6e2d67257f4aa7e4cfc04660331, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LineTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _PatternTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ShapeTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AOContrast: 0.9
+    - _AOEdgeNoise: 0.5
+    - _AOReference: 0.12
+    - _AOWashStrength: 0.7
+    - _BakedShadowThreshold: 0.65
+    - _BaseColorGain: 1.6
+    - _BaseInkLum: 0.3
+    - _BaseInkSat: 0.45
+    - _BaseInkSoft: 0.06
+    - _BaseWashVariation: 0.6
+    - _ColorShiftScale: 22
+    - _ColorShiftStrength: 1
+    - _DefaultBlackMesh: 0
+    - _DryPockets: 0.558
+    - _EdgeDistortion: 0.339
+    - _EdgeSharpness: 0.0269
+    - _EdgeStrength: 2.025
+    - _EdgeWidth: 0.5
+    - _EnableCrossHatch: 0
+    - _EnableHatching: 0
+    - _GrainEdge: 0.313
+    - _GrainGranulation: 0.43
+    - _GrainRelief: 0.662
+    - _GrainScale: 6.5
+    - _HatchAngle: 148.6
+    - _HatchScale: 162.19
+    - _HatchStrength: 0
+    - _HatchThickness: 0.261
+    - _HatchWobble: 0.506
+    - _HullExtra: 0
+    - _InnerVariation: 0.976
+    - _IntensityResponse: 1
+    - _InvertLineMask: 0
+    - _LineContrast: 0.46
+    - _LinePaperBreakup: 0.03
+    - _LineStrength: 0.428
+    - _MASK_MODE: 0
+    - _OUTLINE: 0
+    - _OutlineWidth: 0.00324
+    - _OutlineWobble: 0.218
+    - _PatternContrast: 0.1
+    - _PatternInk: 0
+    - _PatternPigment: 0
+    - _PigmentDensity: 0.9
+    - _ShadowSoftness: 0.123
+    - _ShadowThreshold: 0.498
+    - _ShadowWashStrength: 0.45
+    - _StainThreshold: 0.3
+    - _TRI_SPACE: 2
+    - _TestFalloff: 3.09
+    - _TestRadius: -1000
+    - _TexScale: 8
+    - _UseHatchTexture: 0
+    m_Colors:
+    - _AOWashColor: {r: 0.56, g: 0.42, b: 0.36, a: 1}
+    - _HatchColor: {r: 0.19999996, g: 0.14999998, b: 0.12999997, a: 1}
+    - _LineColor: {r: 0.18039216, g: 0.12941177, b: 0.10980393, a: 1}
+    - _PaintColor: {r: 0.5, g: 0.64, b: 0.34, a: 1}
+    - _PaintColorA: {r: 0.41999996, g: 0.52, b: 0.7, a: 1}
+    - _PaintColorAAlt: {r: 0.54999995, g: 0.62, b: 0.74, a: 1}
+    - _PaintColorAlt: {r: 0.7, g: 0.74, b: 0.38, a: 1}
+    - _PaintColorB: {r: 0.9254902, g: 0.866986, b: 0.76167846, a: 1}
+    - _PaintColorBAlt: {r: 1, g: 0.82363665, b: 0.6474267, a: 1}
+    - _PaintColorG: {r: 0.8784314, g: 0.78649753, b: 0.6105098, a: 1}
+    - _PaintColorGAlt: {r: 1, g: 0.8494174, b: 0.45788231, a: 1}
+    - _PaperColor: {r: 0.88699996, g: 0.829345, b: 0.679442, a: 1}
+    - _ShadowWashColor: {r: 0.82, g: 0.7, b: 0.66, a: 1}
+    - _TestCenter: {r: 0, g: 3.96, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

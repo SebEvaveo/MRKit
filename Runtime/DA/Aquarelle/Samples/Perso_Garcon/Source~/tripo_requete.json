@@ -1,0 +1,9 @@
+{
+  "model": "v3.1-20260211",
+  "geometry_quality": "detailed",
+  "texture": true,
+  "pbr": false,
+  "input": "file_100dacba-5d89-4d7c-b3b9-cf17bdfc921e",
+  "texture_quality": "detailed",
+  "face_limit": 2000
+}

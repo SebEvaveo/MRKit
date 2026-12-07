@@ -1,0 +1,545 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Evaveo.MRKit.Desktop;
+using Evaveo.MRKit.Flow;
+using Evaveo.MRKit.Poi;
+using Evaveo.MRKit.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Evaveo.MRKit.Plateau3D
+{
+    /// <summary>
+    /// Interface de visite d'une maquette Plateau 3D (Kit, 2026-12-04 ; doc : <c>docs/kit/plateau3d.md</c>), en casque et
+    /// sur PC : trois panneaux du Kit (<c>PF_MRButtonPanel</c>) qui montrent les écrans de <c>Kit/Plateau3D/UI</c> —
+    /// <b>menu</b> (titre de la carte, question fil rouge, choix du parcours), <b>frise des époques</b> (pilote le
+    /// <see cref="CarteBoard"/>), <b>cartel</b> du point touché (époque, titre, chiffre clé, texte paginé, sources,
+    /// « Version de travail » tant qu'un fait cité n'est pas relu). Les points du parcours sont des <see cref="PoiPoint"/>
+    /// posés sur leur ancrage, visibles aux seules époques du point.
+    /// <para>
+    /// Aucun texte visiteur n'est écrit ici : tout vient de la carte, des packs et des faits. Les libellés d'interface
+    /// (« Époques », « Parcours »…) sont des champs. Le parcours choisi est partagé (clé <see cref="m_PackKey"/>) ; le
+    /// cartel ouvert reste propre à chaque casque. Sur PC (<see cref="DesktopMode"/>) : menu et frise à gauche, cartel à
+    /// droite ; un panneau caché l'est par <c>display: none</c>, jamais désactivé (le document reconstruirait son arbre).
+    /// </para>
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class Plateau3DVisit : MonoBehaviour
+    {
+        [Header("Contenu (kit Plateau 3D, copie dans Content/ de l'XP)")]
+        [Tooltip("packs/*.json, dans l'ordre du menu (3 au plus sont proposés).")]
+        [SerializeField] TextAsset[] m_Packs = Array.Empty<TextAsset>();
+        [Tooltip("faits.json : sources et relecture des faits cités.")]
+        [SerializeField] TextAsset m_Facts;
+
+        [Header("Prefabs et écrans")]
+        [Tooltip("Panneau du Kit (Kit/UI/Prefabs/PF_MRButtonPanel).")]
+        [SerializeField] GameObject m_PanelPrefab;
+        [Tooltip("Point d'intérêt du Kit (Kit/Poi/Prefabs/PF_PoiPoint).")]
+        [SerializeField] PoiPoint m_PoiPrefab;
+        [SerializeField] VisualTreeAsset m_MenuScreen;
+        [SerializeField] VisualTreeAsset m_TimelineScreen;
+        [SerializeField] VisualTreeAsset m_CartelScreen;
+        [Tooltip("Vide = le thème de la fiche de l'XP.")]
+        [SerializeField] ThemeStyleSheet m_Theme;
+
+        [Header("Placement en casque (m, devant la tête au démarrage ; entre le visiteur et le bord de la table)")]
+        [SerializeField] float m_MenuDistance = 0.42f;
+        [SerializeField] float m_MenuSide = -0.42f;
+        [SerializeField] float m_MenuEyeOffset = -0.12f;
+        [SerializeField] float m_TimelineDistance = 0.36f;
+        [SerializeField] float m_TimelineSide;
+        [Tooltip("Hauteur du centre de la frise par rapport aux yeux (négatif = plus bas) : bas du champ de vision.")]
+        [SerializeField] float m_TimelineEyeOffset = -0.3f;
+        [Tooltip("Échelle de la frise (le panneau du Kit fait 1400 px de large) : au plus ~60° de champ horizontal (guide UI).")]
+        [SerializeField, Range(0.3f, 1.5f)] float m_TimelineScale = 0.75f;
+        [SerializeField] float m_CartelDistance = 0.42f;
+        [SerializeField] float m_CartelSide = 0.42f;
+        [SerializeField] float m_CartelEyeOffset = -0.12f;
+
+        [Header("Points d'intérêt")]
+        [Tooltip("Taille du point en monde (1 = celle du prefab), quelle que soit l'échelle de la maquette.")]
+        [SerializeField, Min(0.05f)] float m_PoiSize = 1f;
+        [Tooltip("Hauteur au-dessus du haut de l'ancrage, en mètres.")]
+        [SerializeField] float m_PoiLift = 0.01f;
+        [Tooltip("Couleur des points ; transparente = couleur principale de la fiche.")]
+        [SerializeField] Color m_PoiColor = Color.clear;
+
+        [Header("Cartel")]
+        [Tooltip("Caractères au plus par page (guide UI : 350, pas de défilement en VR).")]
+        [SerializeField, Range(120, 600)] int m_CartelMaxChars = CartelText.DefaultMax;
+
+        [Header("Partage")]
+        [Tooltip("Clé de l'état partagé qui porte le parcours choisi (id du pack).")]
+        [SerializeField] string m_PackKey = "p3d.pack";
+
+        [Header("Scène de travail (sans XpBootstrap)")]
+        [Tooltip("Maquette montrée dès le Play, sans contenu d'XP ni réseau (scène de blocking avec un rig VR). " +
+                 "Vide = attendre Begin, appelé par le contenu de l'XP.")]
+        [SerializeField] CarteBoard m_StandaloneBoard;
+        [Tooltip("Scène de travail : délai maximal d'attente du suivi de la tête avant de poser les panneaux, en secondes.")]
+        [SerializeField, Min(0f)] float m_StandaloneHeadWait = 3f;
+
+        [Header("Libellés d'interface")]
+        [SerializeField] string m_EpochsLabel = "Époques";
+        [SerializeField] string m_PacksLabel = "Parcours";
+        [SerializeField] string m_WorkingVersion = "Version de travail";
+        [SerializeField] string m_SourcesPrefix = "Sources : ";
+        [SerializeField] string m_RecentreLabel = "Rappeler les panneaux";
+        [Tooltip("Durée d'un parcours ; {0} = minutes.")]
+        [SerializeField] string m_MinutesFormat = "{0} min";
+
+        const int k_MaxPacks = 3;
+
+        sealed class PoiEntry
+        {
+            public PoiPoint Poi;
+            public Pack.Point Point;
+            public Transform Anchor;
+        }
+
+        readonly List<Pack> m_PackData = new();
+        Facts m_FactsData;
+        CarteBoard m_Board;
+        XpContext m_Context;
+        MRButtonPanel m_Menu, m_Timeline, m_Cartel;
+        VisualElement m_MenuRoot, m_TimelineRoot, m_CartelRoot;
+        readonly List<Button> m_PackButtons = new();
+        readonly List<Button> m_EpochButtons = new();
+        readonly List<PoiEntry> m_Pois = new();
+        readonly List<Renderer> m_Renderers = new();
+        int m_Pack = -1;
+        Pack.Point m_Open;
+        List<string> m_Pages = new();
+        int m_Page;
+
+        public IReadOnlyList<Pack> Packs => m_PackData;
+        public Pack CurrentPack => m_Pack >= 0 && m_Pack < m_PackData.Count ? m_PackData[m_Pack] : null;
+        public Pack.Point OpenPoint => m_Open;
+
+        /// <summary>Un point a été ouvert dans le cartel (voix off, média… à brancher par l'XP).</summary>
+        public event Action<Pack.Point> PointOpened;
+
+        /// <summary>Monte l'interface sur la maquette <paramref name="board"/> ; <paramref name="ctx"/> (facultatif) partage le parcours.</summary>
+        public void Begin(CarteBoard board, XpContext ctx)
+        {
+            End();
+            m_Board = board;
+            m_Context = ctx;
+            if (m_Board == null)
+                return;
+            Parse();
+            var theme = m_Theme != null ? m_Theme : ctx?.Definition != null ? ctx.Definition.Theme : null;
+            m_Menu = Spawn("Plateau3D Menu", m_MenuScreen, m_MenuDistance, m_MenuSide, m_MenuEyeOffset, theme, out m_MenuRoot);
+            m_Timeline = Spawn("Plateau3D Frise", m_TimelineScreen, m_TimelineDistance, m_TimelineSide, m_TimelineEyeOffset, theme, out m_TimelineRoot);
+            m_Cartel = Spawn("Plateau3D Cartel", m_CartelScreen, m_CartelDistance, m_CartelSide, m_CartelEyeOffset, theme, out m_CartelRoot);
+            if (m_Timeline != null && !DesktopMode.Active)
+                MRGrabbablePanel.RootOf(m_Timeline).localScale *= m_TimelineScale;
+            DesktopDock.Set(m_Menu, DesktopSlot.Left, 0);
+            DesktopDock.Set(m_Timeline, DesktopSlot.Left, 1);
+            BuildMenu();
+            BuildTimeline();
+            BuildCartel();
+            ShowCartel(false);
+            if (!DesktopMode.Active)
+            {
+                // en casque : menu et frise devant le visiteur (le cartel se pose à sa première ouverture)
+                if (m_Menu != null) m_Menu.Recentre();
+                if (m_Timeline != null) m_Timeline.Recentre();
+            }
+
+            m_Board.EpochChanged += OnEpoch;
+            if (m_Context != null)
+                m_Context.StateChanged += OnState;
+            var state = m_Context?.SharedState;
+            if (state != null && state.TryGet(m_PackKey, out var shared) && IndexOf(shared) >= 0)
+                ApplyPack(IndexOf(shared));
+            else
+                ApplyPack(m_PackData.Count > 0 ? 0 : -1);
+            RefreshTimeline();
+        }
+
+        public void End()
+        {
+            if (m_Board != null)
+                m_Board.EpochChanged -= OnEpoch;
+            if (m_Context != null)
+                m_Context.StateChanged -= OnState;
+            ClearPois();
+            XrUiSetup.DestroyPanel(ref m_Menu);
+            XrUiSetup.DestroyPanel(ref m_Timeline);
+            XrUiSetup.DestroyPanel(ref m_Cartel);
+            m_MenuRoot = m_TimelineRoot = m_CartelRoot = null;
+            m_PackButtons.Clear();
+            m_EpochButtons.Clear();
+            m_Open = null;
+            m_CartelPlaced = false;
+            m_Pack = -1;
+            m_Board = null;
+            m_Context = null;
+        }
+
+        void OnDestroy() => End();
+
+        /// <summary>Scène de travail : démarre seul une fois la tête suivie (les panneaux se posent devant elle).</summary>
+        IEnumerator Start()
+        {
+            if (m_StandaloneBoard == null || m_Board != null)
+                yield break;
+            XrUiSetup.EnsureEventSystem(transform);
+            XrUiSetup.EnableFarPointing();
+            var until = Time.unscaledTime + m_StandaloneHeadWait;
+            while (Time.unscaledTime < until && !XrUiSetup.HeadReady(XrUiSetup.ResolveCamera(), m_StandaloneHeadWait))
+                yield return null;
+            if (m_Board == null && m_StandaloneBoard != null)
+                Begin(m_StandaloneBoard, null);
+        }
+
+        // ------------------------------------------------------------------ données
+
+        void Parse()
+        {
+            m_PackData.Clear();
+            foreach (var asset in m_Packs)
+            {
+                if (asset == null) continue;
+                try { m_PackData.Add(Pack.Parse(asset.text)); }
+                catch (FormatException e) { Debug.LogError($"[Plateau3D] pack {asset.name} illisible : {e.Message}", this); }
+            }
+            m_FactsData = null;
+            if (m_Facts != null)
+            {
+                try { m_FactsData = Facts.Parse(m_Facts.text); }
+                catch (FormatException e) { Debug.LogError($"[Plateau3D] faits illisibles : {e.Message}", this); }
+            }
+        }
+
+        int IndexOf(string packId) => m_PackData.FindIndex(p => p.Id == packId);
+
+        // ------------------------------------------------------------------ panneaux
+
+        MRButtonPanel Spawn(string name, VisualTreeAsset screen, float distance, float side, float? eyeOffset, ThemeStyleSheet theme,
+            out VisualElement root)
+        {
+            root = null;
+            if (screen == null)
+            {
+                Debug.LogError($"[Plateau3D] {this.name} : écran manquant pour « {name} ».", this);
+                return null;
+            }
+            var panel = XrUiSetup.SpawnPanel(m_PanelPrefab, name, distance, side, "plateau3d");
+            if (panel == null)
+                return null;
+            if (eyeOffset.HasValue)
+                panel.EyeOffset = eyeOffset.Value;
+            MRThemes.Apply(MRGrabbablePanel.RootOf(panel).gameObject, theme);
+            panel.SetTitle("");
+            root = panel.ShowScreen(screen);
+            if (root == null)
+                Debug.LogError($"[Plateau3D] {name} : le panneau n'a pas pu montrer son écran.", this);
+            return panel;
+        }
+
+        static void SetText(VisualElement root, string element, string text)
+        {
+            var label = root?.Q<Label>(element);
+            if (label == null) return;
+            label.text = text ?? "";
+            label.style.display = string.IsNullOrEmpty(text) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        static void Show(VisualElement element, bool shown)
+        {
+            if (element != null)
+                element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        static Button NewButton(string text, Action click, params string[] classes)
+        {
+            var b = new Button(click) { text = text };
+            b.AddToClassList("mr-button");
+            foreach (var c in classes) b.AddToClassList(c);
+            return b;
+        }
+
+        /// <summary>Remet les panneaux devant la tête (en casque).</summary>
+        public void Recentre()
+        {
+            if (m_Menu != null) m_Menu.Recentre();
+            if (m_Timeline != null) m_Timeline.Recentre();
+            if (m_Cartel != null) m_Cartel.Recentre();
+        }
+
+        // ------------------------------------------------------------------ menu
+
+        void BuildMenu()
+        {
+            var r = m_MenuRoot;
+            if (r == null) return;
+            SetText(r, "title", m_Board.Data?.Title);
+            SetText(r, "eyebrow", m_PackData.Count > 0 ? m_PacksLabel.ToUpperInvariant() : "");
+            var host = r.Q<VisualElement>("packs");
+            host.Clear();
+            m_PackButtons.Clear();
+            for (var i = 0; i < m_PackData.Count && i < k_MaxPacks; i++)
+            {
+                var index = i;
+                var b = NewButton(m_PackData[i].Title, () => RequestPack(index));
+                host.Add(b);
+                m_PackButtons.Add(b);
+            }
+            var recentre = r.Q<Button>("recentre");
+            if (recentre != null)
+            {
+                recentre.text = m_RecentreLabel;
+                recentre.clicked += Recentre;
+                Show(recentre.parent, !DesktopMode.Active);   // sur PC, les panneaux sont rangés à l'écran
+            }
+        }
+
+        void RefreshMenu()
+        {
+            var r = m_MenuRoot;
+            if (r == null) return;
+            for (var i = 0; i < m_PackButtons.Count; i++)
+                m_PackButtons[i].EnableInClassList("p3d-active", i == m_Pack);
+            var pack = CurrentPack;
+            SetText(r, "question", pack?.Question);
+            var info = new List<string>();
+            if (pack != null && !string.IsNullOrEmpty(pack.Audience)) info.Add(pack.Audience);
+            if (pack != null && pack.Minutes > 0) info.Add(string.Format(m_MinutesFormat, Math.Round(pack.Minutes)));
+            SetText(r, "pack-info", string.Join(" · ", info));
+        }
+
+        /// <summary>Choisit un parcours : pour tous les casques si un contexte est lié, sinon ici.</summary>
+        public void RequestPack(int index)
+        {
+            if (index < 0 || index >= m_PackData.Count) return;
+            if (m_Context != null) m_Context.Request(m_PackKey, m_PackData[index].Id);
+            else ApplyPack(index);
+        }
+
+        void OnState(string key, string value)
+        {
+            if (key != m_PackKey) return;
+            var i = IndexOf(value);
+            if (i >= 0 && i != m_Pack) ApplyPack(i);
+        }
+
+        void ApplyPack(int index)
+        {
+            m_Pack = index;
+            CloseCartel();
+            RefreshMenu();
+            SpawnPois();
+        }
+
+        // ------------------------------------------------------------------ frise
+
+        void BuildTimeline()
+        {
+            var r = m_TimelineRoot;
+            if (r == null) return;
+            SetText(r, "eyebrow", m_EpochsLabel.ToUpperInvariant());
+            var host = r.Q<VisualElement>("nodes");
+            host.Clear();
+            m_EpochButtons.Clear();
+            host.Add(NewButton("‹", () => m_Board.Step(-1), "p3d-arrow"));
+            foreach (var e in m_Board.Epochs)
+            {
+                var id = e.Id;
+                var b = NewButton(e.Label, () => m_Board.RequestEpoch(id));
+                host.Add(b);
+                m_EpochButtons.Add(b);
+            }
+            host.Add(NewButton("›", () => m_Board.Step(1), "p3d-arrow"));
+        }
+
+        void RefreshTimeline()
+        {
+            var r = m_TimelineRoot;
+            if (r == null || m_Board == null) return;
+            var i = m_Board.EpochIndex;
+            var epochs = m_Board.Epochs;
+            SetText(r, "epoch", i >= 0 ? epochs[i].Label : "");
+            SetText(r, "period", i >= 0 ? epochs[i].Period : "");
+            for (var k = 0; k < m_EpochButtons.Count; k++)
+                m_EpochButtons[k].EnableInClassList("p3d-active", k == i);
+            var fill = r.Q<VisualElement>("fill");
+            if (fill != null)
+                fill.style.width = Length.Percent(epochs.Count > 1 ? 100f * Mathf.Max(0, i) / (epochs.Count - 1) : 100f);
+        }
+
+        void OnEpoch(string epoch)
+        {
+            RefreshTimeline();
+            RefreshPois();
+            if (m_Open == null) return;
+            if (m_Open.VisibleAt(epoch)) RefreshCartel();
+            else CloseCartel();
+        }
+
+        // ------------------------------------------------------------------ points
+
+        void SpawnPois()
+        {
+            ClearPois();
+            var pack = CurrentPack;
+            if (pack == null || m_Board == null) return;
+            if (m_PoiPrefab == null)
+            {
+                Debug.LogWarning($"[Plateau3D] {name} : pas de prefab de point.", this);
+                return;
+            }
+            var anchors = new Dictionary<string, Transform>();
+            foreach (var t in m_Board.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("Anchor_", StringComparison.Ordinal) && !anchors.ContainsKey(t.name))
+                    anchors.Add(t.name, t);
+            var color = m_PoiColor.a > 0f ? m_PoiColor
+                : m_Context?.Definition != null ? m_Context.Definition.Primary : (Color?)null;
+            var missing = new List<string>();
+            foreach (var point in pack.Points)
+            {
+                if (string.IsNullOrEmpty(point.Anchor)) continue;
+                if (!anchors.TryGetValue(AnchorNames.AnchorObject(point.Anchor), out var anchor))
+                {
+                    missing.Add(point.Anchor);
+                    continue;
+                }
+                var poi = Instantiate(m_PoiPrefab, m_Board.transform);
+                poi.name = "Poi_" + point.Id;
+                poi.SetLabel(point.Title);
+                if (color.HasValue) poi.SetColor(color.Value);
+                var p = point;
+                poi.Activated += _ => Open(p);
+                m_Pois.Add(new PoiEntry { Poi = poi, Point = point, Anchor = anchor });
+            }
+            if (missing.Count > 0)
+                Debug.LogWarning($"[Plateau3D] pack {pack.Id} : ancrages absents de la maquette : {string.Join(", ", missing)}", this);
+            RefreshPois();
+        }
+
+        void ClearPois()
+        {
+            foreach (var e in m_Pois)
+                if (e.Poi != null) Destroy(e.Poi.gameObject);
+            m_Pois.Clear();
+        }
+
+        void RefreshPois()
+        {
+            var epoch = m_Board != null ? m_Board.Epoch : null;
+            foreach (var e in m_Pois)
+            {
+                if (e.Poi == null) continue;
+                var shown = epoch != null && e.Point.VisibleAt(epoch);
+                if (e.Poi.gameObject.activeSelf != shown)
+                    e.Poi.gameObject.SetActive(shown);
+                if (shown) Place(e);
+            }
+        }
+
+        /// <summary>Le point au-dessus de ce que l'ancrage montre à l'époque courante, à taille constante en monde.</summary>
+        void Place(PoiEntry e)
+        {
+            var board = m_Board.transform;
+            var top = e.Anchor.position;
+            m_Renderers.Clear();
+            e.Anchor.GetComponentsInChildren(false, m_Renderers);
+            var any = false;
+            var bounds = new Bounds();
+            foreach (var r in m_Renderers)
+            {
+                if (!r.enabled || r is ParticleSystemRenderer) continue;
+                if (!any) { bounds = r.bounds; any = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+            if (any) top = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+            var t = e.Poi.transform;
+            t.SetPositionAndRotation(top + board.up * m_PoiLift, board.rotation);
+            var s = Mathf.Abs(board.lossyScale.x);
+            // l'échelle de la racine du prefab porte sa taille d'origine : on la garde, en annulant celle de la maquette
+            t.localScale = m_PoiPrefab.transform.localScale * (m_PoiSize / Mathf.Max(1e-6f, s));
+        }
+
+        // ------------------------------------------------------------------ cartel
+
+        void BuildCartel()
+        {
+            var r = m_CartelRoot;
+            if (r == null) return;
+            var close = r.Q<Button>("close");
+            if (close != null) close.clicked += CloseCartel;
+            var prev = r.Q<Button>("prev");
+            if (prev != null) prev.clicked += () => Turn(-1);
+            var next = r.Q<Button>("next");
+            if (next != null) next.clicked += () => Turn(1);
+        }
+
+        /// <summary>Ouvre le cartel d'un point (aussi appelé par le toucher d'un point).</summary>
+        public void Open(Pack.Point point)
+        {
+            if (point == null || m_CartelRoot == null) return;
+            m_Open = point;
+            m_Pages = CartelText.Paginate(point.Text, m_CartelMaxChars);
+            m_Page = 0;
+            var r = m_CartelRoot;
+            SetText(r, "title", point.Title);
+            Show(r.Q("figure"), !string.IsNullOrEmpty(point.KeyFigure));
+            SetText(r, "figure-value", point.KeyFigure);
+            SetText(r, "figure-caption", point.KeyFigureCaption);
+            SetText(r, "working", CartelText.IsWorkingVersion(point, m_FactsData) ? m_WorkingVersion : "");
+            var sources = CartelText.Sources(point, m_FactsData);
+            SetText(r, "sources", sources.Count > 0 ? m_SourcesPrefix + string.Join(" · ", sources) : "");
+            RefreshCartel();
+            ShowCartel(true);
+            PointOpened?.Invoke(point);
+        }
+
+        public void CloseCartel()
+        {
+            m_Open = null;
+            ShowCartel(false);
+        }
+
+        void Turn(int delta)
+        {
+            if (m_Open == null) return;
+            m_Page = Mathf.Clamp(m_Page + delta, 0, m_Pages.Count - 1);
+            RefreshCartel();
+        }
+
+        void RefreshCartel()
+        {
+            var r = m_CartelRoot;
+            if (r == null || m_Open == null) return;
+            var i = m_Board != null ? m_Board.EpochIndex : -1;
+            var category = i >= 0 ? m_Board.Epochs[i].Label + " · " + m_Board.Epochs[i].Period : "";
+            SetText(r, "category", category.ToUpperInvariant());
+            SetText(r, "body", m_Pages.Count > 0 ? m_Pages[m_Page] : "");
+            var paged = m_Pages.Count > 1;
+            Show(r.Q("footer"), paged);
+            SetText(r, "page", paged ? $"{m_Page + 1} / {m_Pages.Count}" : "");
+            r.Q<Button>("prev")?.SetEnabled(m_Page > 0);
+            r.Q<Button>("next")?.SetEnabled(m_Page < m_Pages.Count - 1);
+        }
+
+        void ShowCartel(bool shown)
+        {
+            if (m_Cartel == null) return;
+            var doc = m_Cartel.GetComponent<UIDocument>();
+            var root = doc != null ? doc.rootVisualElement : null;
+            Show(root?.Q("panel"), shown);
+            Show(root?.Q("grab-row"), shown);
+            DesktopDock.Set(m_Cartel, shown ? DesktopSlot.Right : DesktopSlot.Hidden);
+            if (shown && !DesktopMode.Active && !m_CartelPlaced)
+            {
+                m_Cartel.Recentre();   // première ouverture : devant le visiteur, ensuite il reste où on l'a mis
+                m_CartelPlaced = true;
+            }
+        }
+
+        bool m_CartelPlaced;
+    }
+}

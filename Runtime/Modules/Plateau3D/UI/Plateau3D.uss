@@ -1,0 +1,209 @@
+/* Écrans Plateau 3D (Kit, 2026-12-04) : frise des époques, cartel de point, menu. Montrés dans un PF_MRButtonPanel
+   par MRButtonPanel.ShowScreen. Couleurs = variables du thème (--mr-* du Kit, surchargées par le thème de l'XP) ;
+   --p3d-secondary (repères, badges) a une valeur de repli. Tailles en px du panneau (1 unité = 100 px). */
+
+.p3d-eyebrow {
+    font-size: 24px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    color: var(--mr-text-soft);
+    margin-bottom: 4px;
+}
+
+.p3d-h1 {
+    font-size: 58px;
+    -unity-font-style: bold;
+    color: var(--mr-text);
+    white-space: normal;
+    margin-bottom: 8px;
+}
+
+.p3d-h2 {
+    font-size: 48px;
+    -unity-font-style: bold;
+    color: var(--mr-text);
+    white-space: normal;
+}
+
+.p3d-meta {
+    font-size: 26px;
+    letter-spacing: 1px;
+    color: var(--mr-text-soft);
+}
+
+.p3d-question {
+    font-size: 32px;
+    -unity-font-style: italic;
+    color: var(--mr-text-soft);
+    white-space: normal;
+    margin-bottom: 28px;
+}
+
+/* ---- Frise des époques */
+.p3d-timeline__head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.p3d-timeline__epoch {
+    font-size: 46px;
+    -unity-font-style: bold;
+    color: var(--mr-accent);
+}
+
+.p3d-timeline__nodes {
+    flex-direction: row;
+    align-items: center;
+}
+
+.p3d-timeline__nodes > Button {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 96px;
+    margin: 0 6px;
+    padding: 0 8px;
+    font-size: 28px;
+    white-space: normal;
+}
+
+.p3d-timeline__nodes > .p3d-arrow {
+    flex-grow: 0;
+    flex-basis: auto;
+    width: 84px;
+    font-size: 44px;
+}
+
+.p3d-timeline__track {
+    height: 6px;
+    margin: 18px 96px 4px 96px;
+    border-radius: 3px;
+    background-color: var(--mr-secondary);
+}
+
+.p3d-timeline__fill {
+    height: 100%;
+    border-radius: 3px;
+    background-color: var(--mr-accent);
+}
+
+/* ---- Cartel de point */
+.p3d-cartel__header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.p3d-cartel__titles {
+    flex-shrink: 1;
+    flex-grow: 1;
+    margin-right: 20px;
+}
+
+.p3d-cartel__category {
+    font-size: 26px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    color: var(--p3d-secondary, #CC6633);
+    margin-bottom: 6px;
+}
+
+.p3d-close {
+    width: 84px;
+    height: 84px;
+    margin: 0;
+    padding: 0;
+    font-size: 44px;
+}
+
+.p3d-badge {
+    align-self: flex-start;
+    font-size: 24px;
+    letter-spacing: 1px;
+    color: var(--p3d-secondary, #CC6633);
+    border-width: 2px;
+    border-color: var(--p3d-secondary, #CC6633);
+    border-radius: 20px;
+    padding: 4px 16px;
+    margin-top: 14px;
+}
+
+.p3d-figure {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-top: 24px;
+    padding-left: 20px;
+    border-left-width: 6px;
+    border-color: var(--mr-accent);
+}
+
+.p3d-figure__value {
+    font-size: 46px;
+    -unity-font-style: bold;
+    color: var(--mr-accent);
+    margin-right: 16px;
+}
+
+.p3d-figure__caption {
+    flex-shrink: 1;
+    font-size: 26px;
+    white-space: normal;
+    color: var(--mr-text-soft);
+}
+
+.p3d-body {
+    font-size: 34px;
+    white-space: normal;
+    color: var(--mr-text);
+    margin-top: 24px;
+    min-height: 250px;
+}
+
+.p3d-cartel__footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+.p3d-cartel__footer > Button {
+    width: 120px;
+    height: 84px;
+    margin: 0 16px;
+    font-size: 44px;
+}
+
+.p3d-sources {
+    font-size: 22px;
+    white-space: normal;
+    color: var(--mr-text-soft);
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top-width: 1px;
+    border-color: var(--mr-secondary-edge);
+}
+
+/* ---- Menu */
+.p3d-menu__entries {
+    flex-direction: column;
+}
+
+.p3d-menu__entries > Button {
+    height: 104px;
+    margin: 0 0 16px 0;
+    font-size: 36px;
+}
+
+.p3d-menu__actions {
+    flex-direction: row;
+    justify-content: flex-start;
+    margin-top: 16px;
+}
+
+/* Choix courant (parcours, époque) : couleur d'accent, que la touche 3D recopie */
+.p3d-active {
+    color: var(--mr-accent-text);
+    background-color: var(--mr-accent);
+    border-color: var(--mr-accent-edge);
+}

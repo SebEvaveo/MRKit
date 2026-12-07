@@ -63,6 +63,9 @@ namespace Evaveo.MRKit.Plateau3D.Tests
         [TestCase("Forum_Fondations", Piece.Fondations)]
         [TestCase("Murs", Piece.None)]
         [TestCase("Temple_MursHaut", Piece.None)]
+        [TestCase("Temple_Murs_LOD0", Piece.Murs)]
+        [TestCase("Temple_Toit_LOD12", Piece.Toit)]
+        [TestCase("Temple_Murs_LODx", Piece.None)]
         public void PieceFromSuffix(string name, Piece expected) => Assert.AreEqual(expected, AnchorStates.PieceOf(name));
 
         [Test]
@@ -168,6 +171,62 @@ namespace Evaveo.MRKit.Plateau3D.Tests
             Assert.IsFalse(f.AllReady(new[] { "F1", "F2" }));
             Assert.IsFalse(f.AllReady(new[] { "F3" }));
             Assert.IsFalse(f.AllReady(new[] { "F9" }), "inconnu = pas prêt");
+        }
+    }
+
+    public class CartelTextTests
+    {
+        [Test]
+        public void ShortTextIsOnePage()
+        {
+            var pages = CartelText.Paginate("  Une   phrase.\n Deux. ");
+            Assert.AreEqual(new List<string> { "Une phrase. Deux." }, pages);
+        }
+
+        [Test]
+        public void EmptyTextIsOneEmptyPage()
+        {
+            Assert.AreEqual(new List<string> { "" }, CartelText.Paginate(null));
+        }
+
+        [Test]
+        public void CutsAtSentenceEnds()
+        {
+            var s = new string('a', 30) + ". " + new string('b', 30) + ". " + new string('c', 30) + ".";
+            var pages = CartelText.Paginate(s, 70);
+            Assert.AreEqual(2, pages.Count);
+            Assert.AreEqual(new string('a', 30) + ". " + new string('b', 30) + ".", pages[0]);
+            Assert.AreEqual(new string('c', 30) + ".", pages[1]);
+            foreach (var p in pages) Assert.LessOrEqual(p.Length, 70);
+        }
+
+        [Test]
+        public void LongSentenceCutsBetweenWords()
+        {
+            var words = new List<string>();
+            for (var i = 0; i < 40; i++) words.Add("mot" + i);
+            var text = string.Join(" ", words);
+            var pages = CartelText.Paginate(text, 50);
+            Assert.Greater(pages.Count, 1);
+            foreach (var p in pages) Assert.LessOrEqual(p.Length, 50);
+            Assert.AreEqual(text, string.Join(" ", pages), "aucun mot perdu");
+        }
+
+        [Test]
+        public void SourcesAndWorkingVersion()
+        {
+            var facts = Facts.Parse(@"{ ""faits"": [
+              { ""id"": ""F1"", ""statut"": ""source"", ""valide_par"": ""Expert"", ""source"": { ""titre"": ""Livre A"" } },
+              { ""id"": ""F2"", ""statut"": ""source"", ""valide_par"": null, ""source"": { ""titre"": ""Livre B"" } },
+              { ""id"": ""F3"", ""statut"": ""source"", ""valide_par"": ""Expert"", ""source"": { ""titre"": ""Livre A"" } } ] }");
+            var point = new Pack.Point { KeyFigureFact = "F3" };
+            point.Facts.Add("F1");
+            CollectionAssert.AreEqual(new[] { "F1", "F3" }, CartelText.CitedFacts(point));
+            CollectionAssert.AreEqual(new[] { "Livre A" }, CartelText.Sources(point, facts));
+            Assert.IsFalse(CartelText.IsWorkingVersion(point, facts));
+            point.Facts.Add("F2");
+            Assert.IsTrue(CartelText.IsWorkingVersion(point, facts));
+            Assert.IsTrue(CartelText.IsWorkingVersion(point, null), "sans base de faits = version de travail");
         }
     }
 }

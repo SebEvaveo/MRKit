@@ -34,6 +34,8 @@ namespace Evaveo.MRKit.Plateau3D
         /// <summary>Emprise de l'ancrage dans son propre repère (tous les meshes, actifs ou non), relevée par <see cref="Collect"/>.</summary>
         public Bounds LocalBounds => m_Bounds;
         public AnchorState State { get; private set; } = AnchorState.Actif;
+        /// <summary>Échafaudages posés par cette vue (null tant qu'aucun chantier n'a été montré).</summary>
+        public GameObject Scaffold => m_Scaffold;
 
         /// <summary>Relit les pièces (à rappeler si le prefab sous l'ancrage a été remplacé).</summary>
         public void Collect()

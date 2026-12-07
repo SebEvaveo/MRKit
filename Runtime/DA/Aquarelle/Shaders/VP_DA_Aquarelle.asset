@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eb58cd9abcc4064b1951710a551227e, type: 3}
+  m_Name: VP_DA_Aquarelle
+  m_EditorClassIdentifier: Evabox.Editor::Evabox.EvaboxVertexPaintProfile
+  shader: {fileID: 4800000, guid: 5610a233e07dd27458a411b44955a56c, type: 3}
+  debugKeyword: _DEBUG_RAW_VERTEX_COLOR
+  modes:
+  - label: Palette 4 pigments
+    keyword: _MASK_MODE_VERTEXPALETTERGB
+    layout: 1
+    alpha: 2
+    blank: {r: 1, g: 1, b: 1, a: 1}
+    channels:
+    - label: Pigment 1
+      channel: 0
+      colorProperty: _PaintColor
+      fallbackColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+      paintValue: 0
+    - label: Pigment 2
+      channel: 1
+      colorProperty: _PaintColorG
+      fallbackColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+      paintValue: 0
+    - label: Pigment 3
+      channel: 2
+      colorProperty: _PaintColorB
+      fallbackColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+      paintValue: 0
+    - label: Pigment 4
+      channel: 3
+      colorProperty: _PaintColorA
+      fallbackColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+      paintValue: 0
+  - label: Couleur directe
+    keyword: _MASK_MODE_VERTEXDIRECTCOLOR
+    layout: 0
+    alpha: 1
+    blank: {r: 1, g: 1, b: 1, a: 1}
+    channels: []
+  swatches:
+  - {r: 0.8, g: 0.36, b: 0.2, a: 1}
+  - {r: 0.88, g: 0.71, b: 0.47, a: 1}
+  - {r: 0.5, g: 0.64, b: 0.34, a: 1}
+  - {r: 0.84, g: 0.6, b: 0.52, a: 1}
+  - {r: 0.42, g: 0.52, b: 0.7, a: 1}
+  - {r: 0.45, g: 0.36, b: 0.28, a: 1}

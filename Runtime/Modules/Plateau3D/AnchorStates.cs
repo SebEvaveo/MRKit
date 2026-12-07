@@ -77,12 +77,22 @@ namespace Evaveo.MRKit.Plateau3D
         public static Piece PieceOf(string objectName)
         {
             if (string.IsNullOrEmpty(objectName)) return Piece.None;
+            // niveau de détail importé du FBX : « Temple_Murs_LOD1 » est une pièce « Murs »
+            var lod = objectName.LastIndexOf("_LOD", StringComparison.Ordinal);
+            if (lod > 0 && lod + 4 < objectName.Length && IsDigits(objectName, lod + 4)) objectName = objectName.Substring(0, lod);
             foreach (Piece p in new[] { Piece.Fondations, Piece.Murs, Piece.Toit, Piece.Decor, Piece.Extra })
                 if (objectName.EndsWith("_" + p, StringComparison.Ordinal)) return p;
             return Piece.None;
         }
 
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
+
+        static bool IsDigits(string s, int from)
+        {
+            for (var i = from; i < s.Length; i++)
+                if (s[i] < '0' || s[i] > '9') return false;
+            return true;
+        }
     }
 
     /// <summary>Noms dérivés d'un identifiant d'ancrage de la carte (<c>chateau_eau</c>).</summary>

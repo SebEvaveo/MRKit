@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Frise des époques (Plateau3DVisit) : un bouton par époque de la carte, construit au runtime ; flèches = cran précédent / suivant. -->
+    <Style src="Plateau3D.uss" />
+    <ui:VisualElement class="p3d-timeline__head">
+        <ui:VisualElement>
+            <ui:Label name="eyebrow" class="p3d-eyebrow" text="ÉPOQUES" />
+            <ui:Label name="epoch" class="p3d-timeline__epoch" text="L'apogée" />
+        </ui:VisualElement>
+        <ui:Label name="period" class="p3d-meta" text="vers 150 après J.-C." />
+    </ui:VisualElement>
+    <ui:VisualElement name="nodes" class="p3d-timeline__nodes" />
+    <ui:VisualElement class="p3d-timeline__track">
+        <ui:VisualElement name="fill" class="p3d-timeline__fill" style="width: 50%;" />
+    </ui:VisualElement>
+</ui:UXML>

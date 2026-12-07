@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Cartel d'un point d'intérêt (Plateau3DVisit). Textes d'exemple pour l'Editor, remplacés au runtime par le pack. -->
+    <Style src="Plateau3D.uss" />
+    <ui:VisualElement class="p3d-cartel__header">
+        <ui:VisualElement class="p3d-cartel__titles">
+            <ui:Label name="category" class="p3d-cartel__category" text="L'APOGÉE · VERS 150 APRÈS J.-C." />
+            <ui:Label name="title" class="p3d-h2" text="Le forum, centre de la ville" />
+        </ui:VisualElement>
+        <ui:Button name="close" class="mr-button p3d-close" text="×" />
+    </ui:VisualElement>
+    <ui:Label name="working" class="p3d-badge" text="Version de travail" />
+    <ui:VisualElement name="figure" class="p3d-figure">
+        <ui:Label name="figure-value" class="p3d-figure__value" text="3 hectares" />
+        <ui:Label name="figure-caption" class="p3d-figure__caption" text="surface probable du forum d'Orléans" />
+    </ui:VisualElement>
+    <ui:Label name="body" class="p3d-body" text="Texte du point, au plus 350 caractères par page." />
+    <ui:VisualElement name="footer" class="p3d-cartel__footer">
+        <ui:Button name="prev" class="mr-button" text="‹" />
+        <ui:Label name="page" class="p3d-meta" text="1 / 2" />
+        <ui:Button name="next" class="mr-button" text="›" />
+    </ui:VisualElement>
+    <ui:Label name="sources" class="p3d-sources" text="Sources : …" />
+</ui:UXML>
