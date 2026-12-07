@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using Evaveo.MRKit.Desktop;
@@ -57,6 +57,20 @@ namespace Evaveo.MRKit.Plateau3D
         [SerializeField] float m_CartelDistance = 0.42f;
         [SerializeField] float m_CartelSide = 0.42f;
         [SerializeField] float m_CartelEyeOffset = -0.12f;
+
+        [Header("Placement sur le plateau (casque) : panneaux attachés à la maquette, pas à la tête")]
+        [Tooltip("Marge entre le bord de la maquette (côté visiteur) et le menu / la frise, en mètres.")]
+        [SerializeField] float m_EdgeMargin = 0.06f;
+        [Tooltip("Hauteur du centre du menu au-dessus du haut de la maquette, en mètres.")]
+        [SerializeField] float m_MenuHeight = 0.22f;
+        [Tooltip("Position du menu le long du bord, en fraction de la demi-largeur (-1 = coin gauche, 0 = centre).")]
+        [SerializeField, Range(-1.5f, 1.5f)] float m_MenuAlong = -1.05f;
+        [Tooltip("Hauteur du centre de la frise au-dessus du haut de la maquette, en mètres.")]
+        [SerializeField] float m_TimelineHeight = 0.1f;
+        [Tooltip("Hauteur du cartel au-dessus du point ouvert, en mètres.")]
+        [SerializeField] float m_CartelHeight = 0.2f;
+        [Tooltip("Décalage du cartel vers le visiteur depuis le point ouvert, en mètres (évite qu'il cache le point).")]
+        [SerializeField] float m_CartelTowardViewer = 0.08f;
 
         [Header("Points d'intérêt")]
         [Tooltip("Taille du point en monde (1 = celle du prefab), quelle que soit l'échelle de la maquette.")]
@@ -143,11 +157,7 @@ namespace Evaveo.MRKit.Plateau3D
             BuildCartel();
             ShowCartel(false);
             if (!DesktopMode.Active)
-            {
-                // en casque : menu et frise devant le visiteur (le cartel se pose à sa première ouverture)
-                if (m_Menu != null) m_Menu.Recentre();
-                if (m_Timeline != null) m_Timeline.Recentre();
-            }
+                AttachToBoard();   // en casque : menu et frise au bord de la maquette ; le cartel suit le point ouvert
 
             m_Board.EpochChanged += OnEpoch;
             if (m_Context != null)
@@ -263,12 +273,49 @@ namespace Evaveo.MRKit.Plateau3D
             return b;
         }
 
-        /// <summary>Remet les panneaux devant la tête (en casque).</summary>
+        /// <summary>Remet les panneaux à leur place sur la maquette, côté visiteur (en casque).</summary>
         public void Recentre()
         {
-            if (m_Menu != null) m_Menu.Recentre();
-            if (m_Timeline != null) m_Timeline.Recentre();
-            if (m_Cartel != null) m_Cartel.Recentre();
+            if (DesktopMode.Active) return;
+            AttachToBoard();
+            if (m_Open != null) AttachCartel(m_Open);
+        }
+
+        /// <summary>
+        /// Menu et frise attachés à la maquette (<see cref="MRPanelAnchor"/>) : au bord le plus proche du visiteur, au-
+        /// dessus du haut des modèles ; ils suivent la maquette si elle bouge. Mesuré dans le repère du cap du plateau.
+        /// </summary>
+        void AttachToBoard()
+        {
+            if (m_Board == null) return;
+            var board = m_Board.transform;
+            var camera = XrUiSetup.ResolveCamera();
+            var frame = MRBoardFrame.Measure(board, camera != null ? camera.transform.position : (Vector3?)null,
+                r => r.GetComponentInParent<PoiPoint>() != null);
+            if (m_Timeline != null)
+                MRPanelAnchor.Attach(m_Timeline, board, frame.At(0f, m_EdgeMargin, m_TimelineHeight));
+            if (m_Menu != null)
+                MRPanelAnchor.Attach(m_Menu, board, frame.At(m_MenuAlong, m_EdgeMargin, m_MenuHeight));
+        }
+
+        /// <summary>Cartel au-dessus du point ouvert, un peu vers le visiteur : il suit le point (et la maquette).</summary>
+        void AttachCartel(Pack.Point point)
+        {
+            if (m_Cartel == null || DesktopMode.Active) return;
+            var entry = m_Pois.Find(e => e.Point == point);
+            var target = entry?.Poi != null ? entry.Poi.transform : entry?.Anchor;
+            if (target == null)
+            {
+                if (!m_CartelPlaced) m_Cartel.Recentre();   // point sans repère : devant le visiteur, une fois
+                m_CartelPlaced = true;
+                return;
+            }
+            var camera = XrUiSetup.ResolveCamera();
+            var yaw = MRPanelPlacement.Yaw(target.rotation);
+            var toHead = camera != null ? Vector3.ProjectOnPlane(camera.transform.position - target.position, Vector3.up) : Vector3.zero;
+            var toward = toHead.sqrMagnitude > 1e-4f ? Quaternion.Inverse(yaw) * toHead.normalized * m_CartelTowardViewer : Vector3.zero;
+            MRPanelAnchor.Attach(m_Cartel, target, Vector3.up * m_CartelHeight + toward);
+            m_CartelPlaced = true;
         }
 
         // ------------------------------------------------------------------ menu
@@ -533,11 +580,8 @@ namespace Evaveo.MRKit.Plateau3D
             Show(root?.Q("panel"), shown);
             Show(root?.Q("grab-row"), shown);
             DesktopDock.Set(m_Cartel, shown ? DesktopSlot.Right : DesktopSlot.Hidden);
-            if (shown && !DesktopMode.Active && !m_CartelPlaced)
-            {
-                m_Cartel.Recentre();   // première ouverture : devant le visiteur, ensuite il reste où on l'a mis
-                m_CartelPlaced = true;
-            }
+            if (shown && m_Open != null)
+                AttachCartel(m_Open);   // au-dessus du point ouvert (chaque ouverture : le cartel suit le point choisi)
         }
 
         bool m_CartelPlaced;

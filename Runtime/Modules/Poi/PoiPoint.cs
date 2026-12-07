@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -19,8 +19,10 @@ namespace Evaveo.MRKit.Poi
     /// </para>
     /// </summary>
     public sealed class PoiPoint : MonoBehaviour, Evaveo.MRKit.Core.Modules.IPointerTarget, Evaveo.MRKit.Core.Modules.IThemeTint,
-        Evaveo.MRKit.Core.Modules.ICornerTarget
+        Evaveo.MRKit.Core.Modules.ICornerTarget, Evaveo.MRKit.Core.Modules.IThemePalette
     {
+        [Tooltip("Opacité du fond de l'étiquette et de la puce, teinté par le fond de l'XP (palette de la fiche).")]
+        [SerializeField, Range(0f, 1f)] float m_TagBackgroundAlpha = 0.85f;
         [Header("Visuels")]
         [Tooltip("Dot + halo + hover chip, turned towards the camera.")]
         [SerializeField] Transform m_Billboard;
@@ -109,6 +111,9 @@ namespace Evaveo.MRKit.Poi
 
         void OnEnable()
         {
+            Evaveo.MRKit.Core.Modules.MRThemePalette.Changed += OnPalette;
+            if (Evaveo.MRKit.Core.Modules.MRThemePalette.Current is { } palette)
+                SetPalette(palette);
             if (m_Interactable == null)
                 return;
             m_Interactable.selectEntered.AddListener(OnSelect);
@@ -118,6 +123,7 @@ namespace Evaveo.MRKit.Poi
 
         void OnDisable()
         {
+            Evaveo.MRKit.Core.Modules.MRThemePalette.Changed -= OnPalette;
             if (m_Interactable == null)
                 return;
             m_Interactable.selectEntered.RemoveListener(OnSelect);
@@ -193,15 +199,66 @@ namespace Evaveo.MRKit.Poi
             m_Icon.SetPropertyBlock(block);
         }
 
-        /// <summary>Colour of the tag's text (the tag's background keeps its material).</summary>
+        /// <summary>Colour of the tag's text, chosen by the content: the palette no longer touches it.</summary>
         public void SetLabelColor(Color color)
         {
+            m_LabelColorSet = true;
             if (m_TagLabel != null)
                 m_TagLabel.color = color;
         }
 
+        bool m_LabelColorSet;
+        bool m_ColorSet;
+
+        void OnPalette(Evaveo.MRKit.Core.Modules.ThemePalette? palette)
+        {
+            if (palette.HasValue) SetPalette(palette.Value);
+        }
+
+        /// <summary>
+        /// The XP's palette (definition: primary, accent, background): dot, halo, ripples and stem in the primary (unless
+        /// the content set a colour), tag and hover chip on the background, their text readable on it (unless the
+        /// content set the label colour). Applied on enable from <see cref="Evaveo.MRKit.Core.Modules.MRThemePalette"/>,
+        /// so points created by the content after start-up follow the theme too.
+        /// </summary>
+        public void SetPalette(Evaveo.MRKit.Core.Modules.ThemePalette palette)
+        {
+            if (!m_ColorSet) ApplyColor(palette.Primary);
+            var background = new Color(palette.Background.r, palette.Background.g, palette.Background.b, m_TagBackgroundAlpha);
+            if (m_TagBackground != null) PaintBackground(m_TagBackground.gameObject, background);
+            if (m_HoverChip != null) PaintBackground(m_HoverChip, background);
+            if (!m_LabelColorSet && m_TagLabel != null) m_TagLabel.color = palette.Text;
+            if (m_HoverLabel != null) m_HoverLabel.color = palette.Text;
+        }
+
+        // Backgrounds of the tag / chip: sprites by their colour, meshes by a property block (materials untouched).
+        // Text renderers are left out (their colour is the label's).
+        void PaintBackground(GameObject root, Color color)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.GetComponent<TMP_Text>() != null) continue;
+                if (r is SpriteRenderer sprite)
+                {
+                    sprite.color = color;
+                    continue;
+                }
+                if (r.sharedMaterial == null || !r.sharedMaterial.HasProperty(k_BaseColor)) continue;
+                var block = new MaterialPropertyBlock();
+                r.GetPropertyBlock(block);
+                block.SetColor(k_BaseColor, color);
+                r.SetPropertyBlock(block);
+            }
+        }
+
         /// <summary>The XP's colour on the dot, halo, ripples and stem (property blocks: materials untouched). Not the tag.</summary>
         public void SetColor(Color color)
+        {
+            m_ColorSet = true;
+            ApplyColor(color);
+        }
+
+        void ApplyColor(Color color)
         {
             m_HasColor = true;
             m_Color = color;

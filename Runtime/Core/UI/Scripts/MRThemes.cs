@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Evaveo.MRKit.UI
@@ -10,6 +10,16 @@ namespace Evaveo.MRKit.UI
     /// </summary>
     public static class MRThemes
     {
+        /// <summary>
+        /// Thème de l'XP en cours (fiche), posé par <c>XpBootstrap</c> au démarrage et retiré à sa fin. Tout panneau du
+        /// Kit le prend à sa création (<see cref="ApplyCurrent"/>, appelé par <see cref="MRButtonPanel"/>) : aucun
+        /// panneau du Kit ne reste au style par défaut parce que son code a oublié d'appeler <see cref="Apply"/>.
+        /// </summary>
+        public static ThemeStyleSheet Current { get; set; }
+
+        /// <summary><see cref="Current"/> sur les panneaux sous <paramref name="root"/> (rien sans thème en cours).</summary>
+        public static void ApplyCurrent(GameObject root) => Apply(root, Current);
+
         /// <summary>
         /// <paramref name="theme"/> on every <see cref="UIDocument"/> under <paramref name="root"/> (inactive ones
         /// included). Null theme or root: nothing. Best called before the panels are first shown.

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -57,6 +57,8 @@ namespace Evaveo.MRKit.UI
         void Awake()
         {
             m_Document = GetComponent<UIDocument>();
+            // Le thème de l'XP en cours d'abord ; un thème explicite (MRThemes.Apply par le contenu) passe ensuite par-dessus.
+            MRThemes.ApplyCurrent(gameObject);
             m_Grab = GetComponentInParent<MRGrabbablePanel>(true);
             Model.Title = m_Title;
             Model.OnError = message => Debug.LogError($"[MRButtonPanel] {name}: {message}", this);

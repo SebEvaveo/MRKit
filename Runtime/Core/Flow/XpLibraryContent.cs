@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -49,6 +49,7 @@ namespace Evaveo.MRKit.Flow
         GameObject m_Root;
         XpDataManifest m_Manifest;
         Dictionary<string, string> m_Stamps;
+        Dictionary<string, Dictionary<string, string>> m_Layouts;
         readonly Dictionary<string, long> m_ToDownload = new();
         readonly Dictionary<string, Texture2D> m_Thumbnails = new();
         // Un catalogue par XP : id → (publication chargée, son locator).
@@ -83,7 +84,9 @@ namespace Evaveo.MRKit.Flow
                 def != null ? def.Description ?? "" : "");
             m_Panel.Selected += _ => ShowSelected();
             m_Panel.RefreshClicked += Refresh;
+            XpHub.Back();   // revenue d'une XP : sa scène est libérée
             m_Stamps = XpData.LoadStamps();
+            m_Layouts = XpData.LoadLayouts();
 
             if (config == null || string.IsNullOrWhiteSpace(config.DataUrl))
             {
@@ -298,10 +301,18 @@ namespace Evaveo.MRKit.Flow
             m_Panel.SetDetail(detail);
             if (!compatible)
             {
-                // Diagnostic visible sans câble : l'empreinte que l'APK connaît et celle des données publiées.
-                var apkStamp = m_Stamps != null && m_Stamps.TryGetValue(e.id, out var s) ? s : "absente";
-                detail.Facts.Add(("Code de l'APK", apkStamp));
-                detail.Facts.Add(("Code publié", e.stamp ?? "—"));
+                // Diagnostic visible sans câble : ce qui manque au code de l'APK, ou les empreintes (publication ancienne).
+                if (e.layout is { Count: > 0 } && m_Layouts is { Count: > 0 })
+                {
+                    var missing = XpData.Missing(e, m_Layouts);
+                    detail.Facts.Add(("Manque à l'APK", string.Join(", ", missing.Take(6)) + (missing.Count > 6 ? $" (+{missing.Count - 6})" : "")));
+                }
+                else
+                {
+                    var apkStamp = m_Stamps != null && m_Stamps.TryGetValue(e.id, out var s) ? s : "absente";
+                    detail.Facts.Add(("Code de l'APK", apkStamp));
+                    detail.Facts.Add(("Code publié", e.stamp ?? "—"));
+                }
                 m_Panel.SetDetail(detail);
                 m_Panel.SetStatus($"APK v{Application.version} : cette expérience attend un APK plus récent.");
             }
@@ -381,12 +392,15 @@ namespace Evaveo.MRKit.Flow
                 yield break;
             }
             m_Panel.SetStatus($"Ouverture de {Label(e)}…");
+            XpHub.Launching(SceneManager.GetActiveScene().path);   // l'XP montrera « Retour au Hub »
             var scene = Addressables.LoadSceneAsync(e.scene, LoadSceneMode.Single);
+            XpHub.Opened(scene);
             yield return scene;
             // Réussi : la scène de l'XP a remplacé celle-ci, ce composant n'existe plus.
             if (scene.Status != AsyncOperationStatus.Succeeded)
             {
                 Debug.LogWarning($"XpLibraryContent: ouverture de {e.id} ratée : {scene.OperationException}");
+                XpHub.Back();
                 Fail($"{Label(e)} n'a pas pu s'ouvrir. Republiez-la depuis le Gestionnaire d'XP.");
             }
         }
@@ -470,7 +484,7 @@ namespace Evaveo.MRKit.Flow
             else Destroy(texture);
         }
 
-        bool Compatible(XpDataEntry e) => XpData.IsCompatible(e, m_Stamps);
+        bool Compatible(XpDataEntry e) => XpData.IsCompatible(e, m_Stamps, m_Layouts);
 
         static string Label(XpDataEntry e) => string.IsNullOrEmpty(e.name) ? e.id : e.name;
 

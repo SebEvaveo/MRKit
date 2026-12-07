@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -36,6 +36,57 @@ namespace Evaveo.MRKit.Core.Modules
     public interface IThemeTint
     {
         void SetColor(Color color);
+    }
+
+    /// <summary>Les couleurs de l'XP (fiche : primaire, accent, fond), pour les éléments 3D du Kit.</summary>
+    public readonly struct ThemePalette
+    {
+        public readonly Color Primary;
+        public readonly Color Accent;
+        public readonly Color Background;
+
+        public ThemePalette(Color primary, Color accent, Color background)
+        {
+            Primary = primary;
+            Accent = accent;
+            Background = background;
+        }
+
+        /// <summary>Texte lisible sur le fond : clair sur fond sombre, sombre sur fond clair.</summary>
+        public Color Text => Background.grayscale < 0.5f ? new Color(0.96f, 0.96f, 0.96f, 1f) : new Color(0.08f, 0.08f, 0.08f, 1f);
+    }
+
+    /// <summary>
+    /// Élément 3D du Kit qui suit toute la palette de l'XP (étiquettes, puces, fonds), pas seulement la couleur primaire.
+    /// Un composant du Kit qui l'implémente s'abonne à <see cref="MRThemePalette"/> : il prend la palette même s'il est
+    /// créé après le démarrage (points d'un parcours posés par le contenu).
+    /// </summary>
+    public interface IThemePalette
+    {
+        void SetPalette(ThemePalette palette);
+    }
+
+    /// <summary>
+    /// Palette de l'XP en cours, posée par le point d'entrée (<c>XpBootstrap</c>) dès que la fiche est lue et retirée à
+    /// sa fin. Les éléments créés plus tard la lisent dans <see cref="Current"/> ; <see cref="Changed"/> suit un
+    /// changement d'XP (Hub).
+    /// </summary>
+    public static class MRThemePalette
+    {
+        public static ThemePalette? Current { get; private set; }
+        public static event Action<ThemePalette?> Changed;
+
+        public static void Set(ThemePalette palette)
+        {
+            Current = palette;
+            Changed?.Invoke(palette);
+        }
+
+        public static void Clear()
+        {
+            Current = null;
+            Changed?.Invoke(null);
+        }
     }
 
     /// <summary>

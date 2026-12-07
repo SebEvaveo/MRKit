@@ -109,6 +109,7 @@ namespace Evaveo.MRKit.Editor
                 description = def.Description ?? "",
                 appVersion = def.Studio().AppVersion,
                 modules = def.Modules.Where(m => m != null && m.Enabled).Select(m => m.ModuleId).ToList(),
+                layout = TypeLayouts.ForScene(scene, new[] { AssetDatabase.GetAssetPath(def), def.Theme != null ? AssetDatabase.GetAssetPath(def.Theme) : null }),
             };
             var thumbnail = def.Thumbnail != null ? EncodePng(def.Thumbnail, 960) : null;
 

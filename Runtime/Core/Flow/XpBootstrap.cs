@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Evaveo.MRKit.Core;
 using Evaveo.MRKit.Core.Modules;
 using UnityEngine;
@@ -95,6 +95,9 @@ namespace Evaveo.MRKit.Flow
                 enabled = false;
                 return;
             }
+            // Couleurs de l'XP pour tous les éléments 3D du Kit, même ceux que le contenu créera plus tard.
+            MRThemePalette.Set(new ThemePalette(m_Definition.Primary, m_Definition.Accent, m_Definition.Background));
+            if (m_Definition.Theme != null) Evaveo.MRKit.UI.MRThemes.Current = m_Definition.Theme;
 
             if (m_WelcomePanel != null)
             {
@@ -227,6 +230,10 @@ namespace Evaveo.MRKit.Flow
         void OnDestroy()
         {
             m_Started?.End();
+            if (m_Definition != null && MRThemePalette.Current is { } p && p.Primary == m_Definition.Primary && p.Background == m_Definition.Background)
+                MRThemePalette.Clear();
+            if (m_Definition != null && Evaveo.MRKit.UI.MRThemes.Current == m_Definition.Theme)
+                Evaveo.MRKit.UI.MRThemes.Current = null;
         }
 
         /// <summary>The XP's theme on a copy of the panel settings (the shared asset is never written).</summary>
@@ -316,10 +323,13 @@ namespace Evaveo.MRKit.Flow
             m_Context.Validator = m_Content as IXpRequestValidator;
             m_Started = content;
             m_Started.Begin(m_Context);
+            if (XpHub.CanReturn && m_HubButton == null)
+                m_HubButton = XpHub.SpawnButton(board);   // ouverte depuis le Hub : bouton de retour au coin du plateau
             StartupEvents.RaiseContentStarted(gameObject, board);   // Navigateur : caméra orbitale (module Desktop).
         }
 
         bool m_DefaultAnchorPlaced;
+        Evaveo.MRKit.UI.MRButtonPanel m_HubButton;
     }
 
 }
