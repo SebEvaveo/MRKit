@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Egypte en données (contre-épreuve de la spec XP en données) : `DataXpContent` + `Content/content.json`, modules Content et Localization sur la fiche ; Showcase perd ses doublons `PoiGuide` (= `DataXpContent`) et `CutawayBox` (= `BoxCutaway` du module Content) ; restent `ScanSweep` et `BoardClipWalls`.
 - Diorama (nouveau module, ex-Experis, mêmes GUID) : maquette animée générique — `SiteBoard` (site découpé par copies de matériaux, murs, toits, jumeaux intérieurs ; chemin `ApplyView` d'Experis retiré), `SiteZone` (zone, toit = `HologramLift`), `PathMover`, `ForkTruck`, `TrailerHitch`, `DioramaCharacter`, `SeatedIK`, `AnimationRate`, `NightLight`, `FaceCamera`, `ViewPointer`, `ScreenFlipbook`, `SeasonFoliage`, `SeasonController`. Flow : `MRWelcomeLogo` (ex-`ExperisWelcomeLogo`). Content : `HologramLift.Parts`. **Experis n'a plus aucun script propre** (contenu = `DataXpContent` + `content.json`).
 - Diorama : nouveau module.
 - Showcase (nouveau module, ex-scripts d'Egypte, mêmes GUID) : `PoiGuide` (fiche unique des points, filtres par onglet, vrai/faux, visite guidée, vidéo), `CutawayBox` (coupe animée d'un modèle au pointage, shader et repère réglables), `ScanSweep` (balayage déclenché), `BoardClipWalls` (profil du terrain sur les parois de découpe du zoom) ; noms des globals shader réglables ; prises Evabox si le paquet est là (`MRKIT_EVABOX`).
