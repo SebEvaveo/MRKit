@@ -41,3 +41,9 @@ Aucun.
   variante par défaut = première clé). `LightmapVariantDriver` choisit ensuite la variante en Play. Sinon : un seul jeu.
 - Lightmaps : `<prefab>_Lightmap-<clé>-<i>_light|shadowmask` dans le dossier de cuisson, réglage Android de la fiche appliqué.
 - `Options.ByVariant = false` pour forcer un seul jeu. `LightmapVariantCapture` (scène ouverte, à la main) reste disponible.
+
+## Aperçu hors Play
+
+`LightmapVariantDriver` implémente `ILightmapPreview` (socle) : un outil Editor montre la cuisson d'une clé hors Play
+(`ShowLightmapPreview`) puis remet la scène exactement comme avant (`EndLightmapPreview`). Ex. le panneau « Époques » de
+Plateau3D. La cuisson ignore les objets non enregistrés (`HideFlags.DontSave`, ex. les oiseaux d'aperçu).

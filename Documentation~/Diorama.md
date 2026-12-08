@@ -1,5 +1,7 @@
 # Diorama — maquette animée
 
+## À quoi ça sert
+
 Composants génériques d'une maquette vivante (repris d'Experis, 2026-12-07). Aucun code d'XP : on les pose sur le prefab
 de la maquette et on règle leurs champs.
 
@@ -15,3 +17,20 @@ de la maquette et on règle leurs champs.
 | `SeasonController`, `SeasonFoliage` | Saisons de la végétation (feuillage, herbe, haies). |
 
 Les noms des globales shader de `SiteBoard` gardent le préfixe historique `_Experis*` (shaders `ExperisSiteClip`).
+
+## Réglages
+
+Aucun sur la fiche : le module ne fait que rendre ses composants disponibles. Les réglages sont les champs de chaque
+composant, sur le prefab de la maquette.
+
+## Étapes de démarrage et sorties
+
+Aucune.
+
+## Services
+
+Aucun.
+
+## Paquets requis
+
+Aucun.

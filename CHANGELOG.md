@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Documentation (2026-12-08) : Diorama et Showcase aux sections exigées (le test des docs passe) ; pages Plateau3D et UI dans le paquet (copies de référence) ; page Bibliothèques (briques du socle, Behaviour, Poi, Table, Hands, Media, Video360, Occlusion, Desktop) ; index complet ; aperçu hors Play dans Lighting.
 - Core / Hands / UI (2026-12-08, briques tirées des XP) : `Geometry2D` (tracés et polygones 2D), `PrefabInstancer` (prefabs dessinés en GPU instancing), `SnapshotHistory<T>` (annuler / refaire par instantanés, gestes) — de Glade ; `JumpFilter` (sauts de tracking) dans Hands — de Glade ; `MRRigReset` (bouton « Ma place ») et `MRUiLayer` (hiérarchie gardée sur son calque) dans UI — d'Egypte.
 - Poi / Plateau3D (2026-12-08) : matériaux du point (anneau, halo, ligne, tirets) blancs, la couleur ne vient plus que du thème ; option `m_PoiOnAnchor` de `Plateau3DVisit` : le point se pose sur l'ancrage (au sol) au lieu du haut de ce qu'il montre.
 - Lighting (2026-12-08) : `PrefabLightmaps` compile hors Editor (`ForgetApplied` sorti du bloc Editor, soleil de la scène lu par `bakingOutput`) — la publication des XP cassait.
