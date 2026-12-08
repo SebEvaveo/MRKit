@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Poi / Plateau3D (2026-12-08) : matériaux du point (anneau, halo, ligne, tirets) blancs, la couleur ne vient plus que du thème ; option `m_PoiOnAnchor` de `Plateau3DVisit` : le point se pose sur l'ancrage (au sol) au lieu du haut de ce qu'il montre.
 - Lighting (2026-12-08) : `PrefabLightmaps` compile hors Editor (`ForgetApplied` sorti du bloc Editor, soleil de la scène lu par `bakingOutput`) — la publication des XP cassait.
 - Plateau3D (2026-12-08, repris de la branche art cs:832) : murs en chantier posés sur leur base (`AnchorStates`, `AnchorView`, aperçu des époques).
 - Behaviour / DA Aquarelle (2026-12-08, repris de la branche art) : volées d'oiseaux `BirdFlocks` + `BirdOrbit` (testé, aperçu hors Play, jamais cuites : la cuisson ignore les objets `DontSave`), roulis sur place `BoatRock` (testé) ; shader Aquarelle nettoyé (option battement d'ailes `_FLAP`, modes retirés) avec son inspecteur `AquarelleShaderGUI`.

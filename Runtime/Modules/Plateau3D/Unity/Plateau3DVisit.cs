@@ -103,6 +103,8 @@ namespace Evaveo.MRKit.Plateau3D
         [SerializeField, Min(0.05f)] float m_PoiSize = 1f;
         [Tooltip("Hauteur au-dessus du haut de l'ancrage, en mètres.")]
         [SerializeField] float m_PoiLift = 0.01f;
+        [Tooltip("Coché : le point se pose sur l'ancrage lui-même (au sol). Décoché : au-dessus de ce que l'ancrage montre.")]
+        [SerializeField] bool m_PoiOnAnchor;
         [Tooltip("Couleur des points ; transparente = couleur principale de la fiche.")]
         [SerializeField] Color m_PoiColor = Color.clear;
 
@@ -560,7 +562,7 @@ namespace Evaveo.MRKit.Plateau3D
             }
         }
 
-        /// <summary>Le point au-dessus de ce que l'ancrage montre à l'époque courante, à taille constante en monde.</summary>
+        /// <summary>Le point sur l'ancrage ou au-dessus de ce qu'il montre à l'époque courante, à taille constante en monde.</summary>
         void Place(PoiEntry e)
         {
             var board = m_Board.transform;
@@ -575,7 +577,7 @@ namespace Evaveo.MRKit.Plateau3D
                 if (!any) { bounds = r.bounds; any = true; }
                 else bounds.Encapsulate(r.bounds);
             }
-            if (any) top = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+            if (any && !m_PoiOnAnchor) top = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
             var t = e.Poi.transform;
             t.SetPositionAndRotation(top + board.up * m_PoiLift, board.rotation);
             var s = Mathf.Abs(board.lossyScale.x);
