@@ -63,13 +63,14 @@ namespace Evaveo.MRKit.Lighting.Editor
             foreach (var go in root.gameObject.scene.GetRootGameObjects())
                 foreach (var l in go.GetComponentsInChildren<Light>(true))
                     if (l.bakingOutput.isBaked)
-                        lights.Add(new PrefabLightmaps.BakedLight { Light = l, BakeType = l.bakingOutput.lightmapBakeType, MixedMode = l.bakingOutput.mixedLightingMode });
+                        lights.Add(new PrefabLightmaps.BakedLight { Light = l, BakeType = l.bakingOutput.lightmapBakeType, MixedMode = l.bakingOutput.mixedLightingMode, OcclusionMaskChannel = l.bakingOutput.occlusionMaskChannel });
 
             if (!root.TryGetComponent<PrefabLightmaps>(out var store))
                 store = Undo.AddComponent<PrefabLightmaps>(root.gameObject);
             Undo.RecordObject(store, "Variante de lightmaps");
-            store.SetVariant(key, maps, slots.ToArray(), lights.ToArray(), LightmapSettings.lightmapsMode);
-            store.SetBakeStamp(DateTime.Now.ToString("yyyy-MM-dd HH:mm"), PrefabLightmapBaker.Fingerprint(root.gameObject));
+            var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+            store.SetVariant(key, maps, slots.ToArray(), lights.ToArray(), LightmapSettings.lightmapsMode, now);
+            store.SetBakeStamp(now, PrefabLightmapBaker.Fingerprint(root.gameObject));
             EditorUtility.SetDirty(store);
             PrefabUtility.RecordPrefabInstancePropertyModifications(store);
             EditorSceneManager.MarkSceneDirty(root.gameObject.scene);

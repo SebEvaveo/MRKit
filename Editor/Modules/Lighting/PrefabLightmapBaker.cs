@@ -451,7 +451,7 @@ namespace Evaveo.MRKit.Lighting.Editor
                     if (t != null && t.TryGetComponent<Light>(out var light))
                         outLights.Add(new PrefabLightmaps.BakedLight
                         {
-                            Light = light, BakeType = l.output.lightmapBakeType, MixedMode = l.output.mixedLightingMode,
+                            Light = light, BakeType = l.output.lightmapBakeType, MixedMode = l.output.mixedLightingMode, OcclusionMaskChannel = l.output.occlusionMaskChannel,
                         });
                 }
                 if (!root.TryGetComponent<PrefabLightmaps>(out var store))

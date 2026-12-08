@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Evaveo.MRKit.Core.Modules;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Evaveo.MRKit.Lighting
 {
@@ -18,7 +19,7 @@ namespace Evaveo.MRKit.Lighting
     /// avec <c>LightmapVariantCapture</c> (Editor).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class LightmapVariantDriver : MonoBehaviour
+    public sealed class LightmapVariantDriver : MonoBehaviour, ILightmapPreview
     {
         public enum Fallback
         {
@@ -110,6 +111,70 @@ namespace Evaveo.MRKit.Lighting
                 case Fallback.Default: return baked(defaultVariant) ? defaultVariant : null;
                 default: return null;
             }
+        }
+
+        // ---- Aperçu hors Play (ILightmapPreview, repris de la branche art le 2026-12-08) ----
+        sealed class PreviewState
+        {
+            public readonly Dictionary<Renderer, (int index, Vector4 scaleOffset, ShadowCastingMode shadows)> Renderers = new();
+            public LightmapData[] Maps;
+            public LightmapsMode MapsMode;
+            public Color SubtractiveShadow;
+            public readonly Dictionary<Light, LightBakingOutput> Lights = new();
+        }
+
+        PreviewState m_Preview;
+
+        /// <summary>
+        /// Montre la variante de <paramref name="key"/> hors Play (les lightmaps du prefab ne sont pas celles de la scène :
+        /// sans ça, on ne les voit qu'en Play). Relève d'abord tout ce que <see cref="PrefabLightmaps"/> touche.
+        /// </summary>
+        public bool ShowLightmapPreview(string key)
+        {
+            if (m_Lightmaps == null) m_Lightmaps = GetComponentInParent<PrefabLightmaps>(true);
+            if (m_KeySource == null)
+                foreach (var c in GetComponentsInParent<MonoBehaviour>(true))
+                    if (c is ILightmapKeySource source) { m_KeySource = source; break; }
+            var variant = Pick(key);
+            if (variant == null) return false;
+            if (m_Preview == null)
+            {
+                var s = new PreviewState
+                {
+                    Maps = LightmapSettings.lightmaps,
+                    MapsMode = LightmapSettings.lightmapsMode,
+                    SubtractiveShadow = RenderSettings.subtractiveShadowColor,
+                };
+                foreach (var r in m_Lightmaps.GetComponentsInChildren<Renderer>(true))
+                    s.Renderers[r] = (r.lightmapIndex, r.lightmapScaleOffset, r.shadowCastingMode);
+                foreach (var go in gameObject.scene.GetRootGameObjects())
+                    foreach (var l in go.GetComponentsInChildren<Light>(true)) s.Lights[l] = l.bakingOutput;
+                m_Preview = s;
+            }
+            m_Lightmaps.ForgetApplied();
+            m_Lightmaps.Apply();
+            m_Lightmaps.UseVariant(variant);
+            return true;
+        }
+
+        /// <summary>Remet la scène comme avant <see cref="ShowLightmapPreview"/>.</summary>
+        public void EndLightmapPreview()
+        {
+            var s = m_Preview;
+            m_Preview = null;
+            if (s == null) return;
+            LightmapSettings.lightmaps = s.Maps;
+            LightmapSettings.lightmapsMode = s.MapsMode;
+            RenderSettings.subtractiveShadowColor = s.SubtractiveShadow;
+            foreach (var kv in s.Renderers)
+                if (kv.Key != null)
+                {
+                    kv.Key.lightmapIndex = kv.Value.index;
+                    kv.Key.lightmapScaleOffset = kv.Value.scaleOffset;
+                    kv.Key.shadowCastingMode = kv.Value.shadows;
+                }
+            foreach (var kv in s.Lights) if (kv.Key != null) kv.Key.bakingOutput = kv.Value;
+            if (m_Lightmaps != null) m_Lightmaps.ForgetApplied();
         }
     }
 }

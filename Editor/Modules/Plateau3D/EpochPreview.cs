@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Overlays;
 using UnityEditor.SceneManagement;
+using Evaveo.MRKit.Core.Modules;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -25,6 +26,9 @@ namespace Evaveo.MRKit.Plateau3D.Editor
             public readonly Dictionary<Renderer, (bool enabled, bool block)> Renderers = new();
             public readonly HashSet<int> Existing = new();
             public int Count;
+            // lumière cuite montrée par l'aperçu (Kit Lighting, par une interface du socle : Plateau3D n'en dépend pas)
+            public ILightmapPreview Lightmaps;
+            public bool LightmapsShown;
 
             /// <summary>Objets posés par l'aperçu lui-même (échafaudages et leurs enfants).</summary>
             public int Added()
@@ -52,8 +56,11 @@ namespace Evaveo.MRKit.Plateau3D.Editor
             AssemblyReloadEvents.beforeAssemblyReload += Restore;
         }
 
-        /// <summary>Montre une époque. En Play, passe simplement par le <see cref="CarteBoard"/>.</summary>
-        public static void Show(CarteBoard board, string epochId)
+        /// <summary>
+        /// Montre une époque. En Play, passe simplement par le <see cref="CarteBoard"/>. Hors Play, montre aussi sa lumière
+        /// cuite (<see cref="ILightmapPreview"/>, ex. <c>LightmapVariantDriver</c>, comme en jeu) sauf si <paramref name="lightmaps"/> est faux (cuisson).
+        /// </summary>
+        public static void Show(CarteBoard board, string epochId, bool lightmaps = true)
         {
             if (board == null) return;
             if (Application.isPlaying) { board.ShowEpoch(epochId); return; }
@@ -67,7 +74,27 @@ namespace Evaveo.MRKit.Plateau3D.Editor
             }
             board.ShowEpoch(epochId);
             Current = epochId;
+            PutBackLightmaps(s_Snap);
+            if (lightmaps) ShowLightmaps(board, epochId);
             SceneView.RepaintAll();
+        }
+
+        /// <summary>
+        /// La variante de lightmaps de l'époque (celle que la lumière cuite choisirait en jeu), appliquée hors Play. Les
+        /// lightmaps du prefab ne sont pas celles de la scène : sans ça, on ne les voit qu'en Play.
+        /// </summary>
+        static void ShowLightmaps(CarteBoard board, string epochId)
+        {
+            var p = s_Snap.Lightmaps;
+            if (p == null) return;
+            s_Snap.LightmapsShown = p.ShowLightmapPreview(epochId);
+        }
+
+        static void PutBackLightmaps(Snapshot s)
+        {
+            if (s?.Lightmaps == null || !s.LightmapsShown) return;
+            s.Lightmaps.EndLightmapPreview();
+            s.LightmapsShown = false;
         }
 
         /// <summary>Remet la scène dans l'état d'avant l'aperçu.</summary>
@@ -77,6 +104,7 @@ namespace Evaveo.MRKit.Plateau3D.Editor
             s_Snap = null;
             Current = null;
             if (s == null || s.Board == null) return;
+            PutBackLightmaps(s);
             // ce que l'aperçu a ajouté, et seulement ça : les échafaudages posés par les AnchorView, puis les AnchorView
             // ajoutés. Jamais « tout objet nouveau » : ce qu'on a posé dans la scène pendant l'aperçu doit rester.
             foreach (var v in s.Board.GetComponentsInChildren<AnchorView>(true))
@@ -107,6 +135,11 @@ namespace Evaveo.MRKit.Plateau3D.Editor
                 foreach (var c in t.GetComponents<Component>()) if (c != null) s.Existing.Add(c.GetInstanceID());
             }
             foreach (var r in board.GetComponentsInChildren<Renderer>(true)) s.Renderers[r] = (r.enabled, r.HasPropertyBlock());
+            foreach (var c in board.GetComponentsInParent<MonoBehaviour>(true))
+                if (c is ILightmapPreview p) { s.Lightmaps = p; break; }
+            if (s.Lightmaps == null)
+                foreach (var c in board.GetComponentsInChildren<MonoBehaviour>(true))
+                    if (c is ILightmapPreview p) { s.Lightmaps = p; break; }
             s.Count = s.Scales.Count;
             s_Snap = s;
         }

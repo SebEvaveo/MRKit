@@ -37,6 +37,8 @@ namespace Evaveo.MRKit.Lighting
             public Light Light;
             public LightmapBakeType BakeType;
             public MixedLightingMode MixedMode;
+            [Tooltip("Shadowmask channel of the light (Shadowmask mode): without it the baked shadows are not read.")]
+            public int OcclusionMaskChannel;
         }
 
         /// <summary>
@@ -48,6 +50,8 @@ namespace Evaveo.MRKit.Lighting
         {
             public string Key;
             public Slot[] Slots;
+            [Tooltip("When this variant was baked (editor info).")]
+            public string BakedAt;
         }
 
         [SerializeField] Map[] m_Maps = Array.Empty<Map>();
@@ -120,7 +124,11 @@ namespace Evaveo.MRKit.Lighting
             foreach (var other in m_Variants)
                 foreach (var slot in other.Slots)
                     if (slot.Renderer != null && !chosen.Contains(slot.Renderer))
+                    {
                         slot.Renderer.lightmapIndex = -1;
+                        // no baked shadow any more in this state: its realtime shadow comes back
+                        if (m_NoRealtimeShadowsWhenBaked) slot.Renderer.shadowCastingMode = ShadowCastingMode.On;
+                    }
             foreach (var slot in m_Variants[v].Slots)
                 Point(slot);
             m_Current = key;
@@ -181,20 +189,37 @@ namespace Evaveo.MRKit.Lighting
             }
 
             // Without their baked state the lights would light the baked renderers a second time, in realtime.
+            // A prefab cannot keep a reference to a light of the scene (the sun): an empty one is the scene's sun.
+            var used = new HashSet<Light>();
             foreach (var l in m_Lights)
             {
-                if (l.Light == null)
+                var light = l.Light != null ? l.Light : SceneSun(used);
+                if (light == null)
                     continue;
-                l.Light.bakingOutput = new LightBakingOutput
+                used.Add(light);
+                var shadowmask = l.BakeType == LightmapBakeType.Mixed && l.MixedMode == MixedLightingMode.Shadowmask;
+                light.bakingOutput = new LightBakingOutput
                 {
                     isBaked = true,
                     lightmapBakeType = l.BakeType,
                     mixedLightingMode = l.MixedMode,
                     probeOcclusionLightIndex = -1,
-                    occlusionMaskChannel = -1,
+                    // Shadowmask: the baked shadows of the static objects are in this channel of the shadowmask maps
+                    occlusionMaskChannel = shadowmask ? Mathf.Clamp(l.OcclusionMaskChannel, 0, 3) : -1,
                 };
             }
             RenderSettings.subtractiveShadowColor = m_SubtractiveShadowColor;
+        }
+
+        static Light SceneSun(HashSet<Light> used)
+        {
+            var sun = RenderSettings.sun;
+            if (sun != null && !used.Contains(sun))
+                return sun;
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Directional && l.lightmapBakeType != LightmapBakeType.Realtime && !used.Contains(l))
+                    return l;
+            return null;
         }
 
 #if UNITY_EDITOR
@@ -211,7 +236,7 @@ namespace Evaveo.MRKit.Lighting
         /// Editor baker only: stores (or replaces) the variant <paramref name="key"/>; <paramref name="slots"/> index
         /// <paramref name="maps"/>. Maps no longer used by any slot are dropped, the others renumbered.
         /// </summary>
-        public void SetVariant(string key, Map[] maps, Slot[] slots, BakedLight[] lights, LightmapsMode mode)
+        public void SetVariant(string key, Map[] maps, Slot[] slots, BakedLight[] lights, LightmapsMode mode, string bakedAt = null)
         {
             var all = new List<Map>(m_Maps);
             var remapped = new Slot[slots?.Length ?? 0];
@@ -228,8 +253,8 @@ namespace Evaveo.MRKit.Lighting
             }
             var variants = new List<Variant>(m_Variants);
             var v = variants.FindIndex(x => x.Key == key);
-            if (v >= 0) variants[v] = new Variant { Key = key, Slots = remapped };
-            else variants.Add(new Variant { Key = key, Slots = remapped });
+            if (v >= 0) variants[v] = new Variant { Key = key, Slots = remapped, BakedAt = bakedAt };
+            else variants.Add(new Variant { Key = key, Slots = remapped, BakedAt = bakedAt });
 
             // drop the maps nobody points at any more (a variant baked again)
             var used = new bool[all.Count];
@@ -246,7 +271,7 @@ namespace Evaveo.MRKit.Lighting
             }
             m_Slots = Renumber(m_Slots);
             for (var i = 0; i < variants.Count; i++)
-                variants[i] = new Variant { Key = variants[i].Key, Slots = Renumber(variants[i].Slots) };
+                variants[i] = new Variant { Key = variants[i].Key, Slots = Renumber(variants[i].Slots), BakedAt = variants[i].BakedAt };
             m_Maps = kept.ToArray();
             m_Variants = variants.ToArray();
             if (lights != null) m_Lights = lights;
@@ -264,6 +289,16 @@ namespace Evaveo.MRKit.Lighting
 
         /// <summary>Editor baker only.</summary>
         public void SetDefaultVariant(string key) => m_DefaultVariant = key;
+
+        /// <summary>
+        /// Editor preview only: forgets what <see cref="Apply"/> registered (the caller put the scene's lightmaps back),
+        /// so the next <see cref="Apply"/> / <see cref="UseVariant"/> registers again.
+        /// </summary>
+        public void ForgetApplied()
+        {
+            m_Remap = null;
+            m_Current = null;
+        }
 
         /// <summary>Editor baker only.</summary>
         public void SetBakeStamp(string bakedAt, string fingerprint)

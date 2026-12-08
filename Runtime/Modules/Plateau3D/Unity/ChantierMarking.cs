@@ -60,6 +60,7 @@ namespace Evaveo.MRKit.Plateau3D
         Matrix4x4 m_Last;
         float m_LastBoard;
         int m_Seen = -1;
+        bool m_Resketch;
 
         static readonly List<ChantierMarking> s_All = new();
         static int s_Version;
@@ -80,11 +81,45 @@ namespace Evaveo.MRKit.Plateau3D
             ClearSketch();
         }
 
+        /// <summary>Réglage changé dans l'inspecteur (ou sur le prefab) : balisage et esquisse refaits tout de suite.</summary>
+        void OnValidate()
+        {
+            s_Version++;            // tous les chantiers redessinent (un groupe dépend des réglages de chacun)
+            m_Resketch = true;      // notre bloc est déjà posé : le reposer (ou le retirer) au prochain rendu
+#if UNITY_EDITOR
+            // le prefab lui-même (PF_Chantier_01) : le Kit en pose des copies sans lien (Instantiate) ; on leur recopie
+            // les réglages pour voir la modification sur les chantiers affichés
+            if (UnityEditor.EditorUtility.IsPersistent(this))
+                UnityEditor.EditorApplication.delayCall += PushToCopies;
+            UnityEditor.SceneView.RepaintAll();
+#endif
+        }
+
+#if UNITY_EDITOR
+        void PushToCopies()
+        {
+            if (this == null) return;
+            foreach (var other in s_All.ToArray())
+            {
+                if (other == null || other == this || UnityEditor.EditorUtility.IsPersistent(other)) continue;
+                if (UnityEditor.PrefabUtility.IsPartOfPrefabInstance(other)) continue;   // lié : Unity le met à jour
+                if (other.m_Stake != m_Stake) continue;                                    // copie d'un autre prefab
+                var building = new List<Renderer>(other.m_Building);
+                UnityEditor.EditorUtility.CopySerialized(this, other);
+                other.m_Building.Clear(); other.m_Building.AddRange(building);
+                other.OnValidate();
+            }
+            UnityEditor.SceneView.RepaintAll();
+        }
+#endif
+
         void OnBeginCamera(ScriptableRenderContext context, Camera cam)
         {
             if (this == null || !isActiveAndEnabled) return;
             Refresh();
             if (m_Sketch) ApplySketch();
+            else if (m_Resketch) ClearSketch();
+            m_Resketch = false;
             foreach (var (part, world) in m_Draws)
             {
                 var rp = new RenderParams(part.Mat)
@@ -226,7 +261,10 @@ namespace Evaveo.MRKit.Plateau3D
             m_Block ??= new MaterialPropertyBlock();
             foreach (var r in m_Building)
             {
-                if (r == null || r.HasPropertyBlock()) continue;   // le Kit vient de vider le bloc, ou un autre est posé : on ne l'écrase pas
+                if (r == null) continue;
+                // un bloc déjà posé n'est remplacé que s'il est le nôtre et que les réglages ont changé ; le Kit vide le
+                // bloc quand l'état change, un autre bloc (teinte d'usure…) n'est jamais écrasé
+                if (r.HasPropertyBlock() && !(m_Resketch && IsOurs(r))) continue;
                 m_Block.Clear();
                 m_Block.SetFloat(s_Marker, 1f);
                 m_Block.SetFloat(s_PigmentDensity, m_PigmentDensity);
@@ -235,16 +273,19 @@ namespace Evaveo.MRKit.Plateau3D
             }
         }
 
+        static MaterialPropertyBlock s_Probe;
+
+        static bool IsOurs(Renderer r)
+        {
+            s_Probe ??= new MaterialPropertyBlock();
+            r.GetPropertyBlock(s_Probe);
+            return s_Probe.HasFloat(s_Marker);
+        }
+
         void ClearSketch()
         {
-            if (m_Block == null) return;
-            var probe = new MaterialPropertyBlock();
             foreach (var r in m_Building)
-            {
-                if (r == null || !r.HasPropertyBlock()) continue;
-                r.GetPropertyBlock(probe);
-                if (probe.HasFloat(s_Marker)) r.SetPropertyBlock(null);
-            }
+                if (r != null && r.HasPropertyBlock() && IsOurs(r)) r.SetPropertyBlock(null);
         }
     }
 }

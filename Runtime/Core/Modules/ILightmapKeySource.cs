@@ -30,4 +30,17 @@ namespace Evaveo.MRKit.Core.Modules
     {
         void ShowLightmapKey(string key);
     }
+
+    /// <summary>
+    /// Lumière cuite qu'un outil Editor peut montrer hors Play puis remettre (Kit Lighting : <c>LightmapVariantDriver</c>).
+    /// Ex. l'aperçu des époques de Plateau3D, sans dépendre du module Lighting.
+    /// </summary>
+    public interface ILightmapPreview
+    {
+        /// <summary>Montre la cuisson de la clé (ou son repli) ; relève d'abord l'état de la scène. Faux : rien à montrer.</summary>
+        bool ShowLightmapPreview(string key);
+
+        /// <summary>Remet la scène exactement comme avant le premier <see cref="ShowLightmapPreview"/>.</summary>
+        void EndLightmapPreview();
+    }
 }
