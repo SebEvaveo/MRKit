@@ -16,7 +16,7 @@ Toujours une **copie** d'un matériau modèle (`Materials/`), jamais le modèle 
 | Bâtiment | `M_DA_Aquarelle_Batiment` | VertexPaletteRGB | Texture (`_LineTex` = atlas d'encre) |
 | Sol | `M_DA_Aquarelle_Sol` | VertexPaletteRGB | Texture (encre du sol) |
 | Végétation | `M_DA_Aquarelle_Vegetation` | VertexPaletteRGB | Aucun + coque (`_HullExtra`) |
-| Tranche des feuilles | `M_DA_Aquarelle_Papier` | SphereTest (papier seul) | Aucun |
+| Tranche des feuilles | `M_DA_Aquarelle_Papier` | Aplat, quantité 0 (papier seul) | Aucun |
 | Personnage | `M_DA_Aquarelle_Personnage` | **BaseColor** (`_BaseMap`) | Aucun + coque |
 
 ### Mode BaseColor (personnages Tripo)

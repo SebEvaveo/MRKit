@@ -1,146 +1,118 @@
 // DA Aquarelle (pack Runtime/DA/Aquarelle du paquet MRKit) : papier Canson, trait crayon / encre, touches d'aquarelle.
-// Ne depend d'aucune XP. Historique : copie R&D (2026-12-03) de Art/Shaders/Aquarelle_Step6_QuestVertexPaint.shader
-// de l'XP GalloRomaine, devenue le shader du pack le 2026-12-04. Doc : ../README.md et ../Documentation~/.
-// Aquarelle Step6 : Step5 (taches, ombres, hachures) + vertex paint Evabox, pour Quest.
-// Nouveautes par rapport a Aquarelle_Step1_Taches.shader (noms de proprietes conserves) :
-//  - Espace triplanar : Plateau (repere publie par AquarelleBoardSpace) / Objet / Monde ;
-//    en Plateau et Objet le grain reste colle a la maquette, a densite constante quand on zoome.
-//  - Contour : Aucun / Texture (_LineTex en UV, comme avant) / Coque inversee (passe Cull Front).
-//  - Atlas de motifs (_PatternTex, UV0) : briques, tuiles, joints... modulent le pigment et l'encre.
-//  - Decoupe de la loupe du Kit (_GMBoardClipOn / _GMBoardClip, BoardZoomPan).
-//  - Instancing + stereo (Single Pass Instanced), CBUFFER commun a toutes les passes (SRP Batcher).
-//  - Palette 4 pigments (R, G, B, A) avec une nuance par pigment ; le profil Evabox
-//    VP_Aquarelle_Step6.asset donne des boutons de pigments nommes dans l'outil Vertex Paint.
-//  - Grain de papier type Canson (_GrainTex : R = hauteur, G = relief eclaire) : relief du papier,
-//    pigment qui se depose dans les creux (granulation), bords de taches dechires par le grain.
-//  - Intensite progressive : la quantite peinte (force / quantite de pigment du pinceau) regle la
-//    charge en pigment, pas seulement le contour de la tache.
-//  - Vue debug Evabox : mot-cle global _DEBUG_RAW_VERTEX_COLOR = couleurs de sommets brutes.
-//  - Mode BaseColor (2026-12-04, persos Tripo) : la texture porte traits ET couleurs. Ses pixels sombres et peu
-//    satures deviennent l'encre (_LineColor) ; le reste est rejoue comme un pigment (meme traitement que
-//    VertexDirectColor : tache, cerne, grain, nuances). _BaseMap suit les UV et le tiling de _LineTex.
+// (instancing + Single Pass Instanced, SRP Batcher). Ne depend d'aucune XP. Doc : ../README.md et ../Documentation~/.
+//
+// Inspecteur : AquarelleShaderGUI (../Editor) range les reglages par sections et ne montre que ceux du mode choisi ;
+// il pose aussi les mots-cles du mode de peinture (_MASK_MODE_*).
+//
+// Modes de peinture :
+//  - Aplat               : une couleur unie (_PaintColor), quantite _FlatAmount (0 = papier nu). Blocking, papier.
+//  - Couleur libre       : couleur des sommets telle quelle (mode « couleur libre » du Vertex Paint d'Evabox).
+//  - Palette 4 pigments  : vertex paint, un pigment par canal (masque = 1 - couleur : blanc = papier vierge).
+//  - Texture couleur     : persos Tripo, la texture porte traits ET couleurs (pixels sombres peu satures = encre).
+// Encre : Aucun / Texture (_LineTex en UV) / Coque inversee (passe Cull Front), coque ajoutable aux autres modes.
+// Triplanar (pinceau, grain, hachures) : Plateau (repere publie par le projet) / Objet / Monde.
+// Globales : _AquaBoardOn / _AquaBoardWorldToLocal (repere plateau), _GMBoardClipOn / _GMBoardClip (loupe du Kit),
+// _DEBUG_RAW_VERTEX_COLOR (vue brute de l'outil Vertex Paint d'Evabox).
+// Nettoye le 2026-12-08 : modes SphereTest (devenu Aplat) et ShapeTexture, atlas de motifs, texture de hachures,
+// options « mesh noir » et « inverser le masque » retires (aucun materiau ne s'en servait).
 Shader "GodMode/DA/Aquarelle"
 {
     Properties
     {
-        [Header(Support Papier)]
-        _PaperColor ("Couleur Papier (Fond)", Color) = (0.97, 0.95, 0.90, 1)
+        // Mode de peinture : mots-cles poses par AquarelleShaderGUI (valeurs gardees : 0, 2, 3, 4).
+        [Enum(Aplat, 0, CouleurLibre, 2, Palette4Pigments, 3, TextureCouleur, 4)] _MASK_MODE ("Mode de peinture", Float) = 3
 
-        [Header(Grain du Papier _ type Canson)]
+        // Couleurs
+        _PaintColor ("Pigment 1 (aplat, ou canal R)", Color) = (0.88, 0.42, 0.25, 1)
+        _PaintColorAlt ("Pigment 1 : nuance", Color) = (0.94, 0.68, 0.30, 1)
+        _PaintColorG ("Pigment 2 (canal G)", Color) = (0.38, 0.56, 0.28, 1)
+        _PaintColorGAlt ("Pigment 2 : nuance", Color) = (0.44, 0.60, 0.21, 1)
+        _PaintColorB ("Pigment 3 (canal B)", Color) = (0.45, 0.36, 0.28, 1)
+        _PaintColorBAlt ("Pigment 3 : nuance", Color) = (0.50, 0.34, 0.24, 1)
+        _PaintColorA ("Pigment 4 (canal A)", Color) = (0.42, 0.52, 0.70, 1)
+        _PaintColorAAlt ("Pigment 4 : nuance", Color) = (0.55, 0.62, 0.74, 1)
+        _FlatAmount ("Quantite de pigment", Range(0.0, 1.0)) = 1.0
+        _ColorShiftStrength ("Melange des nuances", Range(0.0, 1.0)) = 0.55
+        _ColorShiftScale ("Taille des nuances", Float) = 0.08
+
+        // Texture couleur (persos)
+        _BaseMap ("Texture couleur (traits + couleurs)", 2D) = "white" {}
+        _BaseColorGain ("Seuil : couleur qui fait tache", Range(0.5, 3.0)) = 1.6
+        _BaseWashVariation ("Variation aquarelle", Range(0.0, 1.0)) = 0.6
+        _BaseInkLum ("Encre : luminance max", Range(0.0, 0.6)) = 0.30
+        _BaseInkSat ("Encre : saturation max", Range(0.0, 1.0)) = 0.45
+        _BaseInkSoft ("Encre : douceur du seuil", Range(0.005, 0.2)) = 0.06
+
+        // Papier
+        _PaperColor ("Couleur du papier", Color) = (0.97, 0.95, 0.90, 1)
         _GrainTex ("Grain (R hauteur, G relief eclaire)", 2D) = "gray" {}
-        _GrainScale ("Finesse du Grain (x Echelle Texture)", Range(0.5, 40.0)) = 10.0
-        _GrainRelief ("Relief du Grain", Range(0.0, 1.0)) = 0.45
-        _GrainGranulation ("Pigment dans les Creux (Granulation)", Range(0.0, 1.0)) = 0.5
-        _GrainEdge ("Bords de Tache dechires par le Grain", Range(0.0, 1.0)) = 0.35
+        _GrainScale ("Finesse du grain", Range(0.5, 40.0)) = 10.0
+        _GrainRelief ("Relief du grain", Range(0.0, 1.0)) = 0.45
+        _GrainGranulation ("Pigment dans les creux", Range(0.0, 1.0)) = 0.5
+        _GrainEdge ("Bords dechires par le grain", Range(0.0, 1.0)) = 0.35
 
-        [Header(Choix du Mode Aquarelle)]
-        [KeywordEnum(SphereTest, ShapeTexture, VertexDirectColor, VertexPaletteRGB, BaseColor)] _MASK_MODE ("Mode de Peinture", Float) = 3
+        // Tache d'aquarelle
+        _PigmentDensity ("Densite du pigment", Range(0.1, 1.5)) = 0.80
+        _InnerVariation ("Contraste de dilution", Range(0.0, 1.5)) = 0.85
+        _DryPockets ("Zones d'eau pure", Range(0.0, 1.0)) = 0.45
+        _StainThreshold ("Seuil d'apparition", Range(0.02, 0.6)) = 0.3
+        _IntensityResponse ("Reponse a l'intensite peinte", Range(0.3, 3.0)) = 1.0
+        _BrushTex ("Texture pinceau / eau (N&B)", 2D) = "gray" {}
+        _TexScale ("Echelle du pinceau", Float) = 0.08
+        _EdgeDistortion ("Bavure des bords", Range(0.0, 1.0)) = 0.30
+        _EdgeSharpness ("Fondu du bord", Range(0.002, 0.15)) = 0.02
+        _EdgeWidth ("Largeur du cerne", Range(0.01, 0.5)) = 0.20
+        _EdgeStrength ("Pigment au bord (cerne)", Range(0.0, 2.5)) = 1.25
 
-        [Header(Mode BaseColor _ texture traits et couleurs)]
-        _BaseMap ("Couleur de Base (traits + couleurs)", 2D) = "white" {}
-        _BaseColorGain ("Seuil : Couleur qui fait Tache", Range(0.5, 3.0)) = 1.6
-        _BaseWashVariation ("Variation Aquarelle autour de la Texture", Range(0.0, 1.0)) = 0.6
-        _BaseInkLum ("Encre : Luminance max", Range(0.0, 0.6)) = 0.30
-        _BaseInkSat ("Encre : Saturation max", Range(0.0, 1.0)) = 0.45
-        _BaseInkSoft ("Encre : Douceur du Seuil", Range(0.005, 0.2)) = 0.06
+        // Encre
+        [KeywordEnum(Aucun, Texture, Coque)] _OUTLINE ("Contour", Float) = 1
+        _LineColor ("Couleur de l'encre", Color) = (0.18, 0.13, 0.11, 1)
+        _LineStrength ("Opacite de l'encre", Range(0.0, 1.0)) = 0.90
+        _LinePaperBreakup ("Usure par le papier", Range(0.0, 1.0)) = 0.20
+        _LineTex ("Traits (noir sur blanc, UV0)", 2D) = "white" {}
+        _LineContrast ("Nettete du trait", Range(0.1, 3.0)) = 1.0
+        [Toggle(_HULL_EXTRA)] _HullExtra ("Ajouter la coque (silhouette)", Float) = 0
+        _OutlineWidth ("Epaisseur de la coque (m)", Range(0.0, 0.02)) = 0.002
+        _OutlineWobble ("Tremblement de la coque", Range(0.0, 1.0)) = 0.4
 
-        [Header(Espace des Textures Triplanar)]
-        [KeywordEnum(Plateau, Objet, Monde)] _TRI_SPACE ("Espace Triplanar", Float) = 0
+        // Ombres et hachures
+        [Toggle(_ENABLE_HATCHING)] _EnableHatching ("Ombres et hachures", Float) = 1
+        _ShadowThreshold ("Seuil d'ombre", Range(0.0, 1.0)) = 0.55
+        _ShadowSoftness ("Douceur de l'ombre", Range(0.01, 0.5)) = 0.15
+        _ShadowWashColor ("Lavis d'ombre : teinte", Color) = (0.65, 0.68, 0.78, 1)
+        _ShadowWashStrength ("Lavis d'ombre : intensite", Range(0.0, 1.0)) = 0.35
+        _HatchColor ("Hachures : couleur", Color) = (0.20, 0.15, 0.13, 1)
+        _HatchStrength ("Hachures : intensite", Range(0.0, 1.0)) = 0.75
+        _HatchScale ("Hachures : densite", Float) = 12.0
+        _HatchAngle ("Hachures : angle", Range(0.0, 180.0)) = 45.0
+        _HatchThickness ("Hachures : epaisseur", Range(0.05, 0.8)) = 0.32
+        _HatchWobble ("Hachures : tremblement", Range(0.0, 1.0)) = 0.35
+        [ToggleUI] _EnableCrossHatch ("Hachures croisees (ombre profonde)", Float) = 0
+        _BakedShadowThreshold ("Lightmap sans shadowmask : seuil d'ombre", Range(0.1, 1.5)) = 0.65
 
-        [Header(Pigment Principal _ Modes Sphere Shape ou Canal R)]
-        _PaintColor ("Couleur Principale (ou Canal R)", Color) = (0.88, 0.42, 0.25, 1)
-        _PaintColorAlt ("Nuance Secondaire Auto", Color) = (0.94, 0.68, 0.30, 1)
-        _ColorShiftStrength ("Melange Nuance Auto", Range(0.0, 1.0)) = 0.55
-        _ColorShiftScale ("Echelle Nuances", Float) = 0.08
+        // Occlusion (lightmap)
+        _AOWashColor ("Lavis d'occlusion : teinte", Color) = (0.62, 0.50, 0.46, 1)
+        _AOWashStrength ("Lavis d'occlusion : intensite", Range(0.0, 1.0)) = 0.6
+        _AOReference ("Luminance a decouvert", Range(0.02, 1.0)) = 0.13
+        _AOContrast ("Contraste", Range(0.3, 4.0)) = 1.4
+        _AOEdgeNoise ("Bord irregulier", Range(0.0, 1.0)) = 0.5
 
-        [Header(Palette Additionnelle _ Mode VertexPaletteRGB uniquement)]
-        _PaintColorG ("Pigment 2 (Canal Vert)", Color) = (0.38, 0.56, 0.28, 1)
-        _PaintColorGAlt ("Pigment 2 Nuance", Color) = (0.44, 0.60, 0.21, 1)
-        _PaintColorB ("Pigment 3 (Canal Bleu)", Color) = (0.45, 0.36, 0.28, 1)
-        _PaintColorBAlt ("Pigment 3 Nuance", Color) = (0.50, 0.34, 0.24, 1)
-        _PaintColorA ("Pigment 4 (Canal Alpha)", Color) = (0.42, 0.52, 0.70, 1)
-        _PaintColorAAlt ("Pigment 4 Nuance", Color) = (0.55, 0.62, 0.74, 1)
-        [Toggle] _DefaultBlackMesh ("Mesh Noir par defaut (Sinon Blanc)", Float) = 0
+        // Espace des textures triplanar
+        [KeywordEnum(Plateau, Objet, Monde)] _TRI_SPACE ("Espace triplanar", Float) = 0
 
-        [Header(Dilution et Intensite au Centre)]
-        _PigmentDensity ("Densite Moyenne", Range(0.1, 1.5)) = 0.80
-        _InnerVariation ("Contraste Dilution Interne", Range(0.0, 1.5)) = 0.85
-        _DryPockets ("Zones Tres Diluees (Eau Pure)", Range(0.0, 1.0)) = 0.45
-        _StainThreshold ("Seuil d Apparition de la Tache", Range(0.02, 0.6)) = 0.3
-        _IntensityResponse ("Reponse a l Intensite Peinte", Range(0.3, 3.0)) = 1.0
-
-        [Header(Textures Pinceau et Eau en Triplanar)]
-        _BrushTex ("Texture Grunge / Eau (N&B Seamless)", 2D) = "gray" {}
-        _TexScale ("Echelle Texture", Float) = 0.08
-        _EdgeDistortion ("Dechirure / Bavure des Bords", Range(0.0, 1.0)) = 0.30
-
-        [Header(Cerne d Eau (Edge Darkening))]
-        _EdgeSharpness ("Fondu Fibre Papier (Bord)", Range(0.002, 0.15)) = 0.02
-        _EdgeWidth ("Largeur du Cerne", Range(0.01, 0.5)) = 0.20
-        _EdgeStrength ("Concentration Pigment au Bord", Range(0.0, 2.5)) = 1.25
-
-        [Header(Atlas de Motifs (UV0) _ briques tuiles joints)]
-        _PatternTex ("Atlas de Motifs (N&B, noir = motif)", 2D) = "white" {}
-        _PatternPigment ("Motif module le Pigment", Range(0.0, 1.0)) = 0.0
-        _PatternInk ("Motif trace a l Encre", Range(0.0, 1.0)) = 0.0
-        _PatternContrast ("Nettete du Motif", Range(0.1, 3.0)) = 1.0
-
-        [Space(10)]
-        [Header(Ombres et Hachures _ Realtime et Baked)]
-        [Toggle(_ENABLE_HATCHING)] _EnableHatching ("Activer Ombres et Hachures", Float) = 1
-        _ShadowThreshold ("Seuil Entree d Ombre", Range(0.0, 1.0)) = 0.55
-        _ShadowSoftness ("Douceur Transition Ombre", Range(0.01, 0.5)) = 0.15
-        _BakedShadowThreshold ("Seuil Luminance Lightmap (Baked)", Range(0.1, 1.5)) = 0.65
-        _ShadowWashColor ("Teinte Lavis d Ombre (Aquarelle)", Color) = (0.65, 0.68, 0.78, 1)
-        _ShadowWashStrength ("Intensite Lavis d Ombre", Range(0.0, 1.0)) = 0.35
-
-        [Space(5)]
-        [Header(Occlusion Baked _ Lavis de Contact)]
-        _AOWashColor ("Teinte du Lavis d Occlusion", Color) = (0.62, 0.50, 0.46, 1)
-        _AOWashStrength ("Intensite Lavis d Occlusion", Range(0.0, 1.0)) = 0.6
-        _AOReference ("Luminance Lightmap a Decouvert", Range(0.02, 1.0)) = 0.13
-        _AOContrast ("Contraste Occlusion", Range(0.3, 4.0)) = 1.4
-        _AOEdgeNoise ("Bord Irregulier du Lavis", Range(0.0, 1.0)) = 0.5
-
-        [Space(5)]
-        [Header(Reglages des Hachures)]
-        [Toggle] _UseHatchTexture ("Utiliser Texture de Hachures (Sinon Procedural)", Float) = 0
-        _HatchTex ("Texture Hachures (Traits Noirs sur Blanc)", 2D) = "white" {}
-        _HatchColor ("Couleur des Hachures", Color) = (0.20, 0.15, 0.13, 1)
-        _HatchStrength ("Intensite des Hachures", Range(0.0, 1.0)) = 0.75
-        _HatchScale ("Densite / Echelle Hachures", Float) = 12.0
-        _HatchAngle ("Angle des Hachures (Degres)", Range(0.0, 180.0)) = 45.0
-        _HatchThickness ("Epaisseur des Traits Hachures", Range(0.05, 0.8)) = 0.32
-        _HatchWobble ("Tremblement Manuel du Trait", Range(0.0, 1.0)) = 0.35
-        [Toggle] _EnableCrossHatch ("Activer Hachures Croisees (Ombres Profondes)", Float) = 1
-
-        [Space(10)]
-        [Header(Contour _ Encre)]
-        [KeywordEnum(Aucun, Texture, Coque)] _OUTLINE ("Type de Contour", Float) = 1
-        _LineColor ("Couleur des Traits (Encre)", Color) = (0.18, 0.13, 0.11, 1)
-        _LineStrength ("Intensite / Opacite des Traits", Range(0.0, 1.0)) = 0.90
-        _LinePaperBreakup ("Usure du Trait par le Papier", Range(0.0, 1.0)) = 0.20
-        [Header(Contour Texture (UV))]
-        _LineTex ("Texture de Traits (Masque N&B)", 2D) = "white" {}
-        [Toggle] _InvertLineMask ("Inverser Masque (Cocher si Traits Blancs sur Noir)", Float) = 0
-        _LineContrast ("Nettete / Seuil du Trait", Range(0.1, 3.0)) = 1.0
-        [Header(Contour Coque Inversee)]
-        _OutlineWidth ("Epaisseur Coque (m, echelle de reference)", Range(0.0, 0.02)) = 0.002
-        _OutlineWobble ("Tremblement de la Coque", Range(0.0, 1.0)) = 0.4
-        [Toggle(_HULL_EXTRA)] _HullExtra ("Ajouter la Coque (silhouette) aux autres modes", Float) = 0
-
-        [Space(10)]
-        [Header(Options Test Sphere et Shape UV)]
-        _TestCenter ("Position Tache Test (World XYZ)", Vector) = (0, 0, 0, 0)
-        _TestRadius ("Rayon de la Flaque", Float) = 4.5
-        _TestFalloff ("Etalement de l Eau", Range(0.1, 4.0)) = 1.8
-        _ShapeTex ("Texture de Forme Aquarelle (N&B)", 2D) = "white" {}
+        // Battement d'ailes (oiseaux en vol : avant = +Z, ailes le long de X)
+        [Toggle(_FLAP)] _Flap ("Battement d'ailes", Float) = 0
+        _FlapSpeed ("Vitesse (rad/s)", Float) = 11
+        _FlapAngle ("Angle (rad)", Range(0, 1.2)) = 0.55
+        _GlideCycle ("Alternance battement / plane (rad/s)", Float) = 0.6
+        _BodyHalf ("Demi-largeur du corps (objet)", Float) = 0.04
+        _WingHalfSpan ("Demi-envergure (objet)", Float) = 0.5
+        [HideInInspector] _Phase ("Phase (par oiseau, posee par BirdFlocks)", Float) = 0
     }
 
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
-        LOD 200
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -163,7 +135,7 @@ Shader "GodMode/DA/Aquarelle"
             float4 _PaintColorBAlt;
             float4 _PaintColorA;
             float4 _PaintColorAAlt;
-            float _DefaultBlackMesh;
+            float _FlatAmount;
             float _PigmentDensity;
             float _InnerVariation;
             float _DryPockets;
@@ -175,11 +147,6 @@ Shader "GodMode/DA/Aquarelle"
             float _EdgeWidth;
             float _EdgeStrength;
 
-            float4 _PatternTex_ST;
-            float _PatternPigment;
-            float _PatternInk;
-            float _PatternContrast;
-
             float _ShadowThreshold;
             float _ShadowSoftness;
             float _BakedShadowThreshold;
@@ -190,7 +157,6 @@ Shader "GodMode/DA/Aquarelle"
             float _AOReference;
             float _AOContrast;
             float _AOEdgeNoise;
-            float _UseHatchTexture;
             float4 _HatchColor;
             float _HatchStrength;
             float _HatchScale;
@@ -200,7 +166,6 @@ Shader "GodMode/DA/Aquarelle"
             float _EnableCrossHatch;
 
             float4 _LineTex_ST;
-            float _InvertLineMask;
             float4 _LineColor;
             float _LineStrength;
             float _LineContrast;
@@ -208,15 +173,18 @@ Shader "GodMode/DA/Aquarelle"
             float _OutlineWidth;
             float _OutlineWobble;
 
-            float4 _TestCenter;
-            float _TestRadius;
-            float _TestFalloff;
-            float4 _ShapeTex_ST;
             float _BaseColorGain;
             float _BaseWashVariation;
             float _BaseInkLum;
             float _BaseInkSat;
             float _BaseInkSoft;
+
+            float _FlapSpeed;
+            float _FlapAngle;
+            float _GlideCycle;
+            float _BodyHalf;
+            float _WingHalfSpan;
+            float _Phase;
         CBUFFER_END
 
         // Globals : repere plateau (AquarelleBoardSpace, XP) et loupe (BoardZoomPan, Kit).
@@ -231,6 +199,36 @@ Shader "GodMode/DA/Aquarelle"
             if (_AquaBoardOn < 0.5) return 1.0;
             float3 c0 = float3(_AquaBoardWorldToLocal._m00, _AquaBoardWorldToLocal._m10, _AquaBoardWorldToLocal._m20);
             return 1.0 / max(1e-6, length(c0));
+        }
+
+        // Battement d'ailes (option _FLAP, 2026-12-08, repris de SH_EgypteBird) : modele sans squelette, avant = +Z,
+        // ailes le long de X. La part de l'aile au-dela du corps (|x| > _BodyHalf) tourne autour de l'axe du corps, de
+        // plus en plus vers le bout ; chaque oiseau a sa phase (_Phase, bloc de proprietes pose par BirdFlocks) et
+        // alterne battements et planes. Meme deformation dans toutes les passes (ombre et profondeur comprises).
+        void AquaFlap(inout float3 p, inout float3 n)
+        {
+            #if defined(_FLAP)
+                float glide = saturate(sin(_Time.y * _GlideCycle + _Phase) * 1.6 + 0.6);        // 0 = plane, 1 = bat
+                float ang = sin(_Time.y * _FlapSpeed + _Phase) * _FlapAngle * glide + 0.08;     // leger diedre au repos
+                float ax = abs(p.x);
+                float on = step(_BodyHalf, ax);
+                float w = saturate((ax - _BodyHalf) / max(1e-4, _WingHalfSpan - _BodyHalf));
+                float s, c;
+                sincos(ang * w, s, c);
+                float side = p.x >= 0.0 ? 1.0 : -1.0;
+                float r = max(ax - _BodyHalf, 0.0);
+                float3 q = p;
+                q.x = side * (_BodyHalf + r * c) - side * p.y * s * on;
+                q.y = p.y + r * s;
+                n = float3(n.x * c - side * n.y * s * on, n.y * c + side * n.x * s * on, n.z);
+                p = q;
+            #endif
+        }
+
+        void AquaFlapPos(inout float3 p)
+        {
+            float3 n = float3(0.0, 1.0, 0.0);
+            AquaFlap(p, n);
         }
 
         // Hors de la fenetre de la loupe : rien n'est dessine.
@@ -257,10 +255,11 @@ Shader "GodMode/DA/Aquarelle"
             #pragma vertex vert
             #pragma fragment frag
 
-            #pragma shader_feature_local _MASK_MODE_SPHERETEST _MASK_MODE_SHAPETEXTURE _MASK_MODE_VERTEXDIRECTCOLOR _MASK_MODE_VERTEXPALETTERGB _MASK_MODE_BASECOLOR
+            #pragma shader_feature_local _MASK_MODE_APLAT _MASK_MODE_VERTEXDIRECTCOLOR _MASK_MODE_VERTEXPALETTERGB _MASK_MODE_BASECOLOR
             #pragma shader_feature_local _TRI_SPACE_PLATEAU _TRI_SPACE_OBJET _TRI_SPACE_MONDE
             #pragma shader_feature_local_fragment _OUTLINE_AUCUN _OUTLINE_TEXTURE _OUTLINE_COQUE
             #pragma shader_feature_local_fragment _ENABLE_HATCHING
+            #pragma shader_feature_local_vertex _FLAP
             // Global, pose par l'outil Vertex Paint d'Evabox (Editor seulement : jamais sur un materiau).
             #pragma shader_feature_fragment _DEBUG_RAW_VERTEX_COLOR
 
@@ -291,21 +290,17 @@ Shader "GodMode/DA/Aquarelle"
                 float4 positionCS   : SV_POSITION;
                 float3 positionWS   : TEXCOORD0;
                 float3 normalWS     : TEXCOORD1;
-                float4 uvShapeLine  : TEXCOORD2;   // xy = _ShapeTex, zw = _LineTex
-                float2 uvPattern    : TEXCOORD3;
-                float3 triPos       : TEXCOORD4;   // position dans l'espace triplanar choisi
-                float3 triNrm       : TEXCOORD5;
+                float2 uvLine       : TEXCOORD2;   // _LineTex (et _BaseMap, meme tiling)
+                float3 triPos       : TEXCOORD3;   // position dans l'espace triplanar choisi
+                float3 triNrm       : TEXCOORD4;
                 float4 color        : COLOR;
-                DECLARE_LIGHTMAP_OR_SH(staticLightmapUV, vertexSH, 6);
+                DECLARE_LIGHTMAP_OR_SH(staticLightmapUV, vertexSH, 5);
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
             TEXTURE2D(_BrushTex);   SAMPLER(sampler_BrushTex);
-            TEXTURE2D(_ShapeTex);   SAMPLER(sampler_ShapeTex);
             TEXTURE2D(_LineTex);    SAMPLER(sampler_LineTex);
-            TEXTURE2D(_HatchTex);   SAMPLER(sampler_HatchTex);
-            TEXTURE2D(_PatternTex); SAMPLER(sampler_PatternTex);
             TEXTURE2D(_GrainTex);   SAMPLER(sampler_GrainTex);
             TEXTURE2D(_BaseMap);    SAMPLER(sampler_BaseMap);
 
@@ -366,16 +361,7 @@ Shader "GodMode/DA/Aquarelle"
                 return lineX * blend.x + lineY * blend.y + lineZ * blend.z;
             }
 
-            float SampleTriplanarHatchTex(float3 p, float3 blend, float scale, float angleDeg)
-            {
-                float rad = radians(angleDeg);
-                float x = SAMPLE_TEXTURE2D(_HatchTex, sampler_HatchTex, Rotate2D(p.zy * scale, rad)).r;
-                float y = SAMPLE_TEXTURE2D(_HatchTex, sampler_HatchTex, Rotate2D(p.xz * scale, rad)).r;
-                float z = SAMPLE_TEXTURE2D(_HatchTex, sampler_HatchTex, Rotate2D(p.xy * scale, rad)).r;
-                return 1.0 - (x * blend.x + y * blend.y + z * blend.z);
-            }
-
-            // densityMul : modulation du pigment par l'atlas de motifs (1 = sans effet).
+            // densityMul : modulation du pigment par le grain du papier (1 = sans effet).
             float3 ComputeWatercolorLayer(float rawMask, float3 basePigment, float3 altPigment, float organicNoise,
                                           float texMedium, float innerDilution, float colorBlendMask, float densityMul)
             {
@@ -408,6 +394,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                AquaFlap(input.positionOS.xyz, input.normalOS);
 
                 VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
                 VertexNormalInputs normInputs = GetVertexNormalInputs(input.normalOS);
@@ -415,8 +402,7 @@ Shader "GodMode/DA/Aquarelle"
                 output.positionCS = posInputs.positionCS;
                 output.positionWS = posInputs.positionWS;
                 output.normalWS   = normInputs.normalWS;
-                output.uvShapeLine = float4(TRANSFORM_TEX(input.uv, _ShapeTex), TRANSFORM_TEX(input.uv, _LineTex));
-                output.uvPattern  = TRANSFORM_TEX(input.uv, _PatternTex);
+                output.uvLine     = TRANSFORM_TEX(input.uv, _LineTex);
                 output.color      = input.color;
 
                 #if defined(_TRI_SPACE_OBJET)
@@ -474,14 +460,9 @@ Shader "GodMode/DA/Aquarelle"
                 float waterWash = smoothstep(0.5 - _DryPockets * 0.4, 0.9, washPattern);
                 float innerDilution = lerp(1.0, lerp(0.25, 1.45, waterWash), _InnerVariation);
 
-                // Atlas de motifs : 1 = motif (brique, tuile, joint), 0 = fond.
-                float pattern = 1.0 - SAMPLE_TEXTURE2D(_PatternTex, sampler_PatternTex, input.uvPattern).r;
-                pattern = saturate(pow(max(0.0, pattern), 1.0 / max(0.1, _PatternContrast)));
-                float densityMul = lerp(1.0, lerp(0.45, 1.6, pattern), _PatternPigment);
-
                 // Grain du papier : le pigment se depose dans les creux, les bords de tache s'y accrochent.
                 float2 grain = SampleTriplanarGrain(triP, triB, _TexScale * _GrainScale);
-                densityMul *= lerp(1.0, lerp(1.55, 0.6, grain.x), _GrainGranulation);
+                float densityMul = lerp(1.0, lerp(1.55, 0.6, grain.x), _GrainGranulation);
                 organicNoise += (grain.x - 0.5) * 0.6 * _GrainEdge;
 
                 float3 totalTransmittance = float3(1.0, 1.0, 1.0);
@@ -496,7 +477,7 @@ Shader "GodMode/DA/Aquarelle"
                     totalTransmittance = ComputeWatercolorLayer(paintAmount, pureBrushColor, autoAltColor, organicNoise, texMedium, innerDilution, colorBlendMask, densityMul);
 
                 #elif defined(_MASK_MODE_BASECOLOR)
-                    float3 baseCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvShapeLine.zw).rgb;
+                    float3 baseCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvLine).rgb;
                     float baseInk = BaseInkMask(baseCol);
                     // La couleur de la texture EST la teinte du lavis (pas de pigment pur reconstruit : il sature).
                     // L'aquarelle la fait seulement varier autour : dilution, granulation, cerne au bord, nuance.
@@ -510,7 +491,7 @@ Shader "GodMode/DA/Aquarelle"
                     totalTransmittance = lerp(float3(1, 1, 1), pow(clamp(baseTint, 0.02, 1.0), baseThick), baseStain);
 
                 #elif defined(_MASK_MODE_VERTEXPALETTERGB)
-                    float4 masks = (_DefaultBlackMesh > 0.5) ? input.color : (1.0 - input.color);
+                    float4 masks = 1.0 - input.color;   // blanc = papier vierge
                     if (masks.r > 0.01)
                         totalTransmittance *= ComputeWatercolorLayer(masks.r, _PaintColor.rgb, _PaintColorAlt.rgb, organicNoise, texMedium, innerDilution, colorBlendMask, densityMul);
                     if (masks.g > 0.01)
@@ -525,14 +506,9 @@ Shader "GodMode/DA/Aquarelle"
                     if (masks.a > 0.01)
                         totalTransmittance *= ComputeWatercolorLayer(masks.a, _PaintColorA.rgb, _PaintColorAAlt.rgb, -organicNoise * 0.8, 1.0 - texLarge, innerDilution, 1.0 - colorBlendMask, densityMul);
 
-                #elif defined(_MASK_MODE_SHAPETEXTURE)
-                    float baseMask = SAMPLE_TEXTURE2D(_ShapeTex, sampler_ShapeTex, input.uvShapeLine.xy).r;
-                    totalTransmittance = ComputeWatercolorLayer(baseMask, _PaintColor.rgb, _PaintColorAlt.rgb, organicNoise, texMedium, innerDilution, colorBlendMask, densityMul);
-
                 #else
-                    float dist = distance(input.positionWS, _TestCenter.xyz);
-                    float baseMask = saturate(1.0 - (dist - _TestRadius) / max(0.05, _TestFalloff));
-                    totalTransmittance = ComputeWatercolorLayer(baseMask, _PaintColor.rgb, _PaintColorAlt.rgb, organicNoise, texMedium, innerDilution, colorBlendMask, densityMul);
+                    // Aplat (mode par defaut) : la meme quantite partout, 0 = papier nu.
+                    totalTransmittance = ComputeWatercolorLayer(_FlatAmount, _PaintColor.rgb, _PaintColorAlt.rgb, organicNoise, texMedium, innerDilution, colorBlendMask, densityMul);
                 #endif
 
                 // Relief du grain sur le papier ET sur la peinture (la lumiere accroche les dents du papier).
@@ -590,20 +566,10 @@ Shader "GodMode/DA/Aquarelle"
                         float3 shadowWash = lerp(float3(1.0, 1.0, 1.0), _ShadowWashColor.rgb, shadowAmount * _ShadowWashStrength);
                         finalColor *= shadowWash;
 
-                        float hatch1 = 0.0;
+                        float hatch1 = ProceduralHatchTriplanar(triP, triB, _HatchScale, _HatchAngle, _HatchThickness, texMedium);
                         float hatch2 = 0.0;
-                        if (_UseHatchTexture > 0.5)
-                        {
-                            hatch1 = SampleTriplanarHatchTex(triP, triB, _HatchScale * 0.1, _HatchAngle);
-                            if (_EnableCrossHatch > 0.5)
-                                hatch2 = SampleTriplanarHatchTex(triP, triB, _HatchScale * 0.1, _HatchAngle + 75.0);
-                        }
-                        else
-                        {
-                            hatch1 = ProceduralHatchTriplanar(triP, triB, _HatchScale, _HatchAngle, _HatchThickness, texMedium);
-                            if (_EnableCrossHatch > 0.5)
-                                hatch2 = ProceduralHatchTriplanar(triP + float3(1.3, 2.1, 0.7), triB, _HatchScale * 1.15, _HatchAngle + 70.0, _HatchThickness * 0.85, texLarge);
-                        }
+                        if (_EnableCrossHatch > 0.5)
+                            hatch2 = ProceduralHatchTriplanar(triP + float3(1.3, 2.1, 0.7), triB, _HatchScale * 1.15, _HatchAngle + 70.0, _HatchThickness * 0.85, texLarge);
 
                         float paperBreak = smoothstep(0.15, 0.65, texFine);
                         float combinedHatch = saturate(hatch1 * shadowAmount + hatch2 * deepShadowAmount);
@@ -612,13 +578,13 @@ Shader "GodMode/DA/Aquarelle"
                     }
                 #endif
 
-                // 4. ENCRE : motif de l'atlas, puis contour texture (UV)
+                // 4. ENCRE : contour texture (UV) et traits de la texture couleur
                 float paperErosion = lerp(1.0, smoothstep(0.15, 0.75, texFine), _LinePaperBreakup);
-                float inkAlpha = pattern * _PatternInk;
+                float inkAlpha = 0.0;
 
                 #if defined(_OUTLINE_TEXTURE)
-                    float rawLineSample = SAMPLE_TEXTURE2D(_LineTex, sampler_LineTex, input.uvShapeLine.zw).r;
-                    float lineMask = (_InvertLineMask > 0.5) ? rawLineSample : (1.0 - rawLineSample);
+                    float rawLineSample = SAMPLE_TEXTURE2D(_LineTex, sampler_LineTex, input.uvLine).r;
+                    float lineMask = 1.0 - rawLineSample;
                     lineMask = saturate(pow(max(0.0, lineMask), 1.0 / max(0.1, _LineContrast)));
                     inkAlpha = max(inkAlpha, lineMask);
                 #endif
@@ -650,6 +616,7 @@ Shader "GodMode/DA/Aquarelle"
             #pragma fragment OutlineFrag
             #pragma shader_feature_local _OUTLINE_AUCUN _OUTLINE_TEXTURE _OUTLINE_COQUE
             #pragma shader_feature_local _HULL_EXTRA
+            #pragma shader_feature_local_vertex _FLAP
             #pragma multi_compile_instancing
 
             struct Attributes
@@ -682,10 +649,12 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
                 #if defined(_OUTLINE_COQUE) || defined(_HULL_EXTRA)
+                    float3 restOS = input.positionOS.xyz;
+                    AquaFlap(input.positionOS.xyz, input.normalOS);
                     float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                     float3 normalWS = normalize(TransformObjectToWorldNormal(input.normalOS));
-                    // Tremblement stable (par position objet) : trait a main levee, pas de scintillement.
-                    float wobble = lerp(1.0, 0.4 + 1.2 * Hash13(input.positionOS.xyz * 97.0), _OutlineWobble);
+                    // Tremblement stable (par position objet au repos) : trait a main levee, pas de scintillement.
+                    float wobble = lerp(1.0, 0.4 + 1.2 * Hash13(restOS * 97.0), _OutlineWobble);
                     positionWS += normalWS * _OutlineWidth * wobble * AquaBoardScale();
                     output.positionWS = positionWS;
                     output.positionCS = TransformWorldToHClip(positionWS);
@@ -720,6 +689,7 @@ Shader "GodMode/DA/Aquarelle"
             #pragma vertex ShadowPassVertex
             #pragma fragment ShadowPassFragment
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma shader_feature_local_vertex _FLAP
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
@@ -745,6 +715,7 @@ Shader "GodMode/DA/Aquarelle"
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
+                AquaFlap(input.positionOS.xyz, input.normalOS);
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
 
@@ -784,6 +755,7 @@ Shader "GodMode/DA/Aquarelle"
             #pragma vertex DepthOnlyVertex
             #pragma fragment DepthOnlyFragment
             #pragma multi_compile_instancing
+            #pragma shader_feature_local_vertex _FLAP
 
             struct Attributes
             {
@@ -805,6 +777,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                AquaFlapPos(input.positionOS.xyz);
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 return output;
@@ -833,7 +806,7 @@ Shader "GodMode/DA/Aquarelle"
             HLSLPROGRAM
             #pragma vertex MetaVert
             #pragma fragment MetaFrag
-            #pragma shader_feature_local _MASK_MODE_SPHERETEST _MASK_MODE_SHAPETEXTURE _MASK_MODE_VERTEXDIRECTCOLOR _MASK_MODE_VERTEXPALETTERGB _MASK_MODE_BASECOLOR
+            #pragma shader_feature_local _MASK_MODE_APLAT _MASK_MODE_VERTEXDIRECTCOLOR _MASK_MODE_VERTEXPALETTERGB _MASK_MODE_BASECOLOR
             #pragma shader_feature EDITOR_VISUALIZATION
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
@@ -876,7 +849,7 @@ Shader "GodMode/DA/Aquarelle"
             {
                 float3 albedo = _PaperColor.rgb;
                 #if defined(_MASK_MODE_VERTEXPALETTERGB)
-                    float4 m = (_DefaultBlackMesh > 0.5) ? input.color : (1.0 - input.color);
+                    float4 m = 1.0 - input.color;
                     m = saturate(m) * 0.8;
                     albedo *= lerp(1.0, _PaintColor.rgb,  m.r);
                     albedo *= lerp(1.0, _PaintColorG.rgb, m.g);
@@ -900,4 +873,6 @@ Shader "GodMode/DA/Aquarelle"
             ENDHLSL
         }
     }
+
+    CustomEditor "Evaveo.MRKit.DA.AquarelleShaderGUI"
 }

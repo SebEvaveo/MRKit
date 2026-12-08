@@ -10,7 +10,8 @@ Scène de référence : `Samples/Scene_Reference/DA_Aquarelle_Reference.unity` (
 
 | Dossier | Contenu |
 |---|---|
-| `Shaders/` | `DA_Aquarelle.shader` (`GodMode/DA/Aquarelle`) ; `VP_DA_Aquarelle.asset` = profil Vertex Paint d'Evabox (4 pigments nommés) |
+| `Shaders/` | `DA_Aquarelle.shader` (`GodMode/DA/Aquarelle`), modes de peinture **Palette 4 pigments** (vertex paint), **Texture couleur** (persos), **Aplat** (couleur unie, blocking ; quantité 0 = papier nu), **Couleur libre** ; `VP_DA_Aquarelle.asset` = profil Vertex Paint d'Evabox (4 pigments nommés). Option **Battement d'ailes** (`_FLAP`, 2026-12-08) pour les oiseaux en vol : modèle sans squelette, avant +Z, ailes le long de X ; même déformation dans toutes les passes ; phase par oiseau `_Phase` (bloc de propriétés, posé par exemple par `BirdFlocks` du Kit GodMode) |
+| `Editor/` | `AquarelleShaderGUI` : inspecteur des matériaux (2026-12-08) — sections repliables à la URP Lit, seuls les réglages du mode choisi, pastilles pigment + nuance sur une ligne ; pose les mots-clés du mode. Asmdef `Evaveo.MRKit.DA.Aquarelle.Editor` (Core RP Editor). Nettoyage du même jour : modes SphereTest (→ Aplat) et ShapeTexture, atlas de motifs, texture de hachures, « mesh noir », « inverser le masque » retirés |
 | `Materials/` | **modèles** à copier par projet : `M_DA_Aquarelle_Batiment`, `_Sol`, `_Vegetation`, `_Papier`, `_Personnage` (mode BaseColor) |
 | `Textures/` | communes à la DA : grain Canson (`_PaperGrain_DT`), pinceau / eau (`_Brush`), hachures (`_Hatch`) |
 | `Samples/` | `Scene_Reference/` (scène, modèles, encres, matériaux) ; `Perso_Garcon/` (perso Tripo complet, avec ses sources) |

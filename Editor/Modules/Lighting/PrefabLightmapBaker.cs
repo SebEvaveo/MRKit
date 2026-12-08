@@ -260,6 +260,8 @@ namespace Evaveo.MRKit.Lighting.Editor
         {
             if (r == null || !r.enabled || !r.gameObject.activeInHierarchy)
                 return false;
+            if ((r.gameObject.hideFlags & HideFlags.DontSave) != 0)   // preview objects (birds…): they move
+                return false;
             if (!r.TryGetComponent<MeshFilter>(out var mf) || mf.sharedMesh == null ||
                 !mf.sharedMesh.HasVertexAttribute(VertexAttribute.TexCoord1))
                 return false;

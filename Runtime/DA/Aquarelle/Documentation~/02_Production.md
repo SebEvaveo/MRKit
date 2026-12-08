@@ -33,13 +33,23 @@ trait peut porter.
    d'UV tombe sur du blanc) ; textures en Clamp. `WIDTH` / `DARK` en tête du script règlent l'épaisseur.
 3. Couleur : vertex paint 4 pigments (palette Bâtiment de la Bible), à la main avec l'outil Vertex Paint d'Evabox
    (profil `VP_DA_Aquarelle`) ou par script. Repeindre ne demande pas de rebake.
-   **Par script : canal blanc = papier vierge**, pigment = 1 − valeur (`_DefaultBlackMesh` = 0). Écrire l'intensité
+   **Par script : canal blanc = papier vierge**, pigment = 1 − valeur. Écrire l'intensité
    telle quelle met les 4 pigments partout (tout vire au brun rouille). Exemple : GalloRomaine `gr_houses.py`.
 
 ## Végétation (arbres, bosquets, buissons)
 
 Même modèle que les bâtiments (`da_aquarelle_models.py`), contour **coque** (`_HullExtra`, normales lissées), pas
 d'encre texture ; vert + olive côté ombre, un tiers en roux.
+
+## Oiseau en vol (2026-12-08, exemple : `GalloRomaine/Art/Characters/NPC/Bird`)
+
+- Modèle low-poly sans squelette, **avant = +Z, ailes le long de X**, envergure 1 m, trois segments par aile (le
+  battement plie l'aile selon |x|). Normales **lissées** : la coque d'encre suit la silhouette sans se fendre.
+- Vertex paint en VertexPaletteRGB (masque = 1 − couleur) : dos et ailes en pigment R, ventre en pigment G. Pas d'UV
+  utile.
+- Matériau : copie de `M_DA_Aquarelle_Vegetation`, contour **Coque** (silhouette à l'encre, ~0,6 mm), case
+  **Battement d'ailes** cochée (`_BodyHalf` = demi-largeur du corps, `_WingHalfSpan` = demi-envergure, en unités du
+  modèle). Mobile : jamais cuit, ombre temps réel.
 
 ## Sol (feuille du carnet)
 
