@@ -32,3 +32,12 @@ Aucun.
   - **repli** d'une clé non cuite : variante précédente puis suivante dans l'ordre de la source (défaut), précédente,
     suivante, variante par défaut, ou rien.
 - Un module qui veut piloter des lightmaps implémente `ILightmapKeySource` : il ne dépend pas de Lighting.
+
+## Cuisson par variante automatique (2026-12-08)
+
+- **« Cuire l'éclairage »** (`XpExtensions.Bake(id)`) cuit **une variante par clé** quand le prefab cuit contient une source
+  qui sait montrer un état dans l'Editor (`ILightmapKeyPreview`, socle ; ex. `CarteBoard` : l'époque) avec au moins deux
+  clés : chaque clé est montrée, cuite, puis rangée comme variante de `PrefabLightmaps` (anciennes cuissons oubliées,
+  variante par défaut = première clé). `LightmapVariantDriver` choisit ensuite la variante en Play. Sinon : un seul jeu.
+- Lightmaps : `<prefab>_Lightmap-<clé>-<i>_light|shadowmask` dans le dossier de cuisson, réglage Android de la fiche appliqué.
+- `Options.ByVariant = false` pour forcer un seul jeu. `LightmapVariantCapture` (scène ouverte, à la main) reste disponible.

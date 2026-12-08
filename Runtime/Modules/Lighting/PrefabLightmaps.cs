@@ -253,6 +253,18 @@ namespace Evaveo.MRKit.Lighting
             m_Mode = mode;
         }
 
+        /// <summary>Editor baker only: forgets every bake (single and variants) before a full bake by variant.</summary>
+        public void ClearBake()
+        {
+            m_Maps = Array.Empty<Map>();
+            m_Slots = Array.Empty<Slot>();
+            m_Variants = Array.Empty<Variant>();
+            m_Lights = Array.Empty<BakedLight>();
+        }
+
+        /// <summary>Editor baker only.</summary>
+        public void SetDefaultVariant(string key) => m_DefaultVariant = key;
+
         /// <summary>Editor baker only.</summary>
         public void SetBakeStamp(string bakedAt, string fingerprint)
         {

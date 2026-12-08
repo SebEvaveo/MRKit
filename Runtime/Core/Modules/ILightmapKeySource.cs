@@ -21,4 +21,13 @@ namespace Evaveo.MRKit.Core.Modules
 
         event Action<string> LightmapKeyChanged;
     }
+
+    /// <summary>
+    /// Source qui sait montrer un état sur-le-champ, dans l'Editor (Kit Lighting : cuisson d'une variante par clé de
+    /// <see cref="ILightmapKeySource.LightmapKeyOrder"/>, dans l'ordre). Ex. <c>CarteBoard</c> : montre l'époque.
+    /// </summary>
+    public interface ILightmapKeyPreview : ILightmapKeySource
+    {
+        void ShowLightmapKey(string key);
+    }
 }

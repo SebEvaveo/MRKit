@@ -12,7 +12,7 @@ namespace Evaveo.MRKit.Plateau3D
     /// les casques par une clé de l'état partagé (<see cref="Bind"/>) ; sans contexte, il reste local.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CarteBoard : MonoBehaviour, Evaveo.MRKit.Core.Modules.ILightmapKeySource
+    public sealed class CarteBoard : MonoBehaviour, Evaveo.MRKit.Core.Modules.ILightmapKeyPreview
     {
         [Tooltip("carte.json du kit Plateau 3D (copie dans Content/ de l'XP).")]
         [SerializeField] TextAsset m_Carte;
@@ -55,6 +55,8 @@ namespace Evaveo.MRKit.Plateau3D
                 return ids;
             }
         }
+        void Evaveo.MRKit.Core.Modules.ILightmapKeyPreview.ShowLightmapKey(string key) => ShowEpoch(key);
+
         event Action<string> Evaveo.MRKit.Core.Modules.ILightmapKeySource.LightmapKeyChanged
         {
             add => EpochChanged += value;

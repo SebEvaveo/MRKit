@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using Evaveo.MRKit.Core.Modules;
 
 namespace Evaveo.MRKit.Lighting.Editor
 {
@@ -59,6 +60,13 @@ namespace Evaveo.MRKit.Lighting.Editor
             public Func<Renderer, bool> Include;
             /// <summary>Called on the temporary instance before the bake (e.g. a roof that must not shade the inside).</summary>
             public Action<GameObject> Prepare;
+            /// <summary>
+            /// One bake per state when the prefab holds an <see cref="ILightmapKeyPreview"/> with two keys or more (the
+            /// epochs of a Plateau 3D board…): each key is shown, baked and stored as a variant of
+            /// <see cref="PrefabLightmaps"/> (picked at runtime by <c>LightmapVariantDriver</c>). False: one bake of the
+            /// prefab as it is.
+            /// </summary>
+            public bool ByVariant = true;
             /// <summary>Called with "OK …" / "ERREUR …" when the bake is over.</summary>
             public Action<string> Done;
         }
@@ -70,6 +78,12 @@ namespace Evaveo.MRKit.Lighting.Editor
         static Options s_Options;
         static SceneSetup[] s_Setup;
         static GameObject s_Instance;
+        // bake by variant: the keys, the one being baked, what each bake gave (copied out at once)
+        static ILightmapKeyPreview s_Preview;
+        static List<string> s_Keys;
+        static int s_KeyIndex;
+        static readonly List<(string key, PrefabLightmaps.Map[] maps, List<(string path, int index, Vector4 st)> slots)> s_Captured = new();
+        static List<(string path, LightBakingOutput output)> s_Lights;
 
         public static bool Busy => s_PrefabPath != null;
 
@@ -128,6 +142,43 @@ namespace Evaveo.MRKit.Lighting.Editor
 
             s_Instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
             settings.aoMaxDistance = Mathf.Max(1e-4f, options.AoFraction * BoundsOf(s_Instance).size.magnitude);
+            s_PrefabPath = prefabPath;
+            s_OutFolder = outFolder;
+            s_Options = options;
+            s_Preview = null;
+            s_Keys = null;
+            s_KeyIndex = 0;
+            s_Captured.Clear();
+            s_Lights = null;
+            if (options.ByVariant)
+            {
+                foreach (var c in s_Instance.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    if (c is ILightmapKeyPreview p && p.LightmapKeyOrder != null && p.LightmapKeyOrder.Count >= 2)
+                    {
+                        s_Preview = p;
+                        s_Keys = new List<string>(p.LightmapKeyOrder);
+                        break;
+                    }
+                }
+            }
+            var (baked, probeLit) = PrepareRenderers();
+            if (!StartBake())
+                return "ERREUR la cuisson n'a pas démarré";
+            return s_Keys != null
+                ? $"OK cuisson lancée par variante ({string.Join(", ", s_Keys)}) : « {s_Keys[0]} » d'abord, {baked} renderers cuits, dans {Path.GetFileName(prefabPath)}"
+                : $"OK cuisson lancée : {baked} renderers cuits, {probeLit} petits éclairés comme mobiles, dans {Path.GetFileName(prefabPath)}";
+        }
+
+        /// <summary>
+        /// Shows the current key (bake by variant), then sets which renderers take a lightmap (Contribute GI, receive
+        /// GI) on the temporary instance: what a key hides is out of its bake.
+        /// </summary>
+        static (int baked, int probeLit) PrepareRenderers()
+        {
+            var options = s_Options;
+            if (s_Keys != null)
+                s_Preview.ShowLightmapKey(s_Keys[s_KeyIndex]);
             var baked = 0;
             var probeLit = 0;
             foreach (var r in s_Instance.GetComponentsInChildren<MeshRenderer>(true))
@@ -160,22 +211,22 @@ namespace Evaveo.MRKit.Lighting.Editor
                         GameObjectUtility.GetStaticEditorFlags(r.gameObject) & ~StaticEditorFlags.ContributeGI);
             }
 
-            EditorSceneManager.SaveScene(scene, $"{outFolder}/{k_TempName}.unity");
-            s_PrefabPath = prefabPath;
-            s_OutFolder = outFolder;
-            s_Options = options;
+            return (baked, probeLit);
+        }
+
+        static bool StartBake()
+        {
+            EditorSceneManager.SaveScene(s_Instance.scene, $"{s_OutFolder}/{k_TempName}.unity");
             // Never twice: a bake left half done (its temporary files deleted under it) kept its handler, and the next
             // bake's end then ran Store twice -- the second time with no prefab, deleting the lightmaps just stored
             // (Experis V2, 2026-11-10: 14 lightmaps lost, the whole plateau dark).
             Lightmapping.bakeCompleted -= OnBakeCompleted;
             Lightmapping.bakeCompleted += OnBakeCompleted;
-            if (!Lightmapping.BakeAsync())
-            {
-                Lightmapping.bakeCompleted -= OnBakeCompleted;
-                Finish("ERREUR la cuisson n'a pas démarré");
-                return "ERREUR la cuisson n'a pas démarré";
-            }
-            return $"OK cuisson lancée : {baked} renderers cuits, {probeLit} petits éclairés comme mobiles, dans {Path.GetFileName(prefabPath)}";
+            if (Lightmapping.BakeAsync())
+                return true;
+            Lightmapping.bakeCompleted -= OnBakeCompleted;
+            Finish("ERREUR la cuisson n'a pas démarré");
+            return false;
         }
 
         /// <summary>Texels the renderer's surface would get at <paramref name="resolution"/> texels per world unit.</summary>
@@ -254,7 +305,7 @@ namespace Evaveo.MRKit.Lighting.Editor
             var upToDate = string.IsNullOrEmpty(store.Fingerprint) || store.Fingerprint == fingerprint;
             var when = string.IsNullOrEmpty(store.BakedAt) ? "date inconnue" : store.BakedAt;
             return (true, upToDate,
-                $"{store.MapCount} lightmap(s), {store.SlotCount} renderers cuits, le {when}"
+                $"{store.MapCount} lightmap(s), " + (store.Variants.Count > 0 ? $"{store.Variants.Count} variantes ({string.Join(", ", System.Linq.Enumerable.Select(store.Variants, v => v.Key))})" : $"{store.SlotCount} renderers cuits") + $", le {when}"
                 + (upToDate ? (string.IsNullOrEmpty(store.Fingerprint) ? " (fraîcheur non vérifiable : recuire une fois)" : "")
                             : " — plateau modifié depuis : à recuire"));
         }
@@ -326,7 +377,20 @@ namespace Evaveo.MRKit.Lighting.Editor
             string result;
             try
             {
-                result = Store();
+                if (s_Keys != null)
+                {
+                    var err = CaptureVariant();
+                    if (err == null && ++s_KeyIndex < s_Keys.Count)
+                    {
+                        Debug.Log($"OK variante « {s_Keys[s_KeyIndex - 1]} » cuite ; « {s_Keys[s_KeyIndex]} » ({s_KeyIndex + 1}/{s_Keys.Count})");
+                        PrepareRenderers();
+                        StartBake();
+                        return;
+                    }
+                    result = err ?? StoreVariants();
+                }
+                else
+                    result = Store();
             }
             catch (Exception e)
             {
@@ -402,6 +466,93 @@ namespace Evaveo.MRKit.Lighting.Editor
                            "Voir la console, puis GameObjectUtility.RemoveMonoBehavioursWithMissingScript.";
                 return $"OK cuisson terminée : {lightmaps.Length} lightmaps, {outSlots.Count} renderers, " +
                        $"{outLights.Count} lumières, dans {s_OutFolder}";
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>The bake of the current key, copied out of the temporary folder; null if fine, else "ERREUR …".</summary>
+        static string CaptureVariant()
+        {
+            var key = s_Keys[s_KeyIndex];
+            var lightmaps = LightmapSettings.lightmaps;
+            if (lightmaps == null || lightmaps.Length == 0)
+                return $"ERREUR variante « {key} » : la cuisson n'a produit aucune lightmap";
+            var baseName = Path.GetFileNameWithoutExtension(s_PrefabPath);
+            if (s_KeyIndex == 0)
+                foreach (var old in AssetDatabase.FindAssets(baseName + "_Lightmap", new[] { s_OutFolder }))
+                    AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(old));
+            var maps = new PrefabLightmaps.Map[lightmaps.Length];
+            for (var i = 0; i < lightmaps.Length; i++)
+            {
+                maps[i] = new PrefabLightmaps.Map
+                {
+                    Color = CopyTexture(lightmaps[i].lightmapColor, $"{baseName}_Lightmap-{key}-{i}_light"),
+                    Direction = CopyTexture(lightmaps[i].lightmapDir, $"{baseName}_Lightmap-{key}-{i}_dir"),
+                    ShadowMask = CopyTexture(lightmaps[i].shadowMask, $"{baseName}_Lightmap-{key}-{i}_shadowmask"),
+                };
+            }
+            // only what this key shows: a hidden renderer keeps the index of another bake
+            var slots = new List<(string path, int index, Vector4 st)>();
+            foreach (var r in s_Instance.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.enabled && r.gameObject.activeInHierarchy && r.lightmapIndex >= 0 && r.lightmapIndex < lightmaps.Length)
+                    slots.Add((PathOf(r.transform), r.lightmapIndex, r.lightmapScaleOffset));
+            }
+            s_Captured.Add((key, maps, slots));
+            if (s_Lights == null)
+            {
+                s_Lights = new List<(string, LightBakingOutput)>();
+                foreach (var l in s_Instance.GetComponentsInChildren<Light>(true))
+                    if (l.bakingOutput.isBaked)
+                        s_Lights.Add((PathOf(l.transform), l.bakingOutput));
+            }
+            return null;
+        }
+
+        /// <summary>Every variant into the prefab's <see cref="PrefabLightmaps"/> (older bakes forgotten).</summary>
+        static string StoreVariants()
+        {
+            var root = PrefabUtility.LoadPrefabContents(s_PrefabPath);
+            try
+            {
+                if (!root.TryGetComponent<PrefabLightmaps>(out var store))
+                    store = root.AddComponent<PrefabLightmaps>();
+                store.ClearBake();
+                var outLights = new List<PrefabLightmaps.BakedLight>();
+                foreach (var l in s_Lights ?? new List<(string, LightBakingOutput)>())
+                {
+                    var t = Resolve(root.transform, l.path);
+                    if (t != null && t.TryGetComponent<Light>(out var light))
+                        outLights.Add(new PrefabLightmaps.BakedLight
+                        {
+                            Light = light, BakeType = l.output.lightmapBakeType, MixedMode = l.output.mixedLightingMode,
+                        });
+                }
+                var lines = new List<string>();
+                var mapCount = 0;
+                foreach (var (key, maps, slots) in s_Captured)
+                {
+                    var outSlots = new List<PrefabLightmaps.Slot>();
+                    foreach (var sl in slots)
+                    {
+                        var t = Resolve(root.transform, sl.path);
+                        if (t != null && t.TryGetComponent<Renderer>(out var r))
+                            outSlots.Add(new PrefabLightmaps.Slot { Renderer = r, Lightmap = sl.index, ScaleOffset = sl.st });
+                    }
+                    store.SetVariant(key, maps, outSlots.ToArray(), outLights.ToArray(), LightmapsMode.NonDirectional);
+                    lines.Add($"{key} {outSlots.Count}");
+                    mapCount += maps.Length;
+                }
+                store.SetDefaultVariant(s_Keys[0]);
+                store.SetBakeStamp(DateTime.Now.ToString("yyyy-MM-dd HH:mm"), Fingerprint(root));
+                PrefabUtility.SaveAsPrefabAsset(root, s_PrefabPath, out var saved);
+                if (!saved)
+                    return $"ERREUR lightmaps cuites mais prefab non enregistré ({s_PrefabPath}) : script manquant ? Voir la console.";
+                return $"OK cuisson terminée : {s_Captured.Count} variantes ({string.Join(", ", lines)} renderers), " +
+                       $"{mapCount} lightmaps, dans {s_OutFolder}";
             }
             finally
             {
@@ -500,6 +651,10 @@ namespace Evaveo.MRKit.Lighting.Editor
             var folder = s_OutFolder;
             s_PrefabPath = null;
             s_Instance = null;
+            s_Preview = null;
+            s_Keys = null;
+            s_Captured.Clear();
+            s_Lights = null;
             var done = s_Options?.Done;
             s_Options = null;
             try
