@@ -6,7 +6,8 @@
         "Unity.XR.Interaction.Toolkit",
         "Unity.XR.CoreUtils",
         "Unity.TextMeshPro",
-        "Evaveo.MRKit.Rig"
+        "Evaveo.MRKit.Rig",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
