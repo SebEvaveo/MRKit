@@ -16,6 +16,9 @@ namespace Evaveo.MRKit.Plateau3D
             public Transform T;
             public Piece Piece;
             public Vector3 Scale;
+            public Vector3 Position;
+            /// <summary>Bas des meshes de la pièce dans son propre repère (murs en chantier : écrasés depuis là).</summary>
+            public float BaseY;
             public Renderer[] Renderers;
         }
 
@@ -50,7 +53,8 @@ namespace Evaveo.MRKit.Plateau3D
                 var p = t == transform ? Piece.None : AnchorStates.PieceOf(t.name);
                 if (p != Piece.None)
                 {
-                    m_Groups.Add(new PieceGroup { T = t, Piece = p, Scale = t.localScale, Renderers = t.GetComponentsInChildren<Renderer>(true) });
+                    m_Groups.Add(new PieceGroup { T = t, Piece = p, Scale = t.localScale, Position = t.localPosition, BaseY = BaseOf(t),
+                                                  Renderers = t.GetComponentsInChildren<Renderer>(true) });
                     continue; // tout ce qui est dessous appartient à cette pièce
                 }
                 var r = t.GetComponent<Renderer>();
@@ -74,6 +78,23 @@ namespace Evaveo.MRKit.Plateau3D
             m_Collected = true;
         }
 
+        /// <summary>Plus bas point des meshes sous <paramref name="t"/>, dans le repère local de <paramref name="t"/>.</summary>
+        static float BaseOf(Transform t)
+        {
+            var min = float.PositiveInfinity;
+            var toLocal = t.worldToLocalMatrix;
+            foreach (var mf in t.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var b = mf.sharedMesh.bounds;
+                var m = toLocal * mf.transform.localToWorldMatrix;
+                for (var k = 0; k < 8; k++)
+                    min = Mathf.Min(min, m.MultiplyPoint3x4(new Vector3((k & 1) == 0 ? b.min.x : b.max.x, (k & 2) == 0 ? b.min.y : b.max.y,
+                                                                       (k & 4) == 0 ? b.min.z : b.max.z)).y);
+            }
+            return float.IsInfinity(min) ? 0f : min;
+        }
+
         public void Apply(AnchorState state, StateLook look, Color dirtyTint, Color ruinTint, GameObject scaffoldPrefab)
         {
             if (!m_Collected) Collect();
@@ -84,7 +105,11 @@ namespace Evaveo.MRKit.Plateau3D
                 if (g.T == null) continue;
                 var on = look.Shows(g.Piece);
                 g.T.gameObject.SetActive(on);
-                g.T.localScale = g.Piece == Piece.Murs ? new Vector3(g.Scale.x, g.Scale.y * look.WallHeight, g.Scale.z) : g.Scale;
+                var walls = g.Piece == Piece.Murs;
+                g.T.localScale = walls ? new Vector3(g.Scale.x, g.Scale.y * look.WallHeight, g.Scale.z) : g.Scale;
+                g.T.localPosition = walls
+                    ? g.Position + g.T.localRotation * new Vector3(0f, AnchorStates.WallBaseOffset(g.BaseY, g.Scale.y, look.WallHeight), 0f)
+                    : g.Position;
                 if (on) Tint(g.Renderers, look.Wear, dirtyTint, ruinTint);
             }
             foreach (var r in m_Loose)

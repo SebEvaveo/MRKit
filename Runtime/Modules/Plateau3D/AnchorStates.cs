@@ -54,6 +54,15 @@ namespace Evaveo.MRKit.Plateau3D
 
         public static string ToId(AnchorState s) => Ids[(int)s];
 
+        /// <summary>
+        /// Murs en chantier : ils sont écrasés en hauteur (fraction <paramref name="wallHeight"/>) depuis leur BASE, pas
+        /// depuis le pivot de la pièce. Renvoie le décalage vertical à ajouter à la position de la pièce (dans son repère
+        /// local, échelle comprise) : <paramref name="baseY"/> = bas des murs dans le repère de la pièce,
+        /// <paramref name="scaleY"/> = son échelle y au repos. Sans ce décalage, des murs qui partent au-dessus du pivot
+        /// (théâtre sur son assise, cella sur le podium) s'enfoncent dans les fondations (2026-12-08).
+        /// </summary>
+        public static float WallBaseOffset(float baseY, float scaleY, float wallHeight) => baseY * scaleY * (1f - wallHeight);
+
         public static StateLook Look(AnchorState s, float chantierHeight = 0.5f)
         {
             switch (s)

@@ -23,6 +23,7 @@ namespace Evaveo.MRKit.Plateau3D.Editor
             public CarteBoard Board;
             public readonly Dictionary<GameObject, bool> Active = new();
             public readonly Dictionary<Transform, Vector3> Scales = new();
+            public readonly Dictionary<Transform, Vector3> Positions = new();   // murs en chantier : recalés sur leur base
             public readonly Dictionary<Renderer, (bool enabled, bool block)> Renderers = new();
             public readonly HashSet<int> Existing = new();
             public int Count;
@@ -114,6 +115,7 @@ namespace Evaveo.MRKit.Plateau3D.Editor
                 if (!s.Existing.Contains(v.GetInstanceID()))
                     Object.DestroyImmediate(v);
             foreach (var kv in s.Scales) if (kv.Key != null) kv.Key.localScale = kv.Value;
+            foreach (var kv in s.Positions) if (kv.Key != null && kv.Key.localPosition != kv.Value) kv.Key.localPosition = kv.Value;
             foreach (var kv in s.Renderers)
                 if (kv.Key != null)
                 {
@@ -131,6 +133,7 @@ namespace Evaveo.MRKit.Plateau3D.Editor
             {
                 s.Active[t.gameObject] = t.gameObject.activeSelf;
                 s.Scales[t] = t.localScale;
+                s.Positions[t] = t.localPosition;
                 s.Existing.Add(t.gameObject.GetInstanceID());
                 foreach (var c in t.GetComponents<Component>()) if (c != null) s.Existing.Add(c.GetInstanceID());
             }

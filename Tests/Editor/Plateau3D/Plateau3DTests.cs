@@ -41,6 +41,18 @@ namespace Evaveo.MRKit.Plateau3D.Tests
         }
 
         [Test]
+        public void ChantierWallsKeepTheirBase()
+        {
+            // murs de 1 a 20 m, echelle 2, montes a 40 % : le bas reste a 1 (x2), le haut descend a 1 + 19 x 0,4
+            float baseY = 1f, topY = 20f, s = 2f, k = 0.4f;
+            var off = AnchorStates.WallBaseOffset(baseY, s, k);
+            Assert.AreEqual(baseY * s, off + baseY * s * k, 1e-5f);
+            Assert.AreEqual((baseY + (topY - baseY) * k) * s, off + topY * s * k, 1e-5f);
+            Assert.AreEqual(0f, AnchorStates.WallBaseOffset(0f, s, k));
+            Assert.AreEqual(0f, AnchorStates.WallBaseOffset(baseY, s, 1f));
+        }
+
+        [Test]
         public void UnknownStateIsRejected() => Assert.IsFalse(AnchorStates.TryParse("ruine", out _));
 
         [Test]
