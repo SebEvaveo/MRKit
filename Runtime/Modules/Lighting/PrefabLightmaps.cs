@@ -217,9 +217,19 @@ namespace Evaveo.MRKit.Lighting
             if (sun != null && !used.Contains(sun))
                 return sun;
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (l.type == LightType.Directional && l.lightmapBakeType != LightmapBakeType.Realtime && !used.Contains(l))
+                if (l.type == LightType.Directional && l.bakingOutput.lightmapBakeType != LightmapBakeType.Realtime && !used.Contains(l))
                     return l;
             return null;
+        }
+
+        /// <summary>
+        /// Editor preview only: forgets what <see cref="Apply"/> registered (the caller put the scene's lightmaps back),
+        /// so the next <see cref="Apply"/> / <see cref="UseVariant"/> registers again.
+        /// </summary>
+        public void ForgetApplied()
+        {
+            m_Remap = null;
+            m_Current = null;
         }
 
 #if UNITY_EDITOR
@@ -289,16 +299,6 @@ namespace Evaveo.MRKit.Lighting
 
         /// <summary>Editor baker only.</summary>
         public void SetDefaultVariant(string key) => m_DefaultVariant = key;
-
-        /// <summary>
-        /// Editor preview only: forgets what <see cref="Apply"/> registered (the caller put the scene's lightmaps back),
-        /// so the next <see cref="Apply"/> / <see cref="UseVariant"/> registers again.
-        /// </summary>
-        public void ForgetApplied()
-        {
-            m_Remap = null;
-            m_Current = null;
-        }
 
         /// <summary>Editor baker only.</summary>
         public void SetBakeStamp(string bakedAt, string fingerprint)
