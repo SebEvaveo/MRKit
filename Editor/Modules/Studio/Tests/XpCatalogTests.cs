@@ -72,9 +72,10 @@ namespace Evaveo.MRKit.Editor.Tests
             Assert.IsNotNull(asmdef);
             StringAssert.Contains("Evaveo.MRKit.Core", asmdef.text);
             StringAssert.Contains("Evaveo.MRKit.UI", asmdef.text);
-            var content = System.IO.File.ReadAllText(root + "/Dev/Scripts/MuseeContent.cs");
-            StringAssert.Contains("public sealed class MuseeContent : MonoBehaviour, IXpContent", content);
-            StringAssert.Contains("namespace GodMode.XP.Musee", content);
+            // XP sans code (2026-12-07) : pas de MuseeContent, l'entrée est XpContent du Kit ; un ancrage vide évite le
+            // warning de l'asmdef sans script.
+            Assert.IsFalse(System.IO.File.Exists(root + "/Dev/Scripts/MuseeContent.cs"), "MuseeContent.cs");
+            StringAssert.Contains("namespace GodMode.XP.Musee", System.IO.File.ReadAllText(root + "/Dev/Scripts/MuseeAssembly.cs"));
             var def = AssetDatabase.LoadAssetAtPath<ExperienceDefinition>(root + "/Musee.asset");
             Assert.IsNotNull(def);
             Assert.AreEqual("Musee", def.Id);

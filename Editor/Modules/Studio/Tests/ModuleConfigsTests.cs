@@ -52,7 +52,7 @@ namespace Evaveo.MRKit.Editor.Tests
             {
                 var config = (ModuleConfig)Activator.CreateInstance(type);
                 Assert.AreEqual(config.ModuleId, config.CreateModule()?.Id, type.Name);
-                Assert.AreEqual(1, config.CurrentVersion, type.Name);
+                Assert.GreaterOrEqual(config.CurrentVersion, 1, type.Name);   // v2+ : format monté avec Upgrade (ex. Localization)
             }
         }
 
