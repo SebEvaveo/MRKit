@@ -6,6 +6,11 @@ Usage :
   python -I tripo_multiview.py balance
   python -I tripo_multiview.py run  <dossier_vues | image.png> <dossier_sortie> [--geometry detailed] [--pbr] ...
   python -I tripo_multiview.py fetch <task_id> <dossier_sortie>
+  python -I tripo_multiview.py rigcheck <task_id_generation> <dossier_sortie>
+  python -I tripo_multiview.py rig <task_id_generation> <dossier_sortie> [--spec mixamo] [--rig-type biped]
+Rig (2026-12-08) : routes /animations/rig-check et /animations/rig (SDK Tripo, apiv3), a partir de l'id de la
+generation (pas de nouvel envoi d'image). Versions de rig : v1.0-20240301 (biped), v2.5-20260210, v3.0-20260909
+(humanoide). spec : tripo | mixamo | actorcore (toutes versions), unity | unreal | vrm (v2.5 / v3.0).
 Dossier : vues cherchees en *_{front,left,back,right}.png, front obligatoire. Fichier : image-to-model.
 """
 import argparse
@@ -67,7 +72,7 @@ _S = requests.Session()     # connexion gardee ouverte : pas de nouvelle poignee
 
 
 def call(method, path, **kw):
-    if method == "POST" and path.startswith("/generation"):
+    if method == "POST" and path.startswith(("/generation", "/animations")):
         # la commande est PAYEE meme si la reponse se perd : on la passe sur une connexion chaude, verifiee juste avant
         for i in range(10):
             try:
@@ -163,6 +168,16 @@ def main():
     fetch = sub.add_parser("fetch")
     fetch.add_argument("task_id")
     fetch.add_argument("out", type=Path)
+    check = sub.add_parser("rigcheck")
+    check.add_argument("task_id")
+    check.add_argument("out", type=Path)
+    rig = sub.add_parser("rig")
+    rig.add_argument("task_id")
+    rig.add_argument("out", type=Path)
+    rig.add_argument("--model", default="v3.0-20260909")
+    rig.add_argument("--spec", default="mixamo")
+    rig.add_argument("--rig-type", default="biped")
+    rig.add_argument("--format", default="glb")
     a = ap.parse_args()
 
     if a.cmd == "balance":
@@ -170,6 +185,29 @@ def main():
         return
     if a.cmd == "fetch":
         download(call("GET", f"/tasks/{a.task_id}"), a.out)
+        return
+
+    if a.cmd in ("rigcheck", "rig"):
+        before = call("GET", "/account/balance")
+        if a.cmd == "rigcheck":
+            endpoint, body = "/animations/rig-check", {"original_model_task_id": a.task_id}
+        else:
+            endpoint = "/animations/rig"
+            body = {"original_model_task_id": a.task_id, "model": a.model, "spec": a.spec,
+                    "rig_type": a.rig_type, "out_format": a.format}
+        print("POST", endpoint, json.dumps(body))
+        task_id = call("POST", endpoint, json=body)["task_id"]
+        print("task", task_id, flush=True)
+        a.out.mkdir(parents=True, exist_ok=True)
+        (a.out / f"{a.cmd}_request.json").write_text(json.dumps(dict(body, task_id=task_id), indent=2), encoding="utf-8")
+        task = wait(task_id)
+        after = call("GET", "/account/balance")
+        print("status", task["status"], "| credits", task.get("credits_consumed"), "| solde", before, "->", after)
+        print("output", json.dumps(task.get("output"), ensure_ascii=False)[:800])
+        if task["status"] != "success":
+            (a.out / f"{a.cmd}_task.json").write_text(json.dumps(task, indent=2, ensure_ascii=False), encoding="utf-8")
+            sys.exit(1)
+        download(task, a.out)
         return
 
     body = {"model": a.model, "geometry_quality": a.geometry,

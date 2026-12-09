@@ -191,6 +191,10 @@ namespace Evaveo.MRKit.Lighting.Editor
                     continue;
                 }
                 GameObjectUtility.SetStaticEditorFlags(r.gameObject, flags | StaticEditorFlags.ContributeGI);
+                // A baked renderer loses its realtime shadow at runtime (PrefabLightmaps: it is in the shadowmask); left
+                // in the scene, that state baked the next pass without cast shadows (GalloRomaine, 2026-12-08).
+                if (r.shadowCastingMode == ShadowCastingMode.Off)
+                    r.shadowCastingMode = ShadowCastingMode.On;
                 if (options.MinTexels > 0f && !Flat(r) && Texels(r, options.Resolution) < options.MinTexels)
                 {
                     r.receiveGI = ReceiveGI.LightProbes;
@@ -270,7 +274,7 @@ namespace Evaveo.MRKit.Lighting.Editor
                 if (m == null || m.renderQueue >= (int)RenderQueue.AlphaTest + 50)
                     return false;
             }
-            return r.GetComponentInParent<Animator>(true) == null;
+            return !BakeExclude.IsMobile(r);   // under a BakeExclude or an Animator: it moves
         }
 
         /// <summary>

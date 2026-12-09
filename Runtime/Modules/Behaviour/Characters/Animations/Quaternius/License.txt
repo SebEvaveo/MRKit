@@ -1,0 +1,19 @@
+Quaternius — Universal Animation Library 1 et 2, versions Standard (gratuites).
+UAL1 : https://quaternius.com/packs/universalanimationlibrary.html (copie Standard du store Godot, téléchargée le 2026-11-02)
+UAL2 : https://opengameart.org/content/universal-animation-library-2 (téléchargée le 2026-11-02)
+
+-------------------------------------------------------
+License:
+CC0 1.0 Universal (CC0 1.0) 
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+------------------------------------------------------
+Models by @Quaternius
+Consider supporting me on Patreon!
+
+https://www.patreon.com/quaternius
+
+-------------------------------------------------------
+Join the Discord Server:
+https://discord.gg/vJqnRUYRfT

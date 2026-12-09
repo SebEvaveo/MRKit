@@ -75,11 +75,21 @@ namespace Evaveo.MRKit.Plateau3D
 
         void LateUpdate()
         {
-            if (m_Camera == null) return;
+            if (m_Camera == null || HeadsetActive()) return;     // en VR, la caméra est au casque : on n'y touche pas
             var rot = Quaternion.Euler(m_Pitch, m_Yaw, 0);
             m_Camera.transform.position = m_Target - rot * Vector3.forward * m_Distance;
             m_Camera.transform.rotation = rot;
             m_Camera.nearClipPlane = Mathf.Min(0.01f, m_Distance * 0.05f);
+        }
+
+        static readonly List<UnityEngine.XR.XRDisplaySubsystem> s_Displays = new();
+
+        /// <summary>Un casque affiche (affichage XR en marche) : le banc d'essai bureau ne pilote plus la caméra (2026-12-08).</summary>
+        static bool HeadsetActive()
+        {
+            SubsystemManager.GetSubsystems(s_Displays);
+            foreach (var d in s_Displays) if (d.running) return true;
+            return false;
         }
 
         // ------------------------------------------------------------------ actions
