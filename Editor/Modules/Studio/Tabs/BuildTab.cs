@@ -10,7 +10,7 @@ using UnityEngine.UIElements;
 namespace Evaveo.MRKit.Editor
 {
     /// <summary>
-    /// Page « Casques » (ex-onglet Build ; livraison, supports et builds PC / web : page Livraison) : autour des boutons
+    /// Bas de la page « Builds » (le tableau des supports en haut : DeliveryTab) : autour des boutons
     /// de build APK de la fenêtre, les options (IL2CPP rapide, scripts seuls, VR), ce qu'il faut savoir avant de builder
     /// (dernier APK, durée du dernier build, cache des shaders), les vérifications avant build (une bloquante grise les
     /// boutons, sauf « Builder quand même ») et l'historique des builds de l'XP.

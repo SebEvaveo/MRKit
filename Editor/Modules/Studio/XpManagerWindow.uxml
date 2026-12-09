@@ -1,6 +1,11 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ue="UnityEditor.UIElements">
     <ui:VisualElement class="xp-window">
-        <ui:VisualElement class="xp-body">
+        <!-- Deux espaces : les XP une par une, ou les Hubs et la publication de tout le projet -->
+        <ui:VisualElement class="xp-spaces">
+            <ui:Button name="space-xp" text="Expériences" class="xp-space" tooltip="Une XP : sa fiche, ses modules, ses builds." />
+            <ui:Button name="space-hubs" text="Hubs et publication" class="xp-space" tooltip="Tout le projet : rebuild des Hubs, publication des XP en données, file en cours." />
+        </ui:VisualElement>
+        <ui:VisualElement name="xp-body" class="xp-body">
             <!-- Colonne 1 : catalogue des XP -->
             <ui:VisualElement class="xp-sidebar">
                 <ui:Label text="EXPÉRIENCES" class="xp-sidebar-title" />
@@ -48,10 +53,9 @@
 
                         <ui:ScrollView name="modules-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
 
-                        <ui:ScrollView name="delivery-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
-
                         <ui:ScrollView name="tab-build" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page">
-                            <ui:Label text="APK du casque" class="xp-title" />
+                            <ui:VisualElement name="delivery-root" />
+                            <ui:Label text="Casque : APK" class="xp-title" />
                             <ui:Label name="build-info" class="xp-build-info xp-info-block" />
                             <ui:VisualElement class="xp-row">
                                 <ui:Toggle name="build-dev" label="Development build" />
@@ -63,10 +67,10 @@
                                 <ui:Button name="btn-folder" text="Dossier des APK" />
                             </ui:VisualElement>
 
-                            <ui:Label text="Options du build APK" class="xp-title" />
+                            <ui:Label text="Casque : options du build" class="xp-title" />
                             <ui:VisualElement name="build-extra" />
 
-                            <ui:Label text="Casques" class="xp-title" />
+                            <ui:Label text="Casque : appareils branchés" class="xp-title" />
                             <ui:VisualElement name="device-list" class="xp-row xp-devices" />
                             <ui:VisualElement class="xp-row">
                                 <ui:Button name="btn-install" text="Installer le dernier APK" />
@@ -81,12 +85,11 @@
                         </ui:ScrollView>
 
                         <ui:ScrollView name="optimisation-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
-
-                        <ui:ScrollView name="hubs-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:ScrollView name="hubs-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-hubs-space" />
 
         <!-- Barre de statut : dernier message, journal dépliable -->
         <ui:VisualElement name="status" class="xp-status">

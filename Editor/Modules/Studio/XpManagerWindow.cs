@@ -9,7 +9,8 @@ namespace Evaveo.MRKit.Editor
 {
     /// <summary>
     /// Gestionnaire d'XP : catalogue des XP à gauche, en-tête de l'XP choisie, navigation verticale par catégorie
-    /// (Fiche, Modules, Livraison, Casques, Optimisation, Langues, Éclairage… puis Hubs, pour tout le projet), barre de statut et journal en bas.
+    /// (Fiche, Modules, Builds, Optimisation, Langues, Éclairage…) ; en haut, deux espaces :
+    /// « Expériences » (tout ça) et « Hubs et publication » (tout le projet : <see cref="HubsTab"/>), barre de statut et journal en bas.
     /// Aucune logique ici : chaque bouton appelle une action statique du kit (« OK … » / « ERREUR … »).
     /// Les titres de section (<c>.xp-title</c>) posés par les onglets sont regroupés en cartes (<see cref="Cardify"/>).
     /// </summary>
@@ -18,6 +19,10 @@ namespace Evaveo.MRKit.Editor
         const string Folder = "Packages/com.evaveo.mrkit/Editor/Modules/Studio";
         const string k_TabPref = "GodMode.XpManager.Tab";
         const string k_SelectedPref = "GodMode.XpManager.Selected";
+        const string k_SpacePref = "GodMode.XpManager.Hubs";
+        // Roots that are not pages of the navigation: shown on another page (delivery → Builds) or in their own space.
+        static readonly Dictionary<string, string> k_HostPage = new() { ["delivery-root"] = "tab-build", ["hubs-root"] = "hubs-root" };
+        bool m_HubsSpace;
 
         /// <summary>Id de l'XP sélectionnée dans la fenêtre (vide si aucune).</summary>
         internal static string SelectedId => EditorPrefs.GetString(k_SelectedPref, "");
@@ -28,10 +33,8 @@ namespace Evaveo.MRKit.Editor
         {
             ("page-presentation", "Fiche", "d_ScriptableObject Icon"),
             ("modules-root", "Modules", "d_Package Manager"),
-            ("delivery-root", "Livraison", "d_BuildSettings.Web.Small"),
-            ("tab-build", "Casques", "d_BuildSettings.Android.Small"),
+            ("tab-build", "Builds", "d_BuildSettings.Standalone.Small"),
             ("optimisation-root", "Optimisation", "d_Profiler.CPU"),
-            ("hubs-root", "Hubs (projet)", "d_BuildSettings.Standalone.Small"),
         };
 
         // Pages de la navigation : celles de base, puis celles des onglets apportés par un module ([XpTabForModule]).
@@ -140,12 +143,16 @@ namespace Evaveo.MRKit.Editor
             {
                 tab.Build(ui.Q(rootName), Say);
                 m_Tabs.Add(tab);
-                m_TabPage[tab] = rootName;
+                m_TabPage[tab] = k_HostPage.TryGetValue(rootName, out var host) ? host : rootName;
                 m_PageTab[rootName] = tab.GetType();
             }
             AddToolSections();
             foreach (var (page, _, _) in m_Pages)
                 Cardify(PageContent(page), 0);
+            Cardify(ui.Q("delivery-root"), 0);
+            Cardify(PageContent("hubs-root"), 0);
+            ui.Q<Button>("space-xp").clicked += () => ShowSpace(false);
+            ui.Q<Button>("space-hubs").clicked += () => ShowSpace(true);
 
             PendingModuleAdd.Finished -= OnModuleAddFinished;
             PendingModuleAdd.Finished += OnModuleAddFinished;
@@ -153,6 +160,23 @@ namespace Evaveo.MRKit.Editor
             ShowPage(Mathf.Clamp(EditorPrefs.GetInt(k_TabPref, 0), 0, m_Pages.Count - 1));
             Say("Prêt.");
             Refresh(EditorPrefs.GetString(k_SelectedPref, null));
+            ShowSpace(EditorPrefs.GetBool(k_SpacePref, false));
+        }
+
+        /// <summary>« Expériences » (liste, XP sélectionnée et ses pages) ou « Hubs et publication » (tout le projet).</summary>
+        void ShowSpace(bool hubs)
+        {
+            m_HubsSpace = hubs;
+            EditorPrefs.SetBool(k_SpacePref, hubs);
+            var ui = rootVisualElement;
+            ui.Q("xp-body").style.display = hubs ? DisplayStyle.None : DisplayStyle.Flex;
+            ui.Q("hubs-root").style.display = hubs ? DisplayStyle.Flex : DisplayStyle.None;
+            ui.Q("space-xp").EnableInClassList("xp-space--on", !hubs);
+            ui.Q("space-hubs").EnableInClassList("xp-space--on", hubs);
+            if (hubs)
+                foreach (var tab in m_Tabs.Where(t => m_TabPage.TryGetValue(t, out var p) && p == "hubs-root"))
+                    tab.Show(null);
+            else ShowTabs();
         }
 
         // ---------------------------------------------------------------- Navigation
@@ -401,7 +425,7 @@ namespace Evaveo.MRKit.Editor
         void ShowStaleTabs()
         {
             if (m_TabPage.Count == 0) return;
-            var page = m_Pages[m_Page].page;
+            var page = m_HubsSpace ? "hubs-root" : m_Pages[m_Page].page;
             var def = m_Selected == null ? null : XpCatalog.Find(m_Selected);
             foreach (var tab in m_Tabs)
             {
@@ -452,9 +476,7 @@ namespace Evaveo.MRKit.Editor
         {
             var builtIn = new HashSet<System.Type>(TabsWithRoots().Select(t => t.tab.GetType()));
             var pages = rootVisualElement.Q("xp-pages");
-            // Après les pages de l'XP, avant « Hubs (projet) » qui reste en dernier.
-            var at = m_Pages.FindIndex(p => p.page == "hubs-root");
-            if (at < 0) at = m_Pages.Count;
+            var at = m_Pages.Count;
             foreach (var type in TypeCache.GetTypesWithAttribute<XpTabForModuleAttribute>()
                          .Where(t => typeof(IXpTab).IsAssignableFrom(t) && !t.IsAbstract && !builtIn.Contains(t))
                          .OrderBy(t => t.FullName))

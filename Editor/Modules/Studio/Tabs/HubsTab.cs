@@ -100,7 +100,7 @@ namespace Evaveo.MRKit.Editor
             var hubs = XpSupports.Hubs();
             if (hubs.Count == 0)
             {
-                m_Hubs.Add(Note("Aucun Hub : passer une fiche en « APK unique (le Hub) » (page Livraison)."));
+                m_Hubs.Add(Note("Aucun Hub : passer une fiche en « APK unique (le Hub) » (page Builds de cette XP)."));
                 return;
             }
             m_Hubs.Add(Header("Hub"));
@@ -124,7 +124,7 @@ namespace Evaveo.MRKit.Editor
                         var id = hub.Id;
                         var p = platform;
                         var rebuild = new Button(() => Enqueue($"build du Hub {id} {PlatformSupport.Label(p)}",
-                            new[] { (XpDataPublishQueue.JobKind.BuildHub, id, p) })) { text = "Rebuild" };
+                            new[] { (XpDataPublishQueue.JobKind.Build, id, p) })) { text = "Rebuild" };
                         rebuild.SetEnabled(!busy);
                         buttons.Add(rebuild);
                         if (Open(id, p, line.LastBuild) is { } open)
@@ -147,7 +147,7 @@ namespace Evaveo.MRKit.Editor
                 return null;
             return platform switch
             {
-                XpPlatform.Headset => new Button(() => Say(XpBuild.Install(id))) { text = "Installer", tooltip = "Sur les casques cochés (page Casques)." },
+                XpPlatform.Headset => new Button(() => Say(XpBuild.Install(id))) { text = "Installer", tooltip = "Sur les casques cochés (page Builds de l’XP)." },
                 XpPlatform.Desktop => new Button(() =>
                 {
                     var exe = XpBuild.LastDesktop(id);
@@ -162,7 +162,7 @@ namespace Evaveo.MRKit.Editor
         static IEnumerable<(XpDataPublishQueue.JobKind, string, XpPlatform)> HubBuilds(ExperienceDefinition hub)
         {
             var targets = XpModules.TargetPlatforms(hub);
-            return PlatformSupport.Each.Where(p => (targets & p) != 0).Select(p => (XpDataPublishQueue.JobKind.BuildHub, hub.Id, p));
+            return PlatformSupport.Each.Where(p => (targets & p) != 0).Select(p => (XpDataPublishQueue.JobKind.Build, hub.Id, p));
         }
 
         static IEnumerable<(XpDataPublishQueue.JobKind, string, XpPlatform)> AllHubBuilds() =>

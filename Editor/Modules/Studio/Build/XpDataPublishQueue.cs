@@ -22,7 +22,7 @@ namespace Evaveo.MRKit.Editor
         const string LastKey = "Evaveo.MRKit.PublishQueue.Last";
 
         /// <summary>Nature d'un travail de la file.</summary>
-        public enum JobKind { Publish, BuildHub }
+        public enum JobKind { Publish, Build }
 
         [Serializable]
         sealed class Job
@@ -131,7 +131,7 @@ namespace Evaveo.MRKit.Editor
         }
 
         static string Describe(Job j) =>
-            $"{(j.kind == JobKind.BuildHub ? "build Hub " : "")}{j.xpId} {PlatformSupport.Label((XpPlatform)j.platform)}";
+            $"{(j.kind == JobKind.Build ? "build " : "")}{j.xpId} {PlatformSupport.Label((XpPlatform)j.platform)}";
 
         static void Step()
         {
