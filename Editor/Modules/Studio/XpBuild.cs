@@ -418,6 +418,9 @@ namespace Evaveo.MRKit.Editor
             if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) return $"ERREUR scène de {id} introuvable.";
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
                 return "ERREUR module WebGL non installé pour cette version d'Unity (Unity Hub > Add modules).";
+            if (XpDataPublisher.SupportProblem(def, Core.Modules.XpPlatform.Web) is { } support)
+                return $"ERREUR {id} : {support}";
+            var host = def.StudioRead().Delivery == Core.Modules.XpDelivery.Host;
             var version = def.StudioRead().AppVersion;
             outputFolder ??= DefaultWebGLPath(id, version);
 
@@ -433,6 +436,10 @@ namespace Evaveo.MRKit.Editor
             var clock = Stopwatch.StartNew();
             try
             {
+                // Addressables construit pour la cible ACTIVE (voir BuildDesktop) : bascule d'abord.
+                if (previousTarget != BuildTarget.WebGL &&
+                    !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL))
+                    return "ERREUR bascule vers WebGL impossible.";
                 PlayerSettings.productName = string.IsNullOrWhiteSpace(def.StudioRead().ProductName) ? def.Id : def.StudioRead().ProductName;
                 PlayerSettings.bundleVersion = version;
                 // Servable by any static host (no Content-Encoding header needed).
@@ -447,7 +454,11 @@ namespace Evaveo.MRKit.Editor
                     WriteQualityPipelines(Enumerable.Repeat(def.RenderPipelineOf(), savedPipelines.Length - 1).ToArray());
                 }
                 Directory.CreateDirectory(Path.GetFullPath(outputFolder));
-                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                BuildReport report;
+                // Fiche « APK unique » : Hub web (empreintes et code des XP en données, contenus des XP écartés).
+                using (host ? XpDataPublisher.PrepareHostBuild(def.StudioRead().DataUrl, out _) : null)
+                using (new XpBuildContentFilter(id, host ? XpDataPublisher.DataXps().Select(d => d.Id).ToList() : null))
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     // The Kit's desktop shell first (camera, flat UI), it loads the XP's own scene (index 1) on top.
                     scenes = new[] { DesktopShellScene, scenePath },
@@ -459,7 +470,7 @@ namespace Evaveo.MRKit.Editor
                 if (report.summary.result != BuildResult.Succeeded)
                     return $"ERREUR build WebGL {report.summary.result} ({report.summary.totalErrors} erreur(s)).";
                 EditorPrefs.SetString($"GodMode.XpBuild.LastWebGL.{id}", Path.GetFullPath(outputFolder));
-                return $"OK {outputFolder} — WebGL v{version}, {(long)report.summary.totalSize / (1024 * 1024)} Mo, " +
+                return $"OK {outputFolder} — {(host ? "Hub web" : "WebGL")} v{version}, {(long)report.summary.totalSize / (1024 * 1024)} Mo, " +
                        $"{clock.Elapsed.TotalMinutes:0.0} min. À servir par un serveur web (pas en file://).";
             }
             catch (Exception e)
@@ -472,6 +483,110 @@ namespace Evaveo.MRKit.Editor
                 PlayerSettings.bundleVersion = bundleVersion;
                 PlayerSettings.WebGL.decompressionFallback = fallback;
                 PlayerSettings.WebGL.template = template;
+                EditorBuildSettings.scenes = scenes;
+                if (pipelineChanged) RestorePipelines(savedPipelines);
+                if (EditorUserBuildSettings.activeBuildTarget != previousTarget)
+                    EditorUserBuildSettings.SwitchActiveBuildTarget(previousGroup, previousTarget);
+            }
+        }
+
+        /// <summary>Dossier par défaut du build PC : <c>Builds/&lt;Id&gt;/Windows-&lt;version&gt;</c>.</summary>
+        public static string DefaultDesktopPath(string id, string version) =>
+            Path.Combine(BuildsFolder, id, $"Windows-{version}").Replace('\\', '/');
+
+        /// <summary>Dernier build PC de cette XP (chemin de l'exe ; vide si aucun).</summary>
+        public static string LastDesktop(string id)
+        {
+            var path = EditorPrefs.GetString($"GodMode.XpBuild.LastDesktop.{id}", "");
+            return File.Exists(path) ? path : "";
+        }
+
+        /// <summary>
+        /// Build PC (Windows 64 bits, souris / clavier) de l'XP, multi-support étape 4 (2026-12-09) : shell bureau du Kit
+        /// (<see cref="DesktopShellScene"/>) puis la scène de l'XP, XR coupé au démarrage. Une fiche « APK unique » (Host)
+        /// donne le **Hub PC** : même préparation que l'APK (empreintes, code des XP en données), il charge les données
+        /// publiées pour <c>StandaloneWindows64</c> (<c>XpDataPublisher.PublishEverywhere</c>). La fiche doit viser le PC.
+        /// Ne consomme pas de version. Bascule la cible le temps du build : en CLI, <c>--detach</c>.
+        /// </summary>
+        public static string BuildDesktop(string id) => BuildDesktop(id, null);
+
+        public static string BuildDesktop(string id, string outputFolder)
+        {
+            if (!File.Exists(DesktopShellScene)) return $"ERREUR scène {DesktopShellScene} absente.";
+            var def = XpCatalog.FindDefinition(id);
+            if (def == null) return $"ERREUR aucune XP \"{id}\".";
+            if (!def.Validate(out var error)) return $"ERREUR fiche {id} invalide : {error}";
+            def.UpgradeModules();
+            if (XpSheet.MissingStudio(def) is { } noStudio) return noStudio;
+            if (XpDataPublisher.SupportProblem(def, Core.Modules.XpPlatform.Desktop) is { } support)
+                return $"ERREUR {id} : {support}";
+            var scenePath = XpCatalog.ScenePathOf(def);
+            if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) return $"ERREUR scène de {id} introuvable.";
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+                return "ERREUR module Windows Build Support non installé pour cette version d'Unity (Unity Hub > Add modules).";
+            var host = def.StudioRead().Delivery == Core.Modules.XpDelivery.Host;
+            var version = def.StudioRead().AppVersion;
+            outputFolder ??= DefaultDesktopPath(id, version);
+            var product = string.IsNullOrWhiteSpace(def.StudioRead().ProductName) ? def.Id : def.StudioRead().ProductName;
+            var exe = Path.Combine(outputFolder, product + ".exe").Replace('\\', '/');
+
+            var previousTarget = EditorUserBuildSettings.activeBuildTarget;
+            var previousGroup = BuildPipeline.GetBuildTargetGroup(previousTarget);
+            var productName = PlayerSettings.productName;
+            var bundleVersion = PlayerSettings.bundleVersion;
+            var scenes = EditorBuildSettings.scenes;
+            var savedPipelines = SnapshotPipelines();
+            var pipelineChanged = false;
+            // Pas de casque sur PC : XR ne démarre pas (sinon OpenXR cherche un runtime au lancement).
+            var xr = UnityEditor.XR.Management.XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Standalone);
+            var xrInit = xr != null && xr.InitManagerOnStart;
+            var clock = Stopwatch.StartNew();
+            try
+            {
+                // Addressables construit pour la cible ACTIVE : sans bascule, « Unable to build with the current
+                // configuration » puis SBP ErrorException (2026-12-09). Retour à la cible de départ dans le finally.
+                if (previousTarget != BuildTarget.StandaloneWindows64 &&
+                    !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+                    return "ERREUR bascule vers StandaloneWindows64 impossible.";
+                if (xr != null) xr.InitManagerOnStart = false;
+                PlayerSettings.productName = product;
+                PlayerSettings.bundleVersion = version;
+                EditorBuildSettings.scenes = XpCatalog.OnlyEnabled(scenes, scenePath);
+                if (def.RenderPipelineOf() != null)
+                {
+                    pipelineChanged = true;
+                    UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline = def.RenderPipelineOf();
+                    WriteQualityPipelines(Enumerable.Repeat(def.RenderPipelineOf(), savedPipelines.Length - 1).ToArray());
+                }
+                Directory.CreateDirectory(Path.GetFullPath(outputFolder));
+                BuildReport report;
+                using (host ? XpDataPublisher.PrepareHostBuild(def.StudioRead().DataUrl, out _) : null)
+                using (new XpBuildContentFilter(id, host ? XpDataPublisher.DataXps().Select(d => d.Id).ToList() : null))
+                    report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                    {
+                        // Shell bureau d'abord (caméra, UI à plat) ; il charge la scène de l'XP (index 1) et survit au
+                        // chargement des XP par le Hub.
+                        scenes = new[] { DesktopShellScene, scenePath },
+                        locationPathName = exe,
+                        target = BuildTarget.StandaloneWindows64,
+                        targetGroup = BuildTargetGroup.Standalone,
+                        options = BuildOptions.None,
+                    });
+                if (report.summary.result != BuildResult.Succeeded)
+                    return $"ERREUR build PC {report.summary.result} ({report.summary.totalErrors} erreur(s)).";
+                EditorPrefs.SetString($"GodMode.XpBuild.LastDesktop.{id}", Path.GetFullPath(exe));
+                return $"OK {exe} — {(host ? "Hub PC" : "PC")} v{version}, {(long)report.summary.totalSize / (1024 * 1024)} Mo, " +
+                       $"{clock.Elapsed.TotalMinutes:0.0} min.";
+            }
+            catch (Exception e)
+            {
+                return $"ERREUR build PC de {id} : {e.Message}";
+            }
+            finally
+            {
+                if (xr != null) xr.InitManagerOnStart = xrInit;
+                PlayerSettings.productName = productName;
+                PlayerSettings.bundleVersion = bundleVersion;
                 EditorBuildSettings.scenes = scenes;
                 if (pipelineChanged) RestorePipelines(savedPipelines);
                 if (EditorUserBuildSettings.activeBuildTarget != previousTarget)

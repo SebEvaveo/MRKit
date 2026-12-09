@@ -89,6 +89,28 @@ namespace Evaveo.MRKit.Editor.Tests
         }
 
         [Test]
+        public void DataCaches_FilesKeepOnDisk_MemoryHasNoPath()
+        {
+            var mem = new Evaveo.MRKit.Flow.MemoryXpDataCache();
+            Assert.IsNull(mem.Read("xps.json"));
+            mem.Write("a/b.json", new byte[] { 1 });
+            Assert.AreEqual(1, mem.Read("a/b.json")[0]);
+            Assert.IsFalse(mem.LocalFiles);
+            Assert.IsNull(mem.PathOf("a/b.json"));
+
+            var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mrkit-cache-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                var files = new Evaveo.MRKit.Flow.FileXpDataCache(root);
+                files.Write("Hub/catalog_Hub.json", new byte[] { 7, 8 });
+                Assert.IsTrue(System.IO.File.Exists(files.PathOf("Hub/catalog_Hub.json")));
+                CollectionAssert.AreEqual(new byte[] { 7, 8 }, files.Read("Hub/catalog_Hub.json"));
+                Assert.IsNull(files.Read("absent"));
+            }
+            finally { if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true); }
+        }
+
+        [Test]
         public void Playable_IsWhereNoModuleBlocks()
         {
             ModuleDescriptor D(string id) => ModuleCatalog.All.First(d => d.Id == id);

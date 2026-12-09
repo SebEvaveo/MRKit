@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
-#if !UNITY_WEBGL
+#if UNITY_ANDROID || UNITY_EDITOR
 using UnityEngine.XR.OpenXR.Features.Meta;
 #endif
 
@@ -17,7 +17,7 @@ namespace Evaveo.MRKit.Platform.Meta
         /// <summary>Lance le Space Setup de Meta ; faux sans session Meta OpenXR (Editor, navigateur) ou si refusé.</summary>
         public static bool TryRequestSceneCapture()
         {
-#if UNITY_WEBGL
+#if !(UNITY_ANDROID || UNITY_EDITOR)
             return false;
 #else
             var session = Object.FindAnyObjectByType<ARSession>();

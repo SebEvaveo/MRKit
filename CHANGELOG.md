@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Multi-support étapes 4-5 : XpBuild.BuildDesktop (Hub PC, shell bureau persistant), Hub web (IXpDataCache, BuildWebGL en Host), gardes Meta OpenXR limitées à Android + Editor.
 - Studio (2026-12-09, multi-support étape 3) : publication en données pour la cible active (casque / PC / web) si la fiche la vise et qu'aucun module n'y est injouable ; `XpDataPublisher.PublishEverywhere(id)` publie tous les supports visés avec un seul numéro de données, bascules de cible reprises après rechargement (`XpDataPublishQueue`, `Status` / `Cancel`), retour à la cible de départ.
 - Core / Studio (2026-12-09, multi-support étapes 1-2) : capacités des modules (`Capability`, `PlatformSupport`, champs `Requires` / `Degrades` / `FallbackNote` du `ModuleDescriptor`, renseignés pour Hands.Physics, Net, Colocation, Placement.Table, Space, VR, Platform.Meta, Platform.Pico) ; supports visés sur la fiche (`BuildConfig.Platforms`, v2) ; Doctor par support (module injouable sur un support visé = erreur) ; `XpCli.SetPlatforms`.
 - Tests (2026-12-09) : `ModuleConfigsTests` accepte une version de config > 1 (Localization v2) ; `XpCatalogTests` suit la création d'XP sans code (ancrage `<Id>Assembly.cs`, plus de `<Id>Content.cs`).

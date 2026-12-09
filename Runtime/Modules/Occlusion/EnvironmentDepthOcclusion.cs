@@ -2,7 +2,7 @@ using Evaveo.MRKit.Core;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
-#if !UNITY_WEBGL
+#if UNITY_ANDROID || UNITY_EDITOR
 using UnityEngine.XR.OpenXR.Features.Meta;
 #endif
 
@@ -238,7 +238,7 @@ namespace Evaveo.MRKit.Occlusion
         void Update()
         {
             // The subsystem only exists once the manager has started. Hands stay IN the depth unless HandRemoval.
-#if !UNITY_WEBGL   // No Meta OpenXR in a browser build.
+#if UNITY_ANDROID || UNITY_EDITOR   // Meta OpenXR: Android + Editor only (not PC, not browser).
             if ((m_HandRemovalSet && m_HandRemovalApplied == HandRemoval) || m_Occlusion == null
                 || m_Occlusion.subsystem is not MetaOpenXROcclusionSubsystem { running: true } meta)
                 return;

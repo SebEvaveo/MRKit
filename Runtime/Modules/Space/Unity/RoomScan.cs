@@ -4,7 +4,7 @@ using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
-#if !UNITY_WEBGL
+#if UNITY_ANDROID || UNITY_EDITOR
 using UnityEngine.XR.OpenXR.Features.Meta;
 #endif
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -231,8 +231,8 @@ namespace Evaveo.MRKit.Table
                     MRKitLog.Info(m_Source.RequestScan() ? "room: headset room capture launched" : "room: room capture refused");
                     return;
                 }
-#if UNITY_WEBGL
-                MRKitLog.Warn("room: no room scan in a browser build");
+#if !(UNITY_ANDROID || UNITY_EDITOR)
+                MRKitLog.Warn("room: no room scan outside the headset (PC, browser)");
 #else
                 if (m_Session == null || m_Session.subsystem is not MetaOpenXRSessionSubsystem meta)
                 {

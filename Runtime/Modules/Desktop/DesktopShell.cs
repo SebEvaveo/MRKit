@@ -23,10 +23,17 @@ namespace Evaveo.MRKit.Desktop
                                  "when it is disabled without an XR subsystem while these still listen to it.")]
         string[] m_DisableFirst = { "ARShaderOcclusion", "ARCameraBackground" };
 
+        [SerializeField, Tooltip("Keep the shell (camera, flat UI) across scene loads: the Hub loads each XP in place of its " +
+                                 "own scene (LoadSceneMode.Single), which would otherwise unload the shell too.")]
+        bool m_Persistent = true;
+
         void Awake()
         {
             DesktopMode.Forced = true;
             SceneManager.sceneLoaded += OnLoaded;
+            if (m_Persistent && Application.isPlaying)
+                foreach (var root in gameObject.scene.GetRootGameObjects())
+                    DontDestroyOnLoad(root);
         }
 
         void OnDestroy() => SceneManager.sceneLoaded -= OnLoaded;

@@ -62,6 +62,10 @@ namespace Evaveo.MRKit.Flow
 
         static string CacheDir => Path.Combine(Application.persistentDataPath, "XpData", XpData.Platform);
 
+        // Fichiers sur casque / PC, mémoire dans le navigateur (multi-support étape 5).
+        IXpDataCache m_Cache;
+        IXpDataCache Cache => m_Cache ??= XpDataCaches.ForPlatform(CacheDir);
+
         public void Begin(XpContext ctx)
         {
             m_Context = ctx;
@@ -182,7 +186,6 @@ namespace Evaveo.MRKit.Flow
         {
             m_Busy = true;
             m_Panel.SetStatus("Recherche des expériences…");
-            var cached = Path.Combine(CacheDir, XpData.ManifestFile);
             byte[] bytes = null;
             yield return Fetch(Url(XpData.ManifestFile), m_TimeoutSeconds, b => bytes = b);
             m_Online = bytes != null;
@@ -190,11 +193,10 @@ namespace Evaveo.MRKit.Flow
             if (m_Online)
             {
                 json = System.Text.Encoding.UTF8.GetString(bytes);
-                Directory.CreateDirectory(CacheDir);
-                File.WriteAllText(cached, json);
+                Cache.Write(XpData.ManifestFile, bytes);
             }
-            else if (File.Exists(cached))
-                json = File.ReadAllText(cached);
+            else if (Cache.Read(XpData.ManifestFile) is { } saved)
+                json = System.Text.Encoding.UTF8.GetString(saved);
 
             m_Manifest = string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<XpDataManifest>(json);
             // Ancien format (un catalogue commun) : entrées sans catalogue propre, ignorées.
@@ -440,15 +442,21 @@ namespace Evaveo.MRKit.Flow
         IEnumerator EnsureCatalog(XpDataEntry e, bool reportErrors)
         {
             if (m_Catalogs.TryGetValue(e.id, out var loaded) && loaded.Version == e.version) yield break;
-            var local = Path.Combine(CacheDir, e.catalog);
-            byte[] bytes = null;
-            if (m_Online) yield return Fetch(Url(e.catalog), m_TimeoutSeconds * 5, b => bytes = b);
-            if (bytes != null)
+            string local;
+            if (Cache.LocalFiles)
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(local));
-                File.WriteAllBytes(local, bytes);
+                local = Cache.PathOf(e.catalog);
+                byte[] bytes = null;
+                if (m_Online) yield return Fetch(Url(e.catalog), m_TimeoutSeconds * 5, b => bytes = b);
+                if (bytes != null) Cache.Write(e.catalog, bytes);
+                if (!File.Exists(local)) yield break;
             }
-            if (!File.Exists(local)) yield break;
+            else
+            {
+                // Navigateur : pas de copie disque, Addressables lit le catalogue à son adresse (en ligne seulement).
+                if (!m_Online) yield break;
+                local = Url(e.catalog);
+            }
             // Publication précédente de cette XP : son catalogue est retiré, sinon ses anciennes adresses restent prioritaires.
             if (loaded.Locator != null)
             {
@@ -467,17 +475,10 @@ namespace Evaveo.MRKit.Flow
 
         IEnumerator LoadThumbnail(XpDataEntry e)
         {
-            var local = Path.Combine(CacheDir, e.thumbnail);
-            Directory.CreateDirectory(Path.GetDirectoryName(local));
             byte[] bytes = null;
             if (m_Online) yield return Fetch(Url(e.thumbnail), m_TimeoutSeconds, b => bytes = b);
-            if (bytes != null)
-            {
-                Directory.CreateDirectory(CacheDir);
-                File.WriteAllBytes(local, bytes);
-            }
-            else if (File.Exists(local))
-                bytes = File.ReadAllBytes(local);
+            if (bytes != null) Cache.Write(e.thumbnail, bytes);
+            else bytes = Cache.Read(e.thumbnail);
             if (bytes == null) yield break;
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             if (texture.LoadImage(bytes)) m_Thumbnails[e.id] = texture;
