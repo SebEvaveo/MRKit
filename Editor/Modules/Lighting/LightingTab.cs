@@ -7,13 +7,17 @@ using Evaveo.MRKit.Lighting;
 using Evaveo.MRKit.Lighting.Editor;
 using UnityEditor;
 using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 namespace Evaveo.MRKit.Editor
 {
     /// <summary>
-    /// Éclairage tab: is the board's lighting baked, and still up to date with the board; bake it (the XP's own
-    /// options through its extension); the lightmap shader variants kept in builds.
+    /// Éclairage tab: the fiche's render pipeline; is the board's lighting baked, and still up to date with the board;
+    /// bake it (the XP's own options through its extension); its variants (one bake per state of the board, e.g. an
+    /// epoch: list, preview out of Play, capture of the scene's bake); what stays unbaked (BakeExclude, Animator);
+    /// Android lightmap settings; the lightmap shader variants kept in builds.
     /// </summary>
     [XpTabForModule("Lighting", Label = "Éclairage", Icon = "d_DirectionalLight Icon", Sections = XpToolSections.Lighting)]
     public sealed class LightingTab : IXpTab
@@ -29,12 +33,27 @@ namespace Evaveo.MRKit.Editor
         EnumField m_AndroidFormat;
         Label m_AndroidState;
         Button m_ApplyAndroid;
+        ObjectField m_Pipeline;
+        VisualElement m_VariantList;
+        TextField m_CaptureKey;
+        Button m_Capture;
+        Label m_Unbaked;
 
         static readonly List<int> k_AndroidSizes = new() { 512, 1024, 2048 };
 
         public void Build(VisualElement root, Action<string> say)
         {
             m_Say = say;
+            root.Add(Title("Pipeline de rendu"));
+            m_Pipeline = new ObjectField("Render Pipeline") { objectType = typeof(RenderPipelineAsset), allowSceneObjects = false };
+            m_Pipeline.tooltip = "Vide : celui du projet. Posé sur tous les niveaux de qualité le temps du build, et en Play (RenderPipelineOverride).";
+            m_Pipeline.RegisterValueChangedCallback(e =>
+            {
+                if (m_Xp == null || e.newValue == m_Xp.LightingRead().RenderPipeline) return;
+                SetOnFiche("m_RenderPipeline", p => p.objectReferenceValue = e.newValue);
+            });
+            root.Add(m_Pipeline);
+
             root.Add(Title("Éclairage cuit du plateau"));
             m_BakeField = new ObjectField("Prefab cuit") { objectType = typeof(UnityEngine.GameObject), allowSceneObjects = false };
             m_BakeField.tooltip = "Le prefab qui porte les lightmaps (en général le plateau imbriqué dans le board). " +
@@ -65,6 +84,27 @@ namespace Evaveo.MRKit.Editor
             root.Add(row);
             root.Add(new Label("La cuisson dure plusieurs minutes (asynchrone) ; la fin s'affiche dans la console : « OK cuisson terminée ».")
                 { style = { whiteSpace = WhiteSpace.Normal, opacity = 0.7f } });
+
+            root.Add(Title("Variantes de lumière cuite (une cuisson par état : époque…)"));
+            root.Add(Note("Le plateau choisit sa variante d'après une clé (LightmapVariantDriver : l'époque d'un plateau Plateau 3D…). " +
+                          "Pour en faire une : montrer l'état dans la scène, cuire la scène (Window > Rendering > Lighting), puis la capturer ici " +
+                          "sous sa clé, et appliquer les overrides du prefab."));
+            m_VariantList = new VisualElement();
+            root.Add(m_VariantList);
+            var capture = new VisualElement();
+            capture.AddToClassList("xp-row");
+            m_CaptureKey = new TextField("Clé de la variante") { style = { minWidth = 320 }, tooltip = "Ex. l'id de l'époque montrée." };
+            capture.Add(m_CaptureKey);
+            m_Capture = new Button(CaptureClicked) { text = "Capturer la cuisson de la scène", tooltip = "Copie les lightmaps de la scène cuite dans la variante de cette clé, sur l'instance du prefab cuit ouverte dans la scène." };
+            capture.Add(m_Capture);
+            capture.Add(new Button(EndPreview) { text = "Fin de l'aperçu" });
+            root.Add(capture);
+
+            root.Add(Title("Non cuit (objets mobiles)"));
+            m_Unbaked = new Label { style = { whiteSpace = WhiteSpace.Normal } };
+            m_Unbaked.AddToClassList("xp-build-info");
+            root.Add(m_Unbaked);
+            root.Add(Note("Sous un marqueur « Pas cuit » (BakeExclude) ou un Animator : ni lightmap ni ombre cuite, éclairé en temps réel."));
 
             root.Add(Title("Lightmaps sur Android (appliqué à chaque cuisson)"));
             var options = new VisualElement();
@@ -106,6 +146,9 @@ namespace Evaveo.MRKit.Editor
             var prefab = xp == null ? null : XpExtensions.BakePrefabOf(xp.Id);
             m_BakeField.SetEnabled(xp != null);
             m_BakeField.SetValueWithoutNotify(xp != null ? xp.LightingRead().BakePrefab : null);
+            m_Pipeline.SetEnabled(xp != null);
+            m_Pipeline.SetValueWithoutNotify(xp != null ? xp.LightingRead().RenderPipeline : null);
+            ShowVariants(prefab);
             if (string.IsNullOrEmpty(prefab))
             {
                 m_State.text = xp == null ? "Sélectionner une XP." : "Aucun plateau dans la fiche.";
@@ -160,6 +203,104 @@ namespace Evaveo.MRKit.Editor
                     : $"⚠ {off} / {maps.Count} lightmaps ne suivent pas ce réglage (cuites avant, ou réglage changé) : " +
                       "« Appliquer », puis rebuilder.";
         }
+
+        /// <summary>Variants of the baked prefab, with a preview button each; what stays unbaked.</summary>
+        void ShowVariants(string prefab)
+        {
+            m_VariantList.Clear();
+            var asset = string.IsNullOrEmpty(prefab) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
+            m_Capture.SetEnabled(asset != null && !Lightmapping.isRunning);
+            if (asset == null)
+            {
+                m_Unbaked.text = "";
+                return;
+            }
+            var stores = asset.GetComponentsInChildren<PrefabLightmaps>(true);
+            var variants = stores.SelectMany(s => s.Variants.Select(v => (v.Key, v.BakedAt))).ToList();
+            var driver = asset.GetComponentInChildren<LightmapVariantDriver>(true);
+            if (variants.Count == 0)
+            {
+                m_VariantList.Add(new Label("Aucune variante : un seul jeu de lightmaps (la cuisson ci-dessus).") { style = { opacity = 0.8f } });
+            }
+            else
+            {
+                var defaultKey = stores.Select(s => s.DefaultVariant).FirstOrDefault(k => !string.IsNullOrEmpty(k));
+                m_VariantList.Add(new Label(driver != null
+                        ? $"{variants.Count} variante(s), choisie(s) en jeu par LightmapVariantDriver sur « {driver.name} »."
+                        : $"⚠ {variants.Count} variante(s) mais pas de LightmapVariantDriver dans le prefab : rien ne les choisit en jeu.")
+                    { style = { whiteSpace = WhiteSpace.Normal } });
+                foreach (var (key, bakedAt) in variants)
+                {
+                    var row = new VisualElement();
+                    row.AddToClassList("xp-row");
+                    row.Add(new Label($"{key}{(key == defaultKey ? "  (défaut)" : "")}") { style = { width = 240, unityTextAlign = TextAnchor.MiddleLeft } });
+                    row.Add(new Label(string.IsNullOrEmpty(bakedAt) ? "date inconnue" : $"cuite le {bakedAt}") { style = { width = 200, unityTextAlign = TextAnchor.MiddleLeft, opacity = 0.8f } });
+                    var k = key;
+                    row.Add(new Button(() => Preview(k)) { text = "Aperçu", tooltip = "Montre cette lumière dans la scène, hors Play (instance du prefab ouverte)." });
+                    row.Add(new Button(() => m_CaptureKey.value = k) { text = "Recapturer…", tooltip = "Met cette clé dans le champ de capture." });
+                    m_VariantList.Add(row);
+                }
+            }
+            var mobile = asset.GetComponentsInChildren<Renderer>(true).Where(BakeExclude.IsMobile).ToList();
+            var markers = asset.GetComponentsInChildren<BakeExclude>(true);
+            m_Unbaked.text = mobile.Count == 0
+                ? "Tout le plateau est cuit."
+                : $"{mobile.Count} renderer(s) non cuits, sous {markers.Length} marqueur(s) « Pas cuit » et des Animator : " +
+                  string.Join(", ", mobile.Select(r => r.name).Distinct().Take(12)) + (mobile.Count > 12 ? "…" : "");
+        }
+
+        /// <summary>The scene instance (open scene) of a component of the baked prefab: what preview and capture act on.</summary>
+        static T SceneInstance<T>(string prefabPath) where T : Component
+        {
+            foreach (var c in UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                for (var t = c.transform; t != null; t = t.parent)
+                    if (PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)
+                        && PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t.gameObject) == prefabPath)
+                        return c;
+            return null;
+        }
+
+        void Preview(string key)
+        {
+            var prefab = m_Xp == null ? null : XpExtensions.BakePrefabOf(m_Xp.Id);
+            var driver = string.IsNullOrEmpty(prefab) ? null : SceneInstance<LightmapVariantDriver>(prefab);
+            if (driver == null)
+            {
+                m_Say($"ERREUR ouvrir la scène de l'XP : le prefab {prefab} doit y être, avec son LightmapVariantDriver.");
+                return;
+            }
+            m_Say(driver.ShowLightmapPreview(key)
+                ? $"OK aperçu de la variante « {key} » (« Fin de l'aperçu » pour revenir)."
+                : $"ERREUR variante « {key} » introuvable.");
+            SceneView.RepaintAll();
+        }
+
+        void EndPreview()
+        {
+            foreach (var d in UnityEngine.Object.FindObjectsByType<LightmapVariantDriver>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                d.EndLightmapPreview();
+            SceneView.RepaintAll();
+            m_Say("OK aperçu terminé.");
+        }
+
+        void CaptureClicked()
+        {
+            if (m_Xp == null) return;
+            var prefab = XpExtensions.BakePrefabOf(m_Xp.Id);
+            var store = string.IsNullOrEmpty(prefab) ? null : SceneInstance<PrefabLightmaps>(prefab);
+            if (store == null)
+            {
+                m_Say($"ERREUR ouvrir la scène de l'XP, cuite, avec le prefab {prefab} et son PrefabLightmaps.");
+                return;
+            }
+            var lighting = m_Xp.LightingRead();
+            m_Say(LightmapVariantCapture.Capture(store.transform, (m_CaptureKey.value ?? "").Trim(), XpExtensions.BakeFolderOf(m_Xp.Id, prefab),
+                      lighting.LightmapMaxSizeAndroid, (TextureImporterFormat)lighting.LightmapCompressionAndroid)
+                  + " — appliquer ensuite les overrides de l'instance au prefab.");
+            Show(m_Xp);
+        }
+
+        static Label Note(string text) => new(text) { style = { whiteSpace = WhiteSpace.Normal, opacity = 0.7f } };
 
         /// <summary>Writes one field of the selected XP's fiche, saved at once.</summary>
         void SetOnFiche(string property, Action<SerializedProperty> set)

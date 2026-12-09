@@ -134,6 +134,8 @@ namespace Evaveo.MRKit.Plateau3D
 
         const int k_MaxPacks = 3;
         const float k_DesktopLayoutWidth = 1200f;
+        // Cartel sur écran : mis en page plus large que la colonne par défaut (560 px), sinon textes énormes et chiffre clé écrasé.
+        const float k_CartelLayoutWidth = 1000f;
 
         sealed class PoiEntry
         {
@@ -784,7 +786,7 @@ namespace Evaveo.MRKit.Plateau3D
             if (!shown && grab.TryGetComponent(out MRPanelAnchor anchor)) anchor.SetTether(null, Color.clear, 0f);
             foreach (var r in grab.GetComponentsInChildren<Renderer>(true)) r.enabled = shown;
             foreach (var c in grab.GetComponentsInChildren<Collider>(true)) c.enabled = shown;
-            DesktopDock.Set(m_Cartel, shown ? DesktopSlot.Right : DesktopSlot.Hidden);
+            DesktopDock.Set(m_Cartel, shown ? DesktopSlot.Right : DesktopSlot.Hidden, 0, k_CartelLayoutWidth);
             if (shown && m_Open != null)
                 AttachCartel(m_Open);   // au-dessus du point ouvert (chaque ouverture : le cartel suit le point choisi)
         }

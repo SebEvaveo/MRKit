@@ -33,7 +33,10 @@ namespace Evaveo.MRKit.Localization
         /// <summary>Language changed, profile changed, or a table finished loading: re-read texts.</summary>
         public static event Action Changed;
 
-        public static string Current => LocalizationSettings.HasSettings && LocalizationSettings.SelectedLocale != null
+        // SelectedLocale avant la fin de l'initialisation attend de façon synchrone (WaitForCompletion) : exception
+        // dans le navigateur (Hub web, 2026-12-09). Avant : la langue source.
+        public static string Current => LocalizationSettings.HasSettings && LocalizationSettings.InitializationOperation.IsDone
+                                        && LocalizationSettings.SelectedLocale != null
             ? LocalizationSettings.SelectedLocale.Identifier.Code
             : LocRules.Source;
 
@@ -98,6 +101,12 @@ namespace Evaveo.MRKit.Localization
             Hook();
             if (!LocalizationSettings.HasSettings)
                 return;
+            // Même raison que Current : pas de lecture des langues avant la fin de l'initialisation, on la reprend après.
+            if (!LocalizationSettings.InitializationOperation.IsDone)
+            {
+                LocalizationSettings.InitializationOperation.Completed += _ => Set(code, remember);
+                return;
+            }
             var locale = LocalizationSettings.AvailableLocales.Locales.FirstOrDefault(l => l != null && l.Identifier.Code == code);
             if (locale == null)
                 return;

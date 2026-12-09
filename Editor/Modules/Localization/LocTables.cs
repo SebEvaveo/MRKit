@@ -62,12 +62,17 @@ namespace Evaveo.MRKit.Localization.Editor
             EditorUtility.SetDirty(table);
         }
 
-        public static void AddKey(StringTableCollection collection, string key)
+        /// <summary>Adds an empty key to the table; returns "OK …" / "ERREUR …" (empty or already there).</summary>
+        public static string AddKey(StringTableCollection collection, string key)
         {
-            if (string.IsNullOrWhiteSpace(key) || collection.SharedData.Contains(key.Trim()))
-                return;
-            collection.SharedData.AddKey(key.Trim());
+            key = (key ?? "").Trim();
+            if (key.Length == 0)
+                return "ERREUR taper la clé à ajouter (ex. « exp.titre »).";
+            if (collection.SharedData.Contains(key))
+                return $"ERREUR la clé « {key} » existe déjà dans {collection.TableCollectionName}.";
+            collection.SharedData.AddKey(key);
             EditorUtility.SetDirty(collection.SharedData);
+            return $"OK clé « {key} » ajoutée à {collection.TableCollectionName} : la remplir dans la grille (sélectionnée).";
         }
 
         /// <summary>Every non-empty cell of the table.</summary>

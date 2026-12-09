@@ -427,6 +427,9 @@ namespace Evaveo.MRKit.Desktop
             m_Quit.style.paddingRight = 32;
             m_Quit.style.paddingTop = 12;
             m_Quit.style.paddingBottom = 12;
+            m_Quit.style.height = StyleKeyword.Auto;
+            m_Quit.style.minWidth = 0;
+            m_Quit.style.fontSize = 18;
             m_Quit.style.display = DisplayStyle.None;
             bar.Add(m_Quit);
             m_ActionBar = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -456,6 +459,9 @@ namespace Evaveo.MRKit.Desktop
             b.style.paddingRight = 32;
             b.style.paddingTop = 12;
             b.style.paddingBottom = 12;
+            b.style.height = StyleKeyword.Auto;
+            b.style.minWidth = 0;
+            b.style.fontSize = 18;
             b.style.marginLeft = 8;
             b.style.marginRight = 8;
             return b;

@@ -48,8 +48,10 @@
 
                         <ui:ScrollView name="modules-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
 
+                        <ui:ScrollView name="delivery-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
+
                         <ui:ScrollView name="tab-build" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page">
-                            <ui:Label text="Build Android" class="xp-title" />
+                            <ui:Label text="APK du casque" class="xp-title" />
                             <ui:Label name="build-info" class="xp-build-info xp-info-block" />
                             <ui:VisualElement class="xp-row">
                                 <ui:Toggle name="build-dev" label="Development build" />
@@ -61,6 +63,9 @@
                                 <ui:Button name="btn-folder" text="Dossier des APK" />
                             </ui:VisualElement>
 
+                            <ui:Label text="Options du build APK" class="xp-title" />
+                            <ui:VisualElement name="build-extra" />
+
                             <ui:Label text="Casques" class="xp-title" />
                             <ui:VisualElement name="device-list" class="xp-row xp-devices" />
                             <ui:VisualElement class="xp-row">
@@ -71,13 +76,13 @@
                                 <ui:Button name="btn-devices" text="↻ Rafraîchir" />
                             </ui:VisualElement>
 
-                            <ui:Label text="Options et variantes" class="xp-title" />
-                            <ui:VisualElement name="build-extra" />
 
                             <ui:VisualElement name="build-after" />
                         </ui:ScrollView>
 
                         <ui:ScrollView name="optimisation-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
+
+                        <ui:ScrollView name="hubs-root" mode="Vertical" horizontal-scroller-visibility="Hidden" class="xp-page" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

@@ -9,7 +9,7 @@ namespace Evaveo.MRKit.Editor
 {
     /// <summary>
     /// Gestionnaire d'XP : catalogue des XP à gauche, en-tête de l'XP choisie, navigation verticale par catégorie
-    /// (Fiche, Build et casques, Optimisation, Éclairage, Langues), barre de statut et journal en bas.
+    /// (Fiche, Modules, Livraison, Casques, Optimisation, Langues, Éclairage… puis Hubs, pour tout le projet), barre de statut et journal en bas.
     /// Aucune logique ici : chaque bouton appelle une action statique du kit (« OK … » / « ERREUR … »).
     /// Les titres de section (<c>.xp-title</c>) posés par les onglets sont regroupés en cartes (<see cref="Cardify"/>).
     /// </summary>
@@ -28,8 +28,10 @@ namespace Evaveo.MRKit.Editor
         {
             ("page-presentation", "Fiche", "d_ScriptableObject Icon"),
             ("modules-root", "Modules", "d_Package Manager"),
-            ("tab-build", "Build & casques", "d_BuildSettings.Android.Small"),
+            ("delivery-root", "Livraison", "d_BuildSettings.Web.Small"),
+            ("tab-build", "Casques", "d_BuildSettings.Android.Small"),
             ("optimisation-root", "Optimisation", "d_Profiler.CPU"),
+            ("hubs-root", "Hubs (projet)", "d_BuildSettings.Standalone.Small"),
         };
 
         // Pages de la navigation : celles de base, puis celles des onglets apportés par un module ([XpTabForModule]).
@@ -450,7 +452,9 @@ namespace Evaveo.MRKit.Editor
         {
             var builtIn = new HashSet<System.Type>(TabsWithRoots().Select(t => t.tab.GetType()));
             var pages = rootVisualElement.Q("xp-pages");
-            var at = m_Pages.Count;   // Après les pages intégrées (Éclairage, Langues… viennent de leurs modules).
+            // Après les pages de l'XP, avant « Hubs (projet) » qui reste en dernier.
+            var at = m_Pages.FindIndex(p => p.page == "hubs-root");
+            if (at < 0) at = m_Pages.Count;
             foreach (var type in TypeCache.GetTypesWithAttribute<XpTabForModuleAttribute>()
                          .Where(t => typeof(IXpTab).IsAssignableFrom(t) && !t.IsAbstract && !builtIn.Contains(t))
                          .OrderBy(t => t.FullName))
@@ -473,8 +477,10 @@ namespace Evaveo.MRKit.Editor
         static IEnumerable<(IXpTab tab, string root)> TabsWithRoots()
         {
             yield return (new ModulesTab(), "modules-root");
+            yield return (new DeliveryTab(), "delivery-root");
             yield return (new BuildTab(), "tab-build");
             yield return (new OptimisationTab(), "optimisation-root");
+            yield return (new HubsTab(), "hubs-root");
         }
 
         /// <summary>

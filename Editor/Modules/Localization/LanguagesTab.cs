@@ -18,7 +18,7 @@ namespace Evaveo.MRKit.Editor
     /// ones as a spreadsheet (key × the XP's languages), editable, empty cells flagged ⚠, a « manquants en … » filter and
     /// each language's completion; below, the Google Sheet connection of each table and this computer's OAuth client.
     /// </summary>
-    [XpTabForModule("Localization", Label = "Langues", Icon = "d_TextAsset Icon")]
+    [XpTabForModule("Localization", Label = "Langues", Icon = "d_TextAsset Icon", AlwaysVisible = true)]
     public sealed class LanguagesTab : IXpTab
     {
         const string k_Missing = "⚠";
@@ -68,17 +68,24 @@ namespace Evaveo.MRKit.Editor
             m_Filter = new DropdownField("Afficher", new List<string> { "Tout" }, 0);
             m_Filter.RegisterValueChangedCallback(_ => Refill());
             bar.Add(m_Filter);
-            var newKey = new TextField { style = { minWidth = 180, marginLeft = 8 } };
+            var newKey = new TextField("Nouvelle clé") { style = { minWidth = 320, marginLeft = 8 }, tooltip = "Clé à ajouter à la table de l'XP ; Entrée pour valider." };
             bar.Add(newKey);
-            bar.Add(new Button(() =>
+            void AddKeyNow()
             {
                 var table = LocTables.XpTable(m_Xp?.Id);
-                if (table == null) { Say("ERREUR pas de table pour cette XP : la créer d'abord."); return; }
-                LocTables.AddKey(table, newKey.value);
+                if (table == null) { Say($"ERREUR pas de table pour {m_Xp?.Id} : « Créer la table » en haut de l'onglet."); return; }
+                var key = (newKey.value ?? "").Trim();
+                var message = LocTables.AddKey(table, key);
+                Say(message);
+                if (!message.StartsWith("OK")) return;
                 AssetDatabase.SaveAssets();
                 newKey.value = "";
+                m_Filter.index = 0;
                 Reload();
-            }) { text = "Ajouter la clé" });
+                Reveal(key);
+            }
+            newKey.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode is KeyCode.Return or KeyCode.KeypadEnter) AddKeyNow(); });
+            bar.Add(new Button(AddKeyNow) { text = "Ajouter la clé" });
             root.Add(bar);
 
             m_Stats = new Label { style = { marginTop = 4, opacity = 0.8f } };
@@ -140,6 +147,14 @@ namespace Evaveo.MRKit.Editor
                   + $"   ·   {m_Model.Rows.Count} clés (Kit = partagées)";
             Refill();
             BuildConnection(tables.Select(t => t.TableCollectionName).ToList());
+        }
+
+        /// <summary>Scrolls the grid to the XP row of <paramref name="key"/> and selects it.</summary>
+        void Reveal(string key)
+        {
+            var at = m_Rows.FindIndex(r => r.Key == key && !r.Shared);
+            if (at < 0) return;
+            m_Grid.schedule.Execute(() => { m_Grid.ScrollToItem(at); m_Grid.SetSelection(at); });
         }
 
         void Refill()
@@ -250,11 +265,20 @@ namespace Evaveo.MRKit.Editor
 
             var add = new VisualElement();
             add.AddToClassList("xp-row");
-            var newCode = new TextField("Ajouter (code)") { style = { minWidth = 200 } };
-            var native = new TextField("nom (vide = culture)") { style = { minWidth = 220 } };
+            var newCode = new TextField("Nouvelle langue (code)") { style = { minWidth = 280 }, tooltip = "Code ISO : it, es, de, pt-BR… ; Entrée pour valider." };
+            var native = new TextField("Nom affiché (vide = celui de la culture)") { style = { minWidth = 380 } };
             add.Add(newCode);
             add.Add(native);
-            add.Add(new Button(() => { Say(LocLanguages.Add(newCode.value, native.value)); Reload(); }) { text = "+ Ajouter la langue" });
+            void AddLanguageNow()
+            {
+                var code = (newCode.value ?? "").Trim();
+                if (code.Length == 0) { Say("ERREUR taper le code de la langue (ex. « it »)."); return; }
+                Say($"Ajout de la langue « {code} » (une table par collection, quelques secondes)…");
+                var name = native.value;
+                EditorApplication.delayCall += () => { Say(LocLanguages.Add(code, name)); Reload(); };
+            }
+            newCode.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode is KeyCode.Return or KeyCode.KeypadEnter) AddLanguageNow(); });
+            add.Add(new Button(AddLanguageNow) { text = "+ Ajouter la langue" });
             add.Add(new Button(() => { Say(LocLanguages.MoveToProject()); Reload(); })
                 { text = "Ranger dans le projet", tooltip = $"Déplace réglages et locales encore dans le paquet vers {LocLanguages.Folder}" });
             m_Project.Add(add);
@@ -266,7 +290,13 @@ namespace Evaveo.MRKit.Editor
             var config = LocReport.ConfigOf(m_Xp);
             if (m_Xp == null || config == null)
             {
-                m_Profile.Add(new Label("Pas de module Localization sur cette fiche."));
+                m_Profile.Add(new Label(m_Xp == null ? "Sélectionner une XP." : "Pas de module Langues sur cette fiche : l'XP n'est pas traduite (les langues du projet ci-dessus restent réglables)."));
+                if (m_Xp != null)
+                {
+                    var xpId = m_Xp.Id;
+                    m_Profile.Add(new Button(() => { Say(XpCli.AddModule(xpId, "Localization")); Reload(); })
+                        { text = "Ajouter le module Langues à cette fiche", style = { alignSelf = Align.FlexStart } });
+                }
                 return;
             }
             var id = m_Xp.Id;

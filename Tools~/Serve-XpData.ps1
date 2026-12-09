@@ -34,4 +34,5 @@ foreach ($manifest in Get-ChildItem $Root -Filter xps.json -Recurse) {
 }
 Write-Host "  Pare-feu : si le casque n'y accède pas, autoriser le port $Port en entrant (réseau privé)."
 Write-Host 'Ctrl+C pour arrêter.'
-& $python.Source -m http.server $Port --bind 0.0.0.0 --directory $Root
+# En-têtes CORS : le Hub web (WebGL) est servi depuis une autre adresse que les données.
+& $python.Source (Join-Path $PSScriptRoot 'serve_xpdata.py') $Root $Port

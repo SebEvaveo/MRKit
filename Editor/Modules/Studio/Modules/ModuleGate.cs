@@ -22,7 +22,7 @@ namespace Evaveo.MRKit.Editor
         public static bool TabVisible(Type tabType, ExperienceDefinition def)
         {
             var attribute = tabType?.GetCustomAttribute<XpTabForModuleAttribute>();
-            return attribute == null || IsOn(def, attribute.ModuleId);
+            return attribute == null || attribute.AlwaysVisible || IsOn(def, attribute.ModuleId);
         }
     }
 }

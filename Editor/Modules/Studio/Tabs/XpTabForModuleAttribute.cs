@@ -19,6 +19,12 @@ namespace Evaveo.MRKit.Editor
         /// <summary>Icône intégrée de l'Editor (nom pour <c>EditorGUIUtility.IconContent</c>).</summary>
         public string Icon { get; set; }
 
+        /// <summary>
+        /// Page montrée même si la fiche n'a pas le module (elle porte aussi des réglages du projet, ex. les langues) ;
+        /// défaut : cachée avec le module.
+        /// </summary>
+        public bool AlwaysVisible { get; set; }
+
         /// <summary>Clé des <see cref="IXpToolSection"/> posées dans cet onglet (ex. <c>XpToolSections.Lighting</c>).</summary>
         public string Sections { get; set; }
     }

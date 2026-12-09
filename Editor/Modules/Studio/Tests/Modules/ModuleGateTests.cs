@@ -10,6 +10,9 @@ namespace Evaveo.MRKit.Editor.Tests
 
     sealed class PlainTab { }
 
+    [XpTabForModule("Fake.A", AlwaysVisible = true)]
+    sealed class AlwaysTab { }
+
     sealed class ModuleGateTests : ModuleTestFixture
     {
         [Test]
@@ -36,6 +39,13 @@ namespace Evaveo.MRKit.Editor.Tests
             Assert.IsTrue(ModuleGate.TabVisible(typeof(FakeATab), Def));
             XpModules.Remove(Def, "Fake.A", false);
             Assert.IsFalse(ModuleGate.TabVisible(typeof(FakeATab), Def));
+        }
+
+        [Test]
+        public void TabVisible_AlwaysVisible_EvenWithoutModule()
+        {
+            Assert.IsFalse(ModuleGate.IsOn(Def, "Fake.A"), "absent de la fiche");
+            Assert.IsTrue(ModuleGate.TabVisible(typeof(AlwaysTab), Def));
         }
 
         [Test]
