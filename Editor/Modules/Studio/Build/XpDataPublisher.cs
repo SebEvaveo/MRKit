@@ -47,7 +47,8 @@ namespace Evaveo.MRKit.Editor
         public static List<ExperienceDefinition> DataXps() => AllXps()
             .Where(d => d.Studio() is { } s && s.Delivery == XpDelivery.Data).ToList();
 
-        static IEnumerable<ExperienceDefinition> AllXps()
+        /// <summary>Toutes les fiches du catalogue.</summary>
+        public static IEnumerable<ExperienceDefinition> AllXps()
         {
             if (!AssetDatabase.IsValidFolder(XpCatalog.Root)) yield break;
             foreach (var guid in AssetDatabase.FindAssets("t:ExperienceDefinition", new[] { XpCatalog.Root }))

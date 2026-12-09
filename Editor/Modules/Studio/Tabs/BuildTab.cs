@@ -29,6 +29,10 @@ namespace Evaveo.MRKit.Editor
         bool m_Updating;
         static readonly string[] k_DeliveryLabels = { "APK propre (standalone)", "Bibliothèque du Hub (données)", "APK unique (le Hub)" };
         Label m_Info;
+        readonly Dictionary<Core.Modules.XpPlatform, Toggle> m_Targets = new();
+        VisualElement m_SupportLines;
+        VisualElement m_Hubs;
+        VisualElement m_HubBuilds;
         VisualElement m_Checks;
         VisualElement m_History;
         Toggle m_Force;
@@ -63,6 +67,7 @@ namespace Evaveo.MRKit.Editor
             });
             deliveryRow.Add(m_Delivery);
             extra.Add(deliveryRow);
+            extra.Add(BuildSupports(say));
             m_Info = new Label { name = "build-more" };
             m_Info.AddToClassList("xp-build-info");
             extra.Add(m_Info);
@@ -162,6 +167,111 @@ namespace Evaveo.MRKit.Editor
             after.Add(m_History);
         }
 
+        // ── Supports et Hubs (multi-support étape 6) ─────────────────────────
+
+        VisualElement BuildSupports(Action<string> say)
+        {
+            var box = new VisualElement();
+            box.Add(Title("Supports"));
+            var row = new VisualElement();
+            row.AddToClassList("xp-row");
+            foreach (var p in Core.Modules.PlatformSupport.Each)
+            {
+                var platform = p;
+                var t = new Toggle(Core.Modules.PlatformSupport.Label(p)) { tooltip = "Support visé par l'XP : publiée en données et buildable pour ce support." };
+                t.RegisterValueChangedCallback(e =>
+                {
+                    if (m_Updating) return;
+                    var xp = XpCatalog.Find(XpManagerWindow.SelectedId);
+                    if (xp == null) return;
+                    var targets = XpModules.TargetPlatforms(xp);
+                    targets = e.newValue ? targets | platform : targets & ~platform;
+                    say(XpCli.SetPlatforms(xp.Id, targets.ToString()));
+                    Show(xp);
+                });
+                m_Targets[p] = t;
+                row.Add(t);
+            }
+            box.Add(row);
+            m_SupportLines = new VisualElement();
+            box.Add(m_SupportLines);
+            var actions = new VisualElement();
+            actions.AddToClassList("xp-row");
+            actions.Add(new Button(() =>
+            {
+                var id = XpManagerWindow.SelectedId;
+                if (string.IsNullOrEmpty(id)) return;
+                say($"Publication de {id} sur chacun de ses supports (bascules de cible, long)…");
+                EditorApplication.delayCall += () => say(XpDataPublisher.PublishEverywhere(id));
+            }) { text = "Publier sur tous ses supports", tooltip = "Une publication par support visé, même numéro de version ; la cible change entre deux et revient à la fin." });
+            actions.Add(new Button(() => say(XpDataPublishQueue.Status() is { Length: > 0 } st ? st : "Aucune publication multi-support en cours.")) { text = "État de la publication" });
+            actions.Add(new Button(() => say(XpDataPublishQueue.Cancel())) { text = "Arrêter" });
+            box.Add(actions);
+
+            box.Add(Title("Hubs"));
+            m_Hubs = new VisualElement();
+            box.Add(m_Hubs);
+            m_HubBuilds = new VisualElement();
+            m_HubBuilds.AddToClassList("xp-row");
+            void HubBuild(string text, string label, Func<string, string> build) =>
+                m_HubBuilds.Add(new Button(() =>
+                {
+                    var id = XpManagerWindow.SelectedId;
+                    if (string.IsNullOrEmpty(id)) return;
+                    say($"Build {label} de {id} en cours (peut basculer la cible)…");
+                    EditorApplication.delayCall += () => { say(build(id)); Show(XpCatalog.Find(id)); };
+                }) { text = text });
+            HubBuild("Build Hub casque", "casque", XpBuild.BuildDefault);
+            HubBuild("Build Hub PC", "PC", XpBuild.BuildDesktop);
+            HubBuild("Build Hub web", "web", XpBuild.BuildWebGL);
+            m_HubBuilds.Add(new Button(() =>
+            {
+                var exe = m_Xp != null ? XpBuild.LastDesktop(m_Xp.Id) : "";
+                if (string.IsNullOrEmpty(exe)) say("ERREUR aucun build PC : builder d'abord.");
+                else EditorUtility.RevealInFinder(exe);
+            }) { text = "Dossier du build PC" });
+            box.Add(m_HubBuilds);
+            return box;
+        }
+
+        void ShowSupports(ExperienceDefinition xp)
+        {
+            m_SupportLines.Clear();
+            m_Hubs.Clear();
+            var studio = xp.StudioRead();
+            m_Updating = true;
+            var targets = XpModules.TargetPlatforms(xp);
+            foreach (var kv in m_Targets)
+            {
+                kv.Value.SetValueWithoutNotify((targets & kv.Key) != 0);
+                kv.Value.SetEnabled(xp.Studio() != null);
+            }
+            m_Updating = false;
+            foreach (var line in XpSupports.Of(xp))
+            {
+                var l = new Label(XpSupports.Describe(line));
+                l.AddToClassList("xp-check");
+                l.AddToClassList(!line.Targeted ? "xp-check-ok"
+                    : line.Level == Core.Modules.SupportLevel.Unsupported ? "xp-check-block"
+                    : line.Level == Core.Modules.SupportLevel.Degraded || (line.Published != null && !line.PublishedUpToDate) ? "xp-check-warn" : "xp-check-ok");
+                m_SupportLines.Add(l);
+            }
+            var hubs = XpSupports.Hubs();
+            if (hubs.Count == 0)
+                m_Hubs.Add(new Label("Aucun Hub : passer une fiche en « APK unique (le Hub) »."));
+            foreach (var hub in hubs)
+            {
+                var ht = XpModules.TargetPlatforms(hub);
+                var offers = string.Join("\n  ", Core.Modules.PlatformSupport.Each.Where(p => (ht & p) != 0).Select(p =>
+                {
+                    var ids = XpSupports.OfferedOn(p);
+                    return $"{Core.Modules.PlatformSupport.Label(p)} : {(ids.Count == 0 ? "aucune XP" : string.Join(", ", ids))}";
+                }));
+                m_Hubs.Add(new Label($"{hub.Id} ({hub.StudioRead().DataUrl}){(hub == xp ? " ← sélectionné" : "")}\n  {offers}"));
+            }
+            m_HubBuilds.style.display = studio != null && studio.Delivery == Core.Modules.XpDelivery.Host ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
         public void Show(ExperienceDefinition xp)
         {
             m_Xp = xp;
@@ -185,6 +295,7 @@ namespace Evaveo.MRKit.Editor
             m_Delivery.SetValueWithoutNotify(k_DeliveryLabels[(int)studio.Delivery]);
             m_Delivery.SetEnabled(xp.Studio() != null);
             m_Updating = false;
+            ShowSupports(xp);
             var delivery = studio.Delivery switch
             {
                 Core.Modules.XpDelivery.Data => $"Données pour l'APK unique (publication d{studio.DataVersion})",

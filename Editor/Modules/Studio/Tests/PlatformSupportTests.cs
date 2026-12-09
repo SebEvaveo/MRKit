@@ -117,5 +117,38 @@ namespace Evaveo.MRKit.Editor.Tests
             Assert.AreEqual(XpPlatform.All, PlatformSupport.Playable(new[] { D("Content"), D("Net") }));
             Assert.AreEqual(XpPlatform.Headset, PlatformSupport.Playable(new[] { D("Content"), D("Hands.Physics") }));
         }
+
+        [Test]
+        public void Supports_PublishedEntry_ReadsThePlatformManifest()
+        {
+            var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mrkit-pub-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                var dir = System.IO.Path.Combine(root, "StandaloneWindows64");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "xps.json"),
+                    "{\"xps\":[{\"id\":\"Rome\",\"version\":4,\"published\":\"2026-12-09 10:00\"}]}");
+                Assert.AreEqual(4, Evaveo.MRKit.Editor.XpSupports.PublishedEntry(root, "Rome", XpPlatform.Desktop).version);
+                Assert.IsNull(Evaveo.MRKit.Editor.XpSupports.PublishedEntry(root, "Egypte", XpPlatform.Desktop));
+                Assert.IsNull(Evaveo.MRKit.Editor.XpSupports.PublishedEntry(root, "Rome", XpPlatform.Web));
+            }
+            finally { if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true); }
+        }
+
+        [Test]
+        public void Supports_Describe_SaysTargetPlayabilityAndPublication()
+        {
+            var line = new Evaveo.MRKit.Editor.XpSupports.Line
+            {
+                Platform = XpPlatform.Desktop, Targeted = true, Level = SupportLevel.Degraded, Note = "Net",
+                Published = new Evaveo.MRKit.Flow.XpDataEntry { version = 3, published = "2026-12-09 10:00" },
+            };
+            var text = Evaveo.MRKit.Editor.XpSupports.Describe(line);
+            StringAssert.Contains("jouable, dégradé (Net)", text);
+            StringAssert.Contains("publié d3", text);
+            StringAssert.Contains("republier", text);
+            line.Targeted = false;
+            StringAssert.Contains("non visé", Evaveo.MRKit.Editor.XpSupports.Describe(line));
+        }
     }
 }
