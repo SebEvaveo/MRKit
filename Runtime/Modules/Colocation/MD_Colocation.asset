@@ -28,3 +28,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Colocation.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Colocation.ColocationConfig
+  m_Requires: 0
+  m_Degrades: 19
+  m_FallbackNote: ignorée : chaque appareil a son plateau, sans colocalisation

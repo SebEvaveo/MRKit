@@ -27,3 +27,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Localization.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Localization.LocalizationConfig
+  m_Requires: 0
+  m_Degrades: 0
+  m_FallbackNote: 

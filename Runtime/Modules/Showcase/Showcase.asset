@@ -25,3 +25,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Showcase.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Showcase.ShowcaseConfig
+  m_Requires: 0
+  m_Degrades: 0
+  m_FallbackNote: 

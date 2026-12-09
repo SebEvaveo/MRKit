@@ -27,3 +27,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Placement.Table.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Table.TableConfig
+  m_Requires: 0
+  m_Degrades: 3
+  m_FallbackNote: plateau posé devant la caméra

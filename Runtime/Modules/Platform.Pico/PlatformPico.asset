@@ -32,3 +32,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Platform.Pico.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Platform.Pico.PlatformPicoConfig
+  m_Requires: 0
+  m_Degrades: 1
+  m_FallbackNote: ignoré hors casque

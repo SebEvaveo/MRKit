@@ -24,7 +24,7 @@ namespace Evaveo.MRKit.Editor.Tests
         public void Doctor_ReadyAndProblems()
         {
             XpCli.AddModule("TestXp", "Fake.C");
-            Assert.AreEqual("OK TestXp : prêt", XpCli.Doctor("TestXp"));
+            StringAssert.StartsWith("OK TestXp : prêt\nsupports :\n  casque : jouable", XpCli.Doctor("TestXp"));
             XpCli.AddModule("TestXp", "Fake.A");
             FakeAConfig.ValidateError = "il manque X";
             var lines = XpCli.Doctor("TestXp").Split('\n');

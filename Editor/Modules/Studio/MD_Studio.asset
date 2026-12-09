@@ -26,3 +26,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Studio.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Core.Modules.BuildConfig
+  m_Requires: 0
+  m_Degrades: 0
+  m_FallbackNote: 

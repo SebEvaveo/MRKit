@@ -26,3 +26,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/VR.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.VR.VrConfig
+  m_Requires: 0
+  m_Degrades: 1
+  m_FallbackNote: vue bureau, caméra orbitale

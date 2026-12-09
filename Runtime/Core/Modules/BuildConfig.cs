@@ -35,6 +35,9 @@ namespace Evaveo.MRKit.Core.Modules
         [SerializeField] string m_DataUrl;
         [Tooltip("Données : numéro de la dernière publication réussie (incrémenté par XpBuild.PublishData).")]
         [SerializeField] int m_DataVersion;
+        [Tooltip("Supports visés : casque (Android), PC (Windows), web (WebGL). Le Doctor signale les modules injouables sur un " +
+                 "support coché ; la publication en données produit une version par support (docs/kit/multi-support.md).")]
+        [SerializeField] XpPlatform m_Platforms = XpPlatform.Headset;
 
         [Header("Budgets Quest (onglet Optimisation : orange au-delà de 80 %, rouge au-delà)")]
         [Tooltip("Renderers actifs du plateau (≈ draw calls).")]
@@ -47,7 +50,14 @@ namespace Evaveo.MRKit.Core.Modules
         [SerializeField, Min(1)] int m_TargetFps = 72;
 
         public override string ModuleId => Id;
-        public override int CurrentVersion => 1;
+        /// <summary>v2 (2026-12-09) : supports visés (<see cref="Platforms"/>).</summary>
+        public override int CurrentVersion => 2;
+
+        // v1 → v2 : une fiche d'avant les supports ne visait que le casque.
+        public override void Upgrade(int fromVersion)
+        {
+            if (fromVersion < 2 && m_Platforms == XpPlatform.None) m_Platforms = XpPlatform.Headset;
+        }
 
         public string ProductName => m_ProductName;
         public string PackageId => m_PackageId;
@@ -59,6 +69,7 @@ namespace Evaveo.MRKit.Core.Modules
         public XpDelivery Delivery => m_Delivery;
         public string DataUrl => m_DataUrl;
         public int DataVersion => m_DataVersion;
+        public XpPlatform Platforms => m_Platforms;
         public int BudgetRenderers => m_BudgetRenderers;
         public int BudgetTriangles => m_BudgetTriangles;
         public int BudgetTextureMB => m_BudgetTextureMB;
@@ -83,6 +94,9 @@ namespace Evaveo.MRKit.Core.Modules
             if (dataUrl != null) m_DataUrl = dataUrl;
         }
 
+        /// <summary>Pose les supports visés (outil d'édition).</summary>
+        public void SetPlatforms(XpPlatform platforms) => m_Platforms = platforms & XpPlatform.All;
+
         /// <summary>Pose le numéro de publication des données (outil d'édition : publication).</summary>
         public void SetDataVersion(int version) => m_DataVersion = version;
 
@@ -101,6 +115,8 @@ namespace Evaveo.MRKit.Core.Modules
                 return "Version: digits separated by dots, e.g. 1.0.0.";
             if (m_VersionCode < 1)
                 return "VersionCode: must be 1 or more.";
+            if ((m_Platforms & XpPlatform.All) == XpPlatform.None)
+                return "Platforms: at least one target (headset, desktop or web).";
             if (m_Delivery == XpDelivery.Host && string.IsNullOrWhiteSpace(m_DataUrl))
                 return "DataUrl: required for the single APK (where the XP data is published).";
             return null;

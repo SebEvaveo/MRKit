@@ -25,3 +25,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Diorama.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Diorama.DioramaConfig
+  m_Requires: 0
+  m_Degrades: 0
+  m_FallbackNote: 

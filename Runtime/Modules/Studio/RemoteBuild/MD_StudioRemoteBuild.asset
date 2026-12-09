@@ -30,3 +30,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Studio.RemoteBuild.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Core.Modules.RemoteBuildConfig
+  m_Requires: 0
+  m_Degrades: 0
+  m_FallbackNote: 

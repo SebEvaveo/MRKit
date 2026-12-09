@@ -1,0 +1,82 @@
+using System.Linq;
+using Evaveo.MRKit.Core.Modules;
+using NUnit.Framework;
+
+namespace Evaveo.MRKit.Editor.Tests
+{
+    public class PlatformSupportTests
+    {
+        [Test]
+        public void Headset_ProvidesEverythingAModuleCanAsk()
+        {
+            foreach (var c in System.Enum.GetValues(typeof(Capability)).Cast<Capability>())
+                Assert.AreEqual(c, PlatformSupport.Provides(XpPlatform.Headset) & c, c.ToString());
+        }
+
+        [Test]
+        public void Web_HasNoSocketsNorFiles_DesktopHasBoth()
+        {
+            Assert.AreEqual(Capability.None, PlatformSupport.Provides(XpPlatform.Web) & (Capability.LanNet | Capability.LocalFiles));
+            Assert.AreEqual(Capability.LanNet | Capability.LocalFiles,
+                PlatformSupport.Provides(XpPlatform.Desktop) & (Capability.LanNet | Capability.LocalFiles | Capability.XrRig));
+        }
+
+        [Test]
+        public void MissingRequired_IsUnsupported_MissingDegradable_IsDegraded()
+        {
+            var hands = PlatformSupport.Check("Hands", Capability.HandTracking, Capability.None, null, XpPlatform.Desktop);
+            Assert.AreEqual(SupportLevel.Unsupported, hands.Level);
+            Assert.AreEqual(Capability.HandTracking, hands.MissingRequired);
+
+            var net = PlatformSupport.Check("Net", Capability.None, Capability.LanNet, "solo", XpPlatform.Web);
+            Assert.AreEqual(SupportLevel.Degraded, net.Level);
+            Assert.AreEqual(Capability.LanNet, net.Replaced);
+            StringAssert.Contains("repli : solo", net.ToString());
+
+            Assert.AreEqual(SupportLevel.Full,
+                PlatformSupport.Check("Net", Capability.None, Capability.LanNet, "solo", XpPlatform.Desktop).Level);
+        }
+
+        [Test]
+        public void CapabilityInBothLists_CountsAsRequired()
+        {
+            var s = PlatformSupport.Check("X", Capability.XrRig, Capability.XrRig, null, XpPlatform.Web);
+            Assert.AreEqual(SupportLevel.Unsupported, s.Level);
+        }
+
+        [Test]
+        public void KitDescriptors_DeclareTheirHeadsetNeeds()
+        {
+            ModuleDescriptor D(string id) => ModuleCatalog.All.First(d => d.Id == id);
+            Assert.AreEqual(Capability.HandTracking, D("Hands.Physics").Requires);
+            Assert.AreEqual(Capability.LanNet, D("Net").Degrades & Capability.LanNet);
+            Assert.AreEqual(SupportLevel.Degraded, PlatformSupport.Check(D("Placement.Table"), XpPlatform.Web).Level);
+            Assert.AreEqual(SupportLevel.Full, PlatformSupport.Check(D("Content"), XpPlatform.Web).Level);
+            // Tout module est jouable au casque.
+            foreach (var d in ModuleCatalog.All)
+                Assert.AreNotEqual(SupportLevel.Unsupported, PlatformSupport.Check(d, XpPlatform.Headset).Level, d.Id);
+        }
+
+        [Test]
+        public void BuildConfig_TargetsHeadsetByDefault_AndNeedsOneTarget()
+        {
+            var build = new BuildConfig();
+            Assert.AreEqual(XpPlatform.Headset, build.Platforms);
+            Assert.AreEqual(2, build.CurrentVersion);
+            build.SetPlatforms(XpPlatform.None);
+            StringAssert.StartsWith("Platforms", build.Validate());
+            build.Upgrade(1);
+            Assert.AreEqual(XpPlatform.Headset, build.Platforms, "une fiche v1 ne visait que le casque");
+            build.SetPlatforms(XpPlatform.Desktop | XpPlatform.Web);
+            Assert.IsNull(build.Validate());
+        }
+
+        [Test]
+        public void Playable_IsWhereNoModuleBlocks()
+        {
+            ModuleDescriptor D(string id) => ModuleCatalog.All.First(d => d.Id == id);
+            Assert.AreEqual(XpPlatform.All, PlatformSupport.Playable(new[] { D("Content"), D("Net") }));
+            Assert.AreEqual(XpPlatform.Headset, PlatformSupport.Playable(new[] { D("Content"), D("Hands.Physics") }));
+        }
+    }
+}

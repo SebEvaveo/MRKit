@@ -68,6 +68,50 @@ namespace Evaveo.MRKit.Editor
             return issues;
         }
 
+        /// <summary>
+        /// Verdict de chaque module actif sur chaque support (casque, PC, web), d'après les capacités de son
+        /// descripteur (<see cref="PlatformSupport"/>). Un module sans descripteur est compté comme jouable partout.
+        /// </summary>
+        public static IReadOnlyList<ModuleSupport> Supports(ExperienceDefinition def)
+        {
+            var result = new List<ModuleSupport>();
+            if (def == null) return result;
+            foreach (var p in PlatformSupport.Each)
+            foreach (var config in def.Modules)
+            {
+                if (config == null || !config.Enabled) continue;
+                var d = Find(config.ModuleId);
+                result.Add(d != null
+                    ? PlatformSupport.Check(d, p)
+                    : new ModuleSupport(config.ModuleId, p, SupportLevel.Full, Capability.None, Capability.None, null));
+            }
+            return result;
+        }
+
+        /// <summary>Lignes « supports » du Doctor : un verdict par support, puis les modules en repli ou bloquants.</summary>
+        /// <summary>Supports visés par la fiche (module Studio) ; casque seul sans module Studio.</summary>
+        public static XpPlatform TargetPlatforms(ExperienceDefinition def)
+        {
+            var build = def == null ? null : def.Modules.OfType<BuildConfig>().FirstOrDefault(c => c.Enabled);
+            return build == null ? XpPlatform.Headset : build.Platforms & XpPlatform.All;
+        }
+
+        internal static string DescribeSupports(IReadOnlyList<ModuleSupport> supports, XpPlatform targets = XpPlatform.All)
+        {
+            var text = new System.Text.StringBuilder("\nsupports :");
+            foreach (var p in PlatformSupport.Each)
+            {
+                if ((targets & p) == 0) { text.Append("\n  ").Append(PlatformSupport.Label(p)).Append(" : non visé"); continue; }
+                var mine = supports.Where(s => s.Platform == p).ToList();
+                var blocked = mine.Where(s => s.Level == SupportLevel.Unsupported).ToList();
+                var degraded = mine.Where(s => s.Level == SupportLevel.Degraded).ToList();
+                text.Append("\n  ").Append(PlatformSupport.Label(p)).Append(" : ")
+                    .Append(blocked.Count > 0 ? "injouable" : degraded.Count > 0 ? $"jouable, {degraded.Count} repli(s)" : "jouable");
+                foreach (var s in blocked.Concat(degraded)) text.Append("\n    ").Append(s);
+            }
+            return text.ToString();
+        }
+
         /// <summary>Pire constat d'un module pour sa pastille : paquet &gt; sortie &gt; réglage &gt; mise à niveau &gt; prêt.</summary>
         internal static ModuleIssueKind Worst(IEnumerable<ModuleIssue> issues)
         {

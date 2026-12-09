@@ -25,3 +25,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Hands.Physics.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Hands.PhysicsHandsConfig
+  m_Requires: 4
+  m_Degrades: 0
+  m_FallbackNote: 

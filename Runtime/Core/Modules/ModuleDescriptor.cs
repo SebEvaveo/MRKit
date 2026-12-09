@@ -35,6 +35,13 @@ namespace Evaveo.MRKit.Core.Modules
         [SerializeField] bool m_Obsolete;
         [Tooltip("Nom complet (namespace compris) de la classe ModuleConfig du module.")]
         [SerializeField] string m_ConfigType;
+        [Header("Supports (docs/kit/multi-support.md)")]
+        [Tooltip("Capacités sans lesquelles le module ne marche pas : un support qui ne les fournit pas rend l'XP injouable.")]
+        [SerializeField] Capability m_Requires;
+        [Tooltip("Capacités que le module sait remplacer (repli) : absentes, il tourne en mode dégradé.")]
+        [SerializeField] Capability m_Degrades;
+        [Tooltip("Ce que fait le repli, en une phrase (ex. « solo, sans réseau »).")]
+        [SerializeField] string m_FallbackNote;
 
         public string Id => m_Id;
         public string DisplayName => m_DisplayName;
@@ -49,6 +56,16 @@ namespace Evaveo.MRKit.Core.Modules
         public string DocPath => m_DocPath;
         public bool Obsolete => m_Obsolete;
         public string ConfigType => m_ConfigType;
+        public Capability Requires => m_Requires;
+        public Capability Degrades => m_Degrades;
+        public string FallbackNote => m_FallbackNote;
+
+        internal void SetSupportForTest(Capability requires, Capability degrades, string note = null)
+        {
+            m_Requires = requires;
+            m_Degrades = degrades;
+            m_FallbackNote = note;
+        }
 
         internal void SetForTest(string id, string displayName, ModuleCategory category, string configType)
         {

@@ -26,3 +26,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Net.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Net.NetConfig
+  m_Requires: 0
+  m_Degrades: 16
+  m_FallbackNote: solo, sans réseau

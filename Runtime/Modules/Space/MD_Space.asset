@@ -30,3 +30,6 @@ MonoBehaviour:
   m_DocPath: Documentation~/Space.md
   m_Obsolete: 0
   m_ConfigType: Evaveo.MRKit.Table.SpaceConfig
+  m_Requires: 0
+  m_Degrades: 2
+  m_FallbackNote: pas de scan de la pièce
