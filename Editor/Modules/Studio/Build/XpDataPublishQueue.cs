@@ -31,6 +31,7 @@ namespace Evaveo.MRKit.Editor
             public string xpId;
             public int platform;   // XpPlatform
             public int version;    // numéro de données imposé (publication)
+            public int headset = -1;   // XrHeadset d'un build casque ; -1 = celui de la fiche
         }
 
         [Serializable]
@@ -65,19 +66,24 @@ namespace Evaveo.MRKit.Editor
         /// Lance une suite de travaux (publications, rebuilds de Hub) ; ils sont regroupés par cible. Tout est vérifié
         /// avant la première bascule : un support injouable n'en coûte aucune.
         /// </summary>
-        public static string BeginJobs(string title, IEnumerable<(JobKind kind, string id, XpPlatform platform)> jobs)
+        public static string BeginJobs(string title, IEnumerable<(JobKind kind, string id, XpPlatform platform)> jobs) =>
+            BeginJobs(title, jobs.Select(j => (j.kind, j.id, j.platform, (XrHeadset?)null)));
+
+        /// <summary>Comme ci-dessus ; un build casque peut viser un casque précis (Quest, PICO : un APK chacun).</summary>
+        public static string BeginJobs(string title, IEnumerable<(JobKind kind, string id, XpPlatform platform, XrHeadset? headset)> jobs)
         {
             if (Active) return "ERREUR une file de builds / publications est déjà en cours : " + Status();
             var list = jobs.Distinct().ToList();
             if (list.Count == 0) return "OK rien à faire.";
             var problems = new List<string>();
             var versions = new Dictionary<string, int>();
-            foreach (var (kind, id, platform) in list)
+            foreach (var (kind, id, platform, headset) in list)
             {
                 var def = XpCatalog.FindDefinition(id);
                 if (def == null) { problems.Add($"aucune XP \"{id}\""); continue; }
                 if (def.Studio() == null) { problems.Add($"fiche {id} sans module Studio"); continue; }
                 if (XpDataPublisher.SupportProblem(def, platform) is { } p) problems.Add(p);
+                if (headset is { } h && XpBuild.HeadsetProblem(def, h) is { } hp) problems.Add($"{id} {h} : {hp}");
                 if (kind == JobKind.Publish && !versions.ContainsKey(id)) versions[id] = def.Studio().DataVersion + 1;
             }
             if (problems.Count > 0) return "ERREUR rien lancé : " + string.Join(" ; ", problems);
@@ -94,6 +100,7 @@ namespace Evaveo.MRKit.Editor
                     {
                         kind = j.kind, xpId = j.id, platform = (int)j.platform,
                         version = versions.TryGetValue(j.id, out var v) ? v : 0,
+                        headset = j.headset is { } h ? (int)h : -1,
                     }).ToList(),
             };
             Write(state);
@@ -131,7 +138,7 @@ namespace Evaveo.MRKit.Editor
         }
 
         static string Describe(Job j) =>
-            $"{(j.kind == JobKind.Build ? "build " : "")}{j.xpId} {PlatformSupport.Label((XpPlatform)j.platform)}";
+            $"{(j.kind == JobKind.Build ? "build " : "")}{j.xpId} {PlatformSupport.Label((XpPlatform)j.platform)}{(j.headset >= 0 ? " " + (XrHeadset)j.headset : "")}";
 
         static void Step()
         {
@@ -181,7 +188,7 @@ namespace Evaveo.MRKit.Editor
                 return XpDataPublisher.Publish(job.xpId, job.version > 0 ? job.version : null);
             return platform switch
             {
-                XpPlatform.Headset => XpBuild.BuildDefault(job.xpId),
+                XpPlatform.Headset => job.headset >= 0 ? XpBuild.BuildFor(job.xpId, (XrHeadset)job.headset) : XpBuild.BuildDefault(job.xpId),
                 XpPlatform.Desktop => XpBuild.BuildDesktop(job.xpId),
                 XpPlatform.Web => XpBuild.BuildWebGL(job.xpId),
                 _ => $"ERREUR support {platform} inconnu",

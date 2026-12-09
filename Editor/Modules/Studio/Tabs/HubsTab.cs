@@ -20,6 +20,7 @@ namespace Evaveo.MRKit.Editor
     {
         const float k_NameWidth = 220f;
         const float k_CellWidth = 260f;
+        const float k_HeadsetWidth = 520f;
 
         VisualElement m_Hubs;
         VisualElement m_Data;
@@ -55,7 +56,7 @@ namespace Evaveo.MRKit.Editor
             root.Add(m_Data);
             var dataRow = Row();
             dataRow.Add(new Button(() => Enqueue("publication de ce qui n'est pas à jour", StaleData())) { text = "Publier tout ce qui n'est pas à jour" });
-            dataRow.Add(new Button(() => Enqueue("mise à jour complète", StaleData().Concat(AllHubBuilds()))) { text = "Tout mettre à jour (données + Hubs)" });
+            dataRow.Add(new Button(() => Enqueue("mise à jour complète", StaleData().Select(j => (j.Item1, j.Item2, j.Item3, (XrHeadset?)null)).Concat(AllHubBuilds()))) { text = "Tout mettre à jour (données + Hubs)" });
             dataRow.Add(new Button(() =>
             {
                 var dir = Path.GetFullPath(XpDataPublisher.OutputRoot);
@@ -103,7 +104,7 @@ namespace Evaveo.MRKit.Editor
                 m_Hubs.Add(Note("Aucun Hub : passer une fiche en « APK unique (le Hub) » (page Builds de cette XP)."));
                 return;
             }
-            m_Hubs.Add(Header("Hub"));
+            m_Hubs.Add(Header("Hub", true));
             foreach (var hub in hubs)
             {
                 var row = Row();
@@ -112,7 +113,13 @@ namespace Evaveo.MRKit.Editor
                 foreach (var platform in PlatformSupport.Each)
                 {
                     var line = lines.First(l => l.Platform == platform);
-                    var cell = Cell();
+                    var cell = Cell(platform == XpPlatform.Headset ? k_HeadsetWidth : k_CellWidth);
+                    if (platform == XpPlatform.Headset && line.Targeted)
+                    {
+                        cell.Add(HeadsetBuilds.Cell(hub, !busy, Say, () => Show(null)));
+                        row.Add(cell);
+                        continue;
+                    }
                     var built = string.IsNullOrEmpty(line.LastBuild) ? "jamais buildé" : line.LastBuild;
                     var label = new Label(line.Targeted ? built : "non visé") { style = { whiteSpace = WhiteSpace.Normal } };
                     label.AddToClassList("xp-check");
@@ -159,13 +166,24 @@ namespace Evaveo.MRKit.Editor
             };
         }
 
-        static IEnumerable<(XpDataPublishQueue.JobKind, string, XpPlatform)> HubBuilds(ExperienceDefinition hub)
+        /// <summary>Tous les builds d'un Hub : un par support visé, et pour le casque un APK par marque (Quest, PICO si la fiche le peut).</summary>
+        static IEnumerable<(XpDataPublishQueue.JobKind, string, XpPlatform, XrHeadset?)> HubBuilds(ExperienceDefinition hub)
         {
             var targets = XpModules.TargetPlatforms(hub);
-            return PlatformSupport.Each.Where(p => (targets & p) != 0).Select(p => (XpDataPublishQueue.JobKind.Build, hub.Id, p));
+            foreach (var p in PlatformSupport.Each.Where(p => (targets & p) != 0))
+            {
+                if (p != XpPlatform.Headset)
+                {
+                    yield return (XpDataPublishQueue.JobKind.Build, hub.Id, p, null);
+                    continue;
+                }
+                foreach (var h in new[] { XrHeadset.Quest, XrHeadset.Pico })
+                    if (XpBuild.HeadsetProblem(hub, h) == null)
+                        yield return (XpDataPublishQueue.JobKind.Build, hub.Id, p, h);
+            }
         }
 
-        static IEnumerable<(XpDataPublishQueue.JobKind, string, XpPlatform)> AllHubBuilds() =>
+        static IEnumerable<(XpDataPublishQueue.JobKind, string, XpPlatform, XrHeadset?)> AllHubBuilds() =>
             XpSupports.Hubs().SelectMany(HubBuilds);
 
         // ── XP en données ────────────────────────────────────────────────────
@@ -232,7 +250,10 @@ namespace Evaveo.MRKit.Editor
                 .Where(l => l.Targeted && l.Level != SupportLevel.Unsupported && (l.Published == null || !l.PublishedUpToDate))
                 .Select(l => (XpDataPublishQueue.JobKind.Publish, xp.Id, l.Platform)));
 
-        void Enqueue(string title, IEnumerable<(XpDataPublishQueue.JobKind, string, XpPlatform)> jobs)
+        void Enqueue(string title, IEnumerable<(XpDataPublishQueue.JobKind, string, XpPlatform)> jobs) =>
+            Enqueue(title, jobs.Select(j => (j.Item1, j.Item2, j.Item3, (XrHeadset?)null)));
+
+        void Enqueue(string title, IEnumerable<(XpDataPublishQueue.JobKind, string, XpPlatform, XrHeadset?)> jobs)
         {
             Say(XpDataPublishQueue.BeginJobs(title, jobs));
             Refresh();
@@ -242,20 +263,20 @@ namespace Evaveo.MRKit.Editor
 
         void Say(string message) => m_Say?.Invoke(message);
 
-        static VisualElement Header(string first)
+        static VisualElement Header(string first, bool wideHeadset = false)
         {
             var row = Row();
             row.Add(new Label(first) { style = { width = k_NameWidth, unityFontStyleAndWeight = FontStyle.Bold } });
             foreach (var p in PlatformSupport.Each)
-                row.Add(new Label(PlatformSupport.Label(p)) { style = { width = k_CellWidth, unityFontStyleAndWeight = FontStyle.Bold } });
+                row.Add(new Label(PlatformSupport.Label(p) + (wideHeadset && p == XpPlatform.Headset ? " (Quest, PICO : un APK chacun)" : "")) { style = { width = wideHeadset && p == XpPlatform.Headset ? k_HeadsetWidth : k_CellWidth, unityFontStyleAndWeight = FontStyle.Bold } });
             return row;
         }
 
         static Label NameCell(string text) =>
             new(text) { style = { width = k_NameWidth, whiteSpace = WhiteSpace.Normal, unityTextAlign = TextAnchor.MiddleLeft } };
 
-        static VisualElement Cell() =>
-            new() { style = { width = k_CellWidth, paddingRight = 8, justifyContent = Justify.Center } };
+        static VisualElement Cell(float width = k_CellWidth) =>
+            new() { style = { width = width, paddingRight = 8, justifyContent = Justify.Center } };
 
         static VisualElement Row()
         {

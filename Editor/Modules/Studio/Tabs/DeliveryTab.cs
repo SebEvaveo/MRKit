@@ -86,7 +86,7 @@ namespace Evaveo.MRKit.Editor
             h.Add(Cell("Visé", 50, true));
             h.Add(Cell("État", 260, true));
             if (data) h.Add(Cell("Données (bibliothèque du Hub)", 320, true));
-            h.Add(Cell("Dernier build", 360, true));
+            h.Add(Cell("Dernier build (casque : un APK par marque)", 360, true));
             return h;
         }
 
@@ -130,6 +130,13 @@ namespace Evaveo.MRKit.Editor
                 r.Add(box);
             }
 
+            if (platform == XpPlatform.Headset)
+            {
+                var headsets = HeadsetBuilds.Cell(xp, playable && !busy, Say, () => Show(xp));
+                headsets.style.width = 520;
+                r.Add(headsets);
+                return r;
+            }
             var build = Box(360);
             build.Add(new Label(string.IsNullOrEmpty(l.LastBuild) ? "aucun" : l.LastBuild)
                 { style = { color = string.IsNullOrEmpty(l.LastBuild) ? k_Dim : k_Text, flexGrow = 1, flexShrink = 1, unityTextAlign = TextAnchor.MiddleLeft, overflow = Overflow.Hidden } });
@@ -151,9 +158,6 @@ namespace Evaveo.MRKit.Editor
             var box = Box(0);
             switch (p)
             {
-                case XpPlatform.Headset:
-                    box.Add(new Button(() => Say(XpBuild.Install(xp.Id))) { text = "Installer", tooltip = "Dernier APK sur les casques cochés plus bas." });
-                    break;
                 case XpPlatform.Desktop:
                     box.Add(new Button(() => Say(XpBuild.PlayDesktop(xp.Id))) { text = "Tester sur écran", tooltip = "En Play dans l'Editor, sans builder." });
                     box.Add(Reveal(() => XpBuild.LastDesktop(xp.Id)));

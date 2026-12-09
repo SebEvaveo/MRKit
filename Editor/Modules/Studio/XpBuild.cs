@@ -95,6 +95,39 @@ namespace Evaveo.MRKit.Editor
         /// <summary>Build sans chemin : APK rangé dans <see cref="DefaultApkPath"/>.</summary>
         public static string BuildDefault(string id) => Build(id, null, false, false);
 
+        /// <summary>
+        /// APK pour <paramref name="headset"/> (Quest et PICO ont chacun leur APK), quel que soit le casque de la fiche :
+        /// la fiche est posée sur ce casque le temps du build, puis remise. Options du build : celles de la fenêtre (VR).
+        /// </summary>
+        public static string BuildFor(string id, Core.Modules.XrHeadset headset)
+        {
+            var def = XpCatalog.FindDefinition(id);
+            if (def == null) return $"ERREUR aucune XP \"{id}\".";
+            if (XpSheet.MissingStudio(def) is { } noStudio) return noStudio;
+            var previous = def.StudioRead().Headset;
+            def.Studio().SetHeadset(headset);
+            try
+            {
+                return Build(id, null, false, false, XpBuildOptions.Vr);
+            }
+            finally
+            {
+                def = XpCatalog.FindDefinition(id);   // le build a pu recharger la fiche
+                if (def != null && def.Studio() != null)
+                {
+                    def.Studio().SetHeadset(previous);
+                    EditorUtility.SetDirty(def);
+                    AssetDatabase.SaveAssetIfDirty(def);
+                }
+            }
+        }
+
+        /// <summary>Pourquoi l'XP ne peut pas avoir d'APK pour ce casque (null si elle peut).</summary>
+        public static string HeadsetProblem(Core.ExperienceDefinition def, Core.Modules.XrHeadset headset) =>
+            headset == Core.Modules.XrHeadset.Pico && def != null && !def.Modules.Any(m => m != null && m.Enabled && m.ModuleId == "Platform.Pico")
+                ? "module Platform.Pico absent de la fiche"
+                : null;
+
         /// <summary>Build, installation sur tous les casques branchés et lancement.</summary>
         public static string BuildAndRun(string id) => Build(id, null, true, false);
 

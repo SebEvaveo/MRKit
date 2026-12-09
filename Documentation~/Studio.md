@@ -57,7 +57,7 @@ orbite, panneaux à plat, rig XR coupé), qui reste chargé quand le Hub charge 
   - **Expériences** : la liste des XP et, pour celle choisie, Fiche, Modules, **Builds**, Optimisation et les pages
     des modules (Langues, Éclairage…). Builds : le mode de livraison, puis un tableau, une ligne par support (visé,
     jouable / dégradé / injouable, données publiées avec « Publier », dernier build avec « Builder », puis installer /
-    tester sur écran / ouvrir / dossier) ; en dessous, le détail de l'APK casque (options, casques branchés,
+    tester sur écran / ouvrir / dossier ; le casque a une ligne par marque, Quest et PICO, chacune son APK, `XpBuild.BuildFor`) ; en dessous, le détail de l'APK casque (options, casques branchés,
     vérifications, historique).
   - **Hubs et publication** (tout le projet) : chaque Hub et son dernier build par support (« Rebuild » par case,
     « Rebuild partout ») ; chaque XP en données et sa publication par support (✔ à jour, ⚠ à republier, — jamais), clic
