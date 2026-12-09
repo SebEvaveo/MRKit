@@ -16,6 +16,9 @@ namespace Evaveo.MRKit.Flow
         /// <summary>Prefab du bouton (Resources du Kit) : variante de <c>PF_MRButtonPanel</c>.</summary>
         public const string ButtonResource = "PF_MRHubButton";
 
+        /// <summary>Nom de l'objet du bouton (la variante bureau le cache et met l'action dans sa barre du bas).</summary>
+        public const string PanelName = "Hub Return";
+
         /// <summary>Libellé du bouton.</summary>
         public static string ReturnLabel = "Retour au Hub";
 
@@ -60,7 +63,7 @@ namespace Evaveo.MRKit.Flow
         {
             if (!CanReturn) return null;
             var prefab = Resources.Load<GameObject>(ButtonResource);
-            var panel = XrUiSetup.SpawnPanel(prefab, "Hub Return", 0.45f, 0.3f, "hub");
+            var panel = XrUiSetup.SpawnPanel(prefab, PanelName, 0.45f, 0.3f, "hub");
             if (panel == null) return null;
             panel.SetTitle("");
             panel.AddButton(ReturnLabel, Return, hot: false);

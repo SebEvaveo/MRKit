@@ -4,9 +4,11 @@
     "references": [
         "Evaveo.MRKit.Core",
         "Evaveo.MRKit.UI",
+        "Evaveo.MRKit.Flow",
         "Unity.InputSystem",
         "Unity.XR.CoreUtils",
-        "Unity.XR.Management"
+        "Unity.XR.Management",
+        "Unity.XR.Interaction.Toolkit"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

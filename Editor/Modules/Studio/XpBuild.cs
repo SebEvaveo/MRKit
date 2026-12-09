@@ -540,6 +540,7 @@ namespace Evaveo.MRKit.Editor
             // Pas de casque sur PC : XR ne démarre pas (sinon OpenXR cherche un runtime au lancement).
             var xr = UnityEditor.XR.Management.XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Standalone);
             var xrInit = xr != null && xr.InitManagerOnStart;
+            var removedLoaders = new System.Collections.Generic.List<string>();
             var clock = Stopwatch.StartNew();
             try
             {
@@ -549,6 +550,13 @@ namespace Evaveo.MRKit.Editor
                     !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
                     return "ERREUR bascule vers StandaloneWindows64 impossible.";
                 if (xr != null) xr.InitManagerOnStart = false;
+                // OpenXR se pré-initialise dans le player dès qu'un chargeur est assigné, même sans démarrage auto :
+                // « xrGetSystem: XR_ERROR_FORM_FACTOR_UNAVAILABLE » sans casque (Hub PC, 2026-12-09). Chargeurs ôtés
+                // le temps du build, remis dans le finally.
+                if (xr?.Manager != null)
+                    foreach (var loader in xr.Manager.activeLoaders.ToList())
+                        if (UnityEditor.XR.Management.Metadata.XRPackageMetadataStore.RemoveLoader(xr.Manager, loader.GetType().FullName, BuildTargetGroup.Standalone))
+                            removedLoaders.Add(loader.GetType().FullName);
                 PlayerSettings.productName = product;
                 PlayerSettings.bundleVersion = version;
                 EditorBuildSettings.scenes = XpCatalog.OnlyEnabled(scenes, scenePath);
@@ -585,6 +593,8 @@ namespace Evaveo.MRKit.Editor
             finally
             {
                 if (xr != null) xr.InitManagerOnStart = xrInit;
+                foreach (var loader in removedLoaders)
+                    UnityEditor.XR.Management.Metadata.XRPackageMetadataStore.AssignLoader(xr.Manager, loader, BuildTargetGroup.Standalone);
                 PlayerSettings.productName = productName;
                 PlayerSettings.bundleVersion = bundleVersion;
                 EditorBuildSettings.scenes = scenes;

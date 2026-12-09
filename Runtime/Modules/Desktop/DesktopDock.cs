@@ -30,11 +30,19 @@ namespace Evaveo.MRKit.Desktop
         [SerializeField, Tooltip("Order inside the column (smaller = higher).")]
         int m_Order;
 
+        [SerializeField, Min(0f), Tooltip("Largeur de mise en page en colonne, en px, avant réduction à la colonne (0 = celle " +
+                                          "de DesktopScreenUI). À monter pour un panneau dessiné grand pour le casque.")]
+        float m_LayoutWidth;
+
         public DesktopSlot Slot { get => m_Slot; set => m_Slot = value; }
+        public float LayoutWidth { get => m_LayoutWidth; set => m_LayoutWidth = value; }
         public int Order { get => m_Order; set => m_Order = value; }
 
         /// <summary>Docks the panel holding <paramref name="part"/> (its <see cref="UIDocument"/>). No-op outside desktop mode.</summary>
-        public static void Set(Component part, DesktopSlot slot, int order = 0)
+        public static void Set(Component part, DesktopSlot slot, int order = 0) => Set(part, slot, order, -1f);
+
+        /// <param name="layoutWidth">Largeur de mise en page en colonne (px) ; négatif = inchangée.</param>
+        public static void Set(Component part, DesktopSlot slot, int order, float layoutWidth)
         {
             if (!DesktopMode.Active || part == null)
                 return;
@@ -48,6 +56,7 @@ namespace Evaveo.MRKit.Desktop
                 dock = host.AddComponent<DesktopDock>();
             dock.m_Slot = slot;
             dock.m_Order = order;
+            if (layoutWidth >= 0f) dock.m_LayoutWidth = layoutWidth;
         }
     }
 }

@@ -222,11 +222,11 @@ namespace Evaveo.MRKit.Flow
             {
                 m_Panel.SetItems(null);
                 m_Panel.SetDetail(null);
-                m_Panel.SetStatus(m_Online ? "Aucune expérience publiée." : "Serveur injoignable : connecter le casque au réseau, puis Actualiser.");
+                m_Panel.SetStatus(m_Online ? "Aucune expérience publiée." : $"Serveur injoignable : connecter {Device} au réseau, puis Actualiser.");
                 yield break;
             }
             m_Panel.SetItems(m_Manifest.xps.Select(e => new MRLibraryPanel.Item { Id = e.id, Title = Label(e), Subtitle = State(e).Short }));
-            m_Panel.SetStatus((m_Online ? $"Publiées le {m_Manifest.published}" : "Hors ligne") + $" · APK v{Application.version}");
+            m_Panel.SetStatus((m_Online ? $"Publiées le {m_Manifest.published}" : "Hors ligne") + $" · Hub v{Application.version}");
             ShowSelected();
         }
 
@@ -234,11 +234,11 @@ namespace Evaveo.MRKit.Flow
 
         (string Short, string Badge, MRLibraryPanel.BadgeKind Kind) State(XpDataEntry e)
         {
-            if (!Compatible(e)) return ("APK à mettre à jour", "Nécessite une mise à jour de l'APK", MRLibraryPanel.BadgeKind.Warning);
+            if (!Compatible(e)) return ("Hub à mettre à jour", "Nécessite une mise à jour du Hub", MRLibraryPanel.BadgeKind.Warning);
             if (m_BusyId == e.id) return ("Téléchargement…", "Téléchargement en cours", MRLibraryPanel.BadgeKind.Muted);
             if (!m_ToDownload.TryGetValue(e.id, out var left)) return ("État inconnu", "Catalogue indisponible", MRLibraryPanel.BadgeKind.Muted);
             return left == 0
-                ? ("Sur le casque", "Prête : sur le casque", MRLibraryPanel.BadgeKind.Ok)
+                ? ($"Sur {Device}", $"Prête : sur {Device}", MRLibraryPanel.BadgeKind.Ok)
                 : ($"À télécharger ({Mb(left)})", $"À télécharger : {Mb(left)}", MRLibraryPanel.BadgeKind.Muted);
         }
 
@@ -273,8 +273,8 @@ namespace Evaveo.MRKit.Flow
             bool CanAct(bool needsNetwork)
             {
                 if (busy) { m_Panel.SetStatus("Patientez : un téléchargement est en cours."); return false; }
-                if (!compatible) { m_Panel.SetStatus("Installez l'APK à jour pour cette expérience."); return false; }
-                if (needsNetwork && !m_Online) { m_Panel.SetStatus("Hors ligne : connectez le casque au réseau, puis Actualiser."); return false; }
+                if (!compatible) { m_Panel.SetStatus("Installez le Hub à jour pour cette expérience."); return false; }
+                if (needsNetwork && !m_Online) { m_Panel.SetStatus($"Hors ligne : connectez {Device} au réseau, puis Actualiser."); return false; }
                 return true;
             }
             if (busy && m_BusyId == e.id)
@@ -296,7 +296,7 @@ namespace Evaveo.MRKit.Flow
                 else
                     detail.Actions.Add(new MRLibraryPanel.Command
                     {
-                        Label = "Supprimer du casque",
+                        Label = $"Supprimer de {Device}",
                         OnClick = () => { if (CanAct(false)) StartCoroutine(Delete(e)); },
                     });
             }
@@ -307,16 +307,16 @@ namespace Evaveo.MRKit.Flow
                 if (e.layout is { Count: > 0 } && m_Layouts is { Count: > 0 })
                 {
                     var missing = XpData.Missing(e, m_Layouts);
-                    detail.Facts.Add(("Manque à l'APK", string.Join(", ", missing.Take(6)) + (missing.Count > 6 ? $" (+{missing.Count - 6})" : "")));
+                    detail.Facts.Add(("Manque au Hub", string.Join(", ", missing.Take(6)) + (missing.Count > 6 ? $" (+{missing.Count - 6})" : "")));
                 }
                 else
                 {
                     var apkStamp = m_Stamps != null && m_Stamps.TryGetValue(e.id, out var s) ? s : "absente";
-                    detail.Facts.Add(("Code de l'APK", apkStamp));
+                    detail.Facts.Add(("Code du Hub", apkStamp));
                     detail.Facts.Add(("Code publié", e.stamp ?? "—"));
                 }
                 m_Panel.SetDetail(detail);
-                m_Panel.SetStatus($"APK v{Application.version} : cette expérience attend un APK plus récent.");
+                m_Panel.SetStatus($"Hub v{Application.version} : cette expérience attend un Hub plus récent.");
             }
         }
 
@@ -389,7 +389,7 @@ namespace Evaveo.MRKit.Flow
             m_BusyId = null;
             if (!open)
             {
-                m_Panel.SetStatus($"{Label(e)} est sur le casque.");
+                m_Panel.SetStatus($"{Label(e)} est sur {Device}.");
                 RefreshList();
                 yield break;
             }
@@ -415,7 +415,7 @@ namespace Evaveo.MRKit.Flow
             clear.Release();
             m_BusyId = null;
             m_ToDownload[e.id] = e.size;
-            m_Panel.SetStatus($"{Label(e)} supprimée du casque.");
+            m_Panel.SetStatus($"{Label(e)} supprimée de {Device}.");
             RefreshList();
             if (m_Online) Refresh();
         }
@@ -490,6 +490,14 @@ namespace Evaveo.MRKit.Flow
         static string Label(XpDataEntry e) => string.IsNullOrEmpty(e.name) ? e.id : e.name;
 
         static string Mb(long bytes) => bytes >= 1024 * 1024 ? $"{bytes / (1024f * 1024f):0.#} Mo" : $"{Math.Max(1, bytes / 1024)} Ko";
+
+        /// <summary>L'appareil, pour les textes : casque, PC ou navigateur (multi-support).</summary>
+        static string Device => Application.platform switch
+        {
+            RuntimePlatform.Android => "le casque",
+            RuntimePlatform.WebGLPlayer => "ce navigateur",
+            _ => Evaveo.MRKit.Desktop.DesktopMode.Active ? "ce PC" : "le casque",
+        };
 
         static string Url(string file) => $"{XpData.BaseUrl}/{XpData.Platform}/{file}";
 

@@ -38,6 +38,36 @@ namespace Evaveo.MRKit.Desktop
 
         void OnDestroy() => SceneManager.sceneLoaded -= OnLoaded;
 
+        float m_NextInputCheck;
+
+        // Les actions souris du module d'entrée XRI (Point, Click, ScrollWheel…) sont activées par l'InputActionManager
+        // du rig XR, que ce shell éteint : sans ça, aucun clic n'arrive aux panneaux (Hub PC, 2026-12-09). Revu deux
+        // fois par seconde : une XP chargée plus tard peut créer son propre EventSystem.
+        void Update()
+        {
+            if (Time.unscaledTime < m_NextInputCheck)
+                return;
+            m_NextInputCheck = Time.unscaledTime + 0.5f;
+            var system = UnityEngine.EventSystems.EventSystem.current;
+            if (system == null || !system.TryGetComponent<UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule>(out var module))
+                return;
+            Enable(module.pointAction);
+            Enable(module.leftClickAction);
+            Enable(module.rightClickAction);
+            Enable(module.middleClickAction);
+            Enable(module.scrollWheelAction);
+            Enable(module.navigateAction);
+            Enable(module.submitAction);
+            Enable(module.cancelAction);
+        }
+
+        static void Enable(UnityEngine.InputSystem.InputActionReference reference)
+        {
+            var action = reference != null ? reference.action : null;
+            if (action != null && !action.enabled)
+                action.Enable();
+        }
+
         IEnumerator Start()
         {
             AsyncOperation load = null;

@@ -19,8 +19,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $Root)) { Write-Error "Dossier introuvable : $Root (publier une XP d'abord : Gestionnaire d'XP, onglet Build)." }
-$python = Get-Command python -ErrorAction SilentlyContinue
-if (-not $python) { $python = Get-Command py -ErrorAction SilentlyContinue }
+# py d'abord : "python" peut être le raccourci du Microsoft Store (WindowsApps), qui ne lance rien (2026-12-09).
+$python = Get-Command py -ErrorAction SilentlyContinue
+if (-not $python) { $python = Get-Command python -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike '*WindowsApps*' } | Select-Object -First 1 }
 if (-not $python) { Write-Error 'Python introuvable (https://www.python.org, cocher « Add to PATH »).' }
 
 $ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |

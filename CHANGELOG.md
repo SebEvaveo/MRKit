@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Hub PC testé avec GalloRomaine : souris (actions XRI activées par DesktopShell), bibliothèque plein écran, DesktopDock.LayoutWidth (frise / menu Plateau 3D), Retour au Hub dans la barre du bas, chargeurs XR ôtés au build PC, Pico natif seulement sur Android, textes selon l'appareil, Serve-XpData prend py.
 - Multi-support étape 7 : doc Studio.md, section « Plusieurs supports ».
 - Multi-support étape 6 : Gestionnaire d'XP, section Supports (supports visés, jouabilité, dernière publication par support, publier partout) et Hubs (XP proposées par support, builds casque / PC / web).
 - Multi-support étapes 4-5 : XpBuild.BuildDesktop (Hub PC, shell bureau persistant), Hub web (IXpDataCache, BuildWebGL en Host), gardes Meta OpenXR limitées à Android + Editor.

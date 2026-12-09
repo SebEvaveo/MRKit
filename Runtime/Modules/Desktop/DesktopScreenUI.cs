@@ -78,6 +78,7 @@ namespace Evaveo.MRKit.Desktop
         /// <summary>Buttons of the bottom bar asked by the XPs (owner, label, click), shown outside a 360 video.</summary>
         static readonly List<(object Owner, string Label, System.Action Click)> s_Actions = new();
         static int s_ActionsVersion;
+        bool m_HubAction;
 
         /// <summary>
         /// Puts buttons in the bottom bar of the browser variant, replacing those of <paramref name="owner"/> (e.g. an XP's
@@ -220,7 +221,7 @@ namespace Evaveo.MRKit.Desktop
                 if (root != null && SlotOf(d) == slot)
                 {
                     root.style.display = immersed ? DisplayStyle.None : DisplayStyle.Flex;
-                    Reflow(root, m_SideLayoutWidth);
+                    Reflow(root, d.Dock != null && d.Dock.LayoutWidth > 0f ? d.Dock.LayoutWidth : m_SideLayoutWidth);
                     if (!immersed && NaturalSize(root).x > 0f)
                         m_Column.Add(d);
                 }
@@ -257,7 +258,13 @@ namespace Evaveo.MRKit.Desktop
         {
             if (d.Dock == null)
                 d.Doc.TryGetComponent(out d.Dock);
-            return d.Dock != null ? d.Dock.Slot : m_DefaultSlot;
+            if (d.Dock != null) return d.Dock.Slot;
+            // Pupitre « Retour au Hub » : sur écran, un grand cadre vide pour un bouton ; l'action passe dans la barre du
+            // bas (Update), le panneau est caché (Hub PC, 2026-12-09).
+            if (d.Doc.transform.root.name == Evaveo.MRKit.Flow.XpHub.PanelName) return DesktopSlot.Hidden;
+            // La bibliothèque du Hub (liste + fiche côte à côte) est son écran principal : en colonne latérale elle
+            // tombait à quelques pixels de large, illisible (Hub PC, 2026-12-09).
+            return d.Doc.TryGetComponent<MRLibraryPanel>(out _) ? DesktopSlot.Fullscreen : m_DefaultSlot;
         }
 
         static VisualElement Root(Docked d) =>
@@ -304,6 +311,14 @@ namespace Evaveo.MRKit.Desktop
 
         void Scan()
         {
+            // Retour au Hub dans la barre du bas tant qu'une XP ouverte depuis le Hub est là.
+            var hub = Evaveo.MRKit.Flow.XpHub.CanReturn;
+            if (hub != m_HubAction)
+            {
+                m_HubAction = hub;
+                if (hub) SetActions(typeof(Evaveo.MRKit.Flow.XpHub), (Evaveo.MRKit.Flow.XpHub.ReturnLabel, Evaveo.MRKit.Flow.XpHub.Return));
+                else ClearActions(typeof(Evaveo.MRKit.Flow.XpHub));
+            }
             if ((m_Video360 as Object) == null)
                 m_Video360 = FindImmersiveView();
             foreach (var doc in FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None))

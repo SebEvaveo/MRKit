@@ -133,6 +133,7 @@ namespace Evaveo.MRKit.Plateau3D
         [SerializeField] string m_MinutesFormat = "{0} min";
 
         const int k_MaxPacks = 3;
+        const float k_DesktopLayoutWidth = 1200f;
 
         sealed class PoiEntry
         {
@@ -202,8 +203,10 @@ namespace Evaveo.MRKit.Plateau3D
             m_Cartel = Spawn("Plateau3D Cartel", m_CartelScreen, m_CartelDistance, m_CartelSide, m_CartelEyeOffset, theme, out m_CartelRoot);
             if (m_Timeline != null && !DesktopMode.Active)
                 MRGrabbablePanel.RootOf(m_Timeline).localScale *= m_TimelineScale;
-            DesktopDock.Set(m_Menu, DesktopSlot.Left, 0);
-            DesktopDock.Set(m_Timeline, DesktopSlot.Left, 1);
+            // Écrans dessinés pour le casque (1 unité = 100 px, titres de 46 à 58 px) : à 560 px de large, boutons d'époque
+            // et parcours écrasés (Hub PC, 2026-12-09).
+            DesktopDock.Set(m_Menu, DesktopSlot.Left, 0, k_DesktopLayoutWidth);
+            DesktopDock.Set(m_Timeline, DesktopSlot.Left, 1, k_DesktopLayoutWidth);
             BuildMenu();
             BuildTimeline();
             BuildCartel();
