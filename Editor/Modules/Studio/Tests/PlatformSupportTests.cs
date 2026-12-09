@@ -72,6 +72,23 @@ namespace Evaveo.MRKit.Editor.Tests
         }
 
         [Test]
+        public void PublishOrder_ActiveFirst_ThenHeadsetDesktopWeb()
+        {
+            CollectionAssert.AreEqual(new[] { XpPlatform.Web, XpPlatform.Headset, XpPlatform.Desktop },
+                XpDataPublishQueue.Order(XpPlatform.All, XpPlatform.Web));
+            CollectionAssert.AreEqual(new[] { XpPlatform.Headset, XpPlatform.Web },
+                XpDataPublishQueue.Order(XpPlatform.Headset | XpPlatform.Web, XpPlatform.Desktop));
+        }
+
+        [Test]
+        public void Targets_MapBothWays()
+        {
+            foreach (var p in PlatformSupport.Each)
+                Assert.AreEqual(p, XpDataPublisher.PlatformOf(XpDataPublisher.TargetOf(p)));
+            Assert.AreEqual(XpPlatform.None, XpDataPublisher.PlatformOf(UnityEditor.BuildTarget.iOS));
+        }
+
+        [Test]
         public void Playable_IsWhereNoModuleBlocks()
         {
             ModuleDescriptor D(string id) => ModuleCatalog.All.First(d => d.Id == id);

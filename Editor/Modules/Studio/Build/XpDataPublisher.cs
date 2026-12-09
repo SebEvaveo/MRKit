@@ -64,16 +64,27 @@ namespace Evaveo.MRKit.Editor
         /// publier pour le Hub, c'est ce choix. Réussie, la publication incrémente le numéro de données de la fiche ;
         /// ratée, rien n'est consommé.
         /// </summary>
-        public static string Publish(string id)
+        public static string Publish(string id) => Publish(id, null);
+
+        /// <summary>
+        /// Publie pour la plateforme ACTIVE (casque = Android, PC = StandaloneWindows64, web = WebGL), si la fiche la vise
+        /// et qu'aucun module n'y est injouable. <paramref name="version"/> : numéro imposé (publication multi-support,
+        /// <see cref="XpDataPublishQueue"/> : un seul numéro pour tous les supports) ; null = numéro de la fiche + 1.
+        /// </summary>
+        public static string Publish(string id, int? version)
         {
             if (string.IsNullOrEmpty(id)) return PublishAll();
             var settings = AddressableAssetSettingsDefaultObject.Settings;
             if (settings == null) return "ERREUR Addressables non initialisé dans ce projet (Window > Asset Management > Addressables).";
-            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android) return "ERREUR la cible active n'est pas Android.";
             var def = XpCatalog.FindDefinition(id);
             if (def == null) return $"ERREUR aucune XP \"{id}\".";
             id = def.Id;
             if (def.Studio() == null) return $"ERREUR fiche {id} sans module Studio.";
+            var support = PlatformOf(EditorUserBuildSettings.activeBuildTarget);
+            if (support == XpPlatform.None)
+                return $"ERREUR cible active {EditorUserBuildSettings.activeBuildTarget} : aucun support (Android, StandaloneWindows64 ou WebGL).";
+            var blocking = SupportProblem(def, support);
+            if (blocking != null) return $"ERREUR {id} non publiée : {blocking}";
             if (def.Studio().Delivery == XpDelivery.Host) return $"ERREUR {id} est l'APK unique (le Hub) : il se builde, il ne se publie pas.";
             if (!def.Validate(out var invalid)) return $"ERREUR fiche {id} invalide : {invalid}";
             var scene = XpCatalog.ScenePathOf(def);
@@ -104,7 +115,7 @@ namespace Evaveo.MRKit.Editor
                 id = id,
                 name = string.IsNullOrEmpty(def.DisplayName) ? id : def.DisplayName,
                 scene = SceneAddress(id),
-                version = def.Studio().DataVersion + 1,
+                version = version ?? def.Studio().DataVersion + 1,
                 stamp = CodeStamp(id),
                 description = def.Description ?? "",
                 appVersion = def.Studio().AppVersion,
@@ -206,7 +217,7 @@ namespace Evaveo.MRKit.Editor
                 def = XpCatalog.FindDefinition(id);
                 if (def?.Studio() != null)
                 {
-                    def.Studio().SetDataVersion(entry.version);
+                    def.Studio().SetDataVersion(Math.Max(def.Studio().DataVersion, entry.version));
                     EditorUtility.SetDirty(def);
                     AssetDatabase.SaveAssetIfDirty(def);
                 }
@@ -393,12 +404,50 @@ namespace Evaveo.MRKit.Editor
                 : $"ERREUR {def.Id} : {problems.Count} dépendance(s) que le casque n'aurait pas\n  - " + string.Join("\n  - ", problems.Take(30));
         }
 
+        /// <summary>Cible Unity d'un support.</summary>
+        public static BuildTarget TargetOf(XpPlatform platform) => platform switch
+        {
+            XpPlatform.Headset => BuildTarget.Android,
+            XpPlatform.Desktop => BuildTarget.StandaloneWindows64,
+            XpPlatform.Web => BuildTarget.WebGL,
+            _ => throw new ArgumentException("un seul support attendu : " + platform, nameof(platform)),
+        };
+
+        /// <summary>Support d'une cible Unity ; <see cref="XpPlatform.None"/> si aucun.</summary>
+        public static XpPlatform PlatformOf(BuildTarget target) => target switch
+        {
+            BuildTarget.Android => XpPlatform.Headset,
+            BuildTarget.StandaloneWindows64 => XpPlatform.Desktop,
+            BuildTarget.WebGL => XpPlatform.Web,
+            _ => XpPlatform.None,
+        };
+
+        /// <summary>Pourquoi l'XP ne peut pas être publiée pour <paramref name="support"/> ; null si elle le peut.</summary>
+        public static string SupportProblem(ExperienceDefinition def, XpPlatform support)
+        {
+            var targets = XpModules.TargetPlatforms(def);
+            if ((targets & support) == 0)
+                return $"la fiche ne vise pas le support {PlatformSupport.Label(support)} (supports : {targets} ; XpCli.SetPlatforms)";
+            var blocked = XpModules.Supports(def).Where(s => s.Platform == support && s.Level == SupportLevel.Unsupported).ToList();
+            return blocked.Count == 0 ? null
+                : $"injouable sur {PlatformSupport.Label(support)} : " + string.Join(" ; ", blocked.Select(b => $"{b.ModuleId} exige {b.MissingRequired}"));
+        }
+
+        /// <summary>
+        /// Publie l'XP pour chacun des supports visés par sa fiche, avec un seul numéro de données, en basculant la cible
+        /// Unity entre deux (rechargement de domaine : la suite reprend seule, <see cref="XpDataPublishQueue"/>), puis
+        /// revient à la cible de départ. À lancer avec <c>unity command eval --detach</c> ; résultat :
+        /// <see cref="XpDataPublishQueue.Status"/>.
+        /// </summary>
+        public static string PublishEverywhere(string id) => XpDataPublishQueue.Begin(id);
+
         /// <summary>Publie, l'une après l'autre, toutes les XP en livraison « Données ».</summary>
         public static string PublishAll()
         {
-            var ids = DataXps().Select(d => d.Id).ToList();
+            var active = PlatformOf(EditorUserBuildSettings.activeBuildTarget);
+            var ids = DataXps().Where(d => (XpModules.TargetPlatforms(d) & active) != 0).Select(d => d.Id).ToList();
             if (ids.Count == 0) return "ERREUR aucune XP en livraison « Bibliothèque du Hub ».";
-            var lines = ids.Select(Publish).ToList();
+            var lines = ids.Select(i => Publish(i)).ToList();
             var failed = lines.Count(l => !l.StartsWith("OK"));
             return (failed == 0 ? $"OK {ids.Count} XP publiées" : $"ERREUR {failed}/{ids.Count} publication(s) ratée(s)") + "\n" + string.Join("\n", lines);
         }
