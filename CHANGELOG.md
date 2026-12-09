@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Multi-support étape 7 : doc Studio.md, section « Plusieurs supports ».
 - Multi-support étape 6 : Gestionnaire d'XP, section Supports (supports visés, jouabilité, dernière publication par support, publier partout) et Hubs (XP proposées par support, builds casque / PC / web).
 - Multi-support étapes 4-5 : XpBuild.BuildDesktop (Hub PC, shell bureau persistant), Hub web (IXpDataCache, BuildWebGL en Host), gardes Meta OpenXR limitées à Android + Editor.
 - Studio (2026-12-09, multi-support étape 3) : publication en données pour la cible active (casque / PC / web) si la fiche la vise et qu'aucun module n'y est injouable ; `XpDataPublisher.PublishEverywhere(id)` publie tous les supports visés avec un seul numéro de données, bascules de cible reprises après rechargement (`XpDataPublishQueue`, `Status` / `Cancel`), retour à la cible de départ.
