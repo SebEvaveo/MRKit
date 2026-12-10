@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-10
 - Studio (2026-12-09) : un APK par marque de casque dans le Gestionnaire (Quest, PICO : dernier APK et « Builder » chacun, pages Builds et Hubs ; « Rebuild partout » fait les deux) ; `XpBuild.BuildFor(id, casque)` (la fiche garde son casque), `XpBuild.HeadsetProblem`, file : `BeginJobs` avec casque.
 - Studio (2026-12-09) : Gestionnaire d'XP refait en deux espaces, « Expériences » (une page **Builds** par XP : livraison + tableau par support, publier / builder / installer / ouvrir, puis le détail de l'APK) et « Hubs et publication » (Hubs, XP en données, file, serveur) ; `XpDataPublishQueue.JobKind.Build` (ex-`BuildHub`, vaut pour toute XP).
 - Studio / Lighting / Localization (2026-12-09) : Gestionnaire d'XP réorganisé — onglet Build coupé en **Livraison** (mode, supports, publication, builds PC / web) et **Casques** (APK, casques, vérifications, historique) ; nouvelle page **Hubs (projet)** (rebuild de chaque Hub par support, publication des XP en données par support, file, serveur de données) ; `XpDataPublishQueue.BeginJobs` (publications et rebuilds de Hub regroupés par cible). Éclairage : pipeline de rendu de la fiche, variantes de lumière cuite (liste, aperçu hors Play, capture de la cuisson de la scène), objets non cuits. Langues : page toujours visible (`XpTabForModule.AlwaysVisible`), ajout de clé / de langue avec message, Entrée et clé sélectionnée, bouton d'ajout du module. Hub web : `KitLoc` n'attend plus l'initialisation des langues (exception WebGL), cartel / frise / barre du bas lisibles sur écran.
