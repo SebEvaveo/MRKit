@@ -25,6 +25,9 @@ namespace Evaveo.MRKit.Platform.Meta.Editor
 
         public void OnPostGenerateGradleAndroidProject(string path)
         {
+            // APK téléphone (XpBuild.BuildPhone) : rien de Quest, le Play Store et le téléphone refuseraient la feature.
+            if (UnityEditor.SessionState.GetBool("MRKit.BuildingPhone", false))
+                return;
             // APK d'un autre casque (fiche PICO : « Meta Quest Support » décochée le temps du build) : rien de Meta.
             var openXr = UnityEngine.XR.OpenXR.OpenXRSettings.GetSettingsForBuildTargetGroup(UnityEditor.BuildTargetGroup.Android);
             if (openXr != null && !System.Linq.Enumerable.Any(openXr.GetFeatures(), f => f.enabled && f.GetType().Name == "MetaQuestFeature"))

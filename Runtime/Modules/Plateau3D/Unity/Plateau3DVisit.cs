@@ -203,7 +203,7 @@ namespace Evaveo.MRKit.Plateau3D
             m_Menu = Spawn("Plateau3D Menu", m_MenuScreen, m_MenuDistance, m_MenuSide, m_MenuEyeOffset, theme, out m_MenuRoot);
             m_Timeline = Spawn("Plateau3D Frise", m_TimelineScreen, m_TimelineDistance, m_TimelineSide, m_TimelineEyeOffset, theme, out m_TimelineRoot);
             m_Cartel = Spawn("Plateau3D Cartel", m_CartelScreen, m_CartelDistance, m_CartelSide, m_CartelEyeOffset, theme, out m_CartelRoot);
-            if (m_Timeline != null && !DesktopMode.Active)
+            if (m_Timeline != null && !DesktopMode.FlatScreen)
                 MRGrabbablePanel.RootOf(m_Timeline).localScale *= m_TimelineScale;
             // Écrans dessinés pour le casque (1 unité = 100 px, titres de 46 à 58 px) : à 560 px de large, boutons d'époque
             // et parcours écrasés (Hub PC, 2026-12-09).
@@ -213,7 +213,7 @@ namespace Evaveo.MRKit.Plateau3D
             BuildTimeline();
             BuildCartel();
             ShowCartel(false);
-            if (!DesktopMode.Active)
+            if (!DesktopMode.FlatScreen)
                 AttachToBoard();   // en casque : menu et frise au bord de la maquette ; le cartel suit le point ouvert
 
             m_Board.EpochChanged += OnEpoch;
@@ -334,7 +334,7 @@ namespace Evaveo.MRKit.Plateau3D
         /// <summary>Remet les panneaux à leur place sur la maquette, côté visiteur (en casque).</summary>
         public void Recentre()
         {
-            if (DesktopMode.Active) return;
+            if (DesktopMode.FlatScreen) return;
             AttachToBoard();
             if (m_Open != null) AttachCartel(m_Open);
         }
@@ -360,7 +360,7 @@ namespace Evaveo.MRKit.Plateau3D
         /// <summary>Cartel au-dessus du point ouvert, un peu vers le visiteur : il suit le point (et la maquette).</summary>
         void AttachCartel(Pack.Point point)
         {
-            if (m_Cartel == null || DesktopMode.Active) return;
+            if (m_Cartel == null || DesktopMode.FlatScreen) return;
             var entry = m_Pois.Find(e => e.Point == point);
             // Cible : la racine du point (immobile) ; le haut de son étiquette à hauteur pleine donne la hauteur, une fois.
             // (Viser le point lui-même faisait trembler le cartel avec l'animation du point.)
@@ -415,7 +415,7 @@ namespace Evaveo.MRKit.Plateau3D
             {
                 recentre.text = m_RecentreLabel;
                 recentre.clicked += Recentre;
-                Show(recentre.parent, !DesktopMode.Active);   // sur PC, les panneaux sont rangés à l'écran
+                Show(recentre.parent, !DesktopMode.FlatScreen);   // sur PC, les panneaux sont rangés à l'écran
             }
         }
 

@@ -35,7 +35,7 @@ namespace Evaveo.MRKit.Flow
             // One start-up panel: the welcome panel shows the step and its exits, the status bar waits (browser:
             // the welcome panel is docked hidden, the bar stays).
             if (m_StatusBar != null)
-                m_StatusBar.Muted = welcome && !Evaveo.MRKit.Desktop.DesktopMode.Active;
+                m_StatusBar.Muted = welcome && !Evaveo.MRKit.Desktop.DesktopMode.FlatScreen;
             if (m_WelcomePanel.gameObject.activeSelf != active)
             {
                 m_WelcomePanel.gameObject.SetActive(active);

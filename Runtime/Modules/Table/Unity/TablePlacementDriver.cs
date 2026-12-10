@@ -19,6 +19,7 @@ namespace Evaveo.MRKit.Table
         bool m_VrRoomTried;
         bool m_FrontWanted;
         GameObject m_FallbackTable;
+        Vector3 m_BoardScale = Vector3.one;
 
         /// <summary>Le plateau, une fois instancié par <see cref="TablePlacement"/> (null avant).</summary>
         public Transform Board => m_Board;
@@ -34,7 +35,38 @@ namespace Evaveo.MRKit.Table
             m_Table = table;
             m_Settings = settings ?? new TableSettings();
             m_Table.Bind(m_Settings.Board);
-            m_Table.BoardSpawned += board => m_Board = board;
+            m_Table.BoardSpawned += board =>
+            {
+                m_Board = board;
+                m_BoardScale = board.localScale;
+                ApplyPhone();
+            };
+            if (Evaveo.MRKit.Phone.PhoneMode.Active)
+            {
+                Evaveo.MRKit.Phone.PhoneMode.Changed += ApplyPhone;
+                ApplyPhone();
+            }
+        }
+
+        void OnDestroy() => Evaveo.MRKit.Phone.PhoneMode.Changed -= ApplyPhone;
+
+        /// <summary>
+        /// Téléphone : le plateau suit la pose et l'échelle choisies par l'utilisateur (aperçu jusqu'à « Valider »),
+        /// caché tant qu'il n'a pas touché la table ou quand le suivi est perdu.
+        /// </summary>
+        void ApplyPhone()
+        {
+            if (m_Table == null || !Evaveo.MRKit.Phone.PhoneMode.Active)
+                return;
+            var pose = Evaveo.MRKit.Phone.PhoneMode.TablePose;
+            if (pose.HasValue)
+                m_Table.PlaceAt(pose.Value);
+            if (m_Board == null)
+                return;
+            m_Board.localScale = m_BoardScale * Evaveo.MRKit.Phone.PhoneMode.TableScale;
+            var visible = pose.HasValue && !Evaveo.MRKit.Phone.PhoneMode.BoardHidden;
+            if (m_Board.gameObject.activeSelf != visible)
+                m_Board.gameObject.SetActive(visible);
         }
 
         public void RequestScan()
@@ -45,6 +77,8 @@ namespace Evaveo.MRKit.Table
 
         public void PlaceInFront(bool fallbackTable)
         {
+            if (Evaveo.MRKit.Phone.PhoneMode.Active)
+                return;   // Téléphone : jamais devant, l'utilisateur pose le plateau sur la table.
             m_FrontWanted = true;
             PlaceFront();
         }

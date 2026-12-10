@@ -107,6 +107,66 @@ MonoBehaviour:
     m_Localized: Board not aligned with the others
     m_Metadata:
       m_Items: []
+  - m_Id: 8695106805202944
+    m_Localized: The camera is needed to see the table. Allow it in the settings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951680
+    m_Localized: Open settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951681
+    m_Localized: Point the phone at the table and move it slowly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951682
+    m_Localized: Table found! Tap it to place the model
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951683
+    m_Localized: Pinch to resize, turn with two fingers, then confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951684
+    m_Localized: Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951685
+    m_Localized: Start again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951686
+    m_Localized: 'Tracking lost: point at the table again'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951687
+    m_Localized: "Starting the camera\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951688
+    m_Localized: 'Too dark: turn on a light'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951689
+    m_Localized: Move more slowly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951690
+    m_Localized: 'Surface too plain: aim at an object on the table'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951691
+    m_Localized: 'Too close: step back a little'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951692
+    m_Localized: 'Too far: come closer to the table'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951693
+    m_Localized: Still nothing? Step back and sweep the whole table
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

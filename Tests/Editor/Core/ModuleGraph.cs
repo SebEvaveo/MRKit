@@ -49,6 +49,7 @@ namespace Evaveo.MRKit.Core.Tests
             ["Evaveo.MRKit.Behaviour"] = Array.Empty<string>(),
             ["Evaveo.MRKit.VR"] = Array.Empty<string>(),
             ["Evaveo.MRKit.Desktop"] = Array.Empty<string>(),
+            ["Evaveo.MRKit.Phone"] = new[] { "Evaveo.MRKit.Desktop" },   // shell téléphone : panneaux à plat du shell bureau
             ["Evaveo.MRKit.Video360"] = new[] { "Evaveo.MRKit.Media" },
             ["Evaveo.MRKit.Plateau3D"] = new[] { "Evaveo.MRKit.Plateau3D", "Evaveo.MRKit.Poi", "Evaveo.MRKit.Desktop" },   // Editor → Unity ; visite : points du Kit, banc navigateur
             ["Evaveo.MRKit.Content"] = new[] { "Evaveo.MRKit.Poi", "Evaveo.MRKit.Media", "Evaveo.MRKit.Video360" },

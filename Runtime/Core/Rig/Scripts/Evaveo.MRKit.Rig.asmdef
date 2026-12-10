@@ -2,6 +2,7 @@
     "name": "Evaveo.MRKit.Rig",
     "rootNamespace": "",
     "references": [
+        "Evaveo.MRKit.Core",
         "Unity.XR.CoreUtils",
         "Unity.InputSystem",
         "Unity.XR.Hands",

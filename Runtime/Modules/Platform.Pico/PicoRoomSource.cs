@@ -39,9 +39,9 @@ namespace Evaveo.MRKit.Platform.Pico
         // Hors Android (PC, navigateur, Editor), la bibliothèque native OpenXR peut manquer : l'appel lèverait
         // DllNotFoundException à chaque image (Hub PC, 2026-12-09).
 #if UNITY_ANDROID && !UNITY_EDITOR
-        public bool Available => PICOSceneCapture.isEnable;
+        public bool Available => !Evaveo.MRKit.Phone.PhoneMode.Active && PICOSceneCapture.isEnable;
 #else
-        public bool Available => Application.platform == RuntimePlatform.Android && PICOSceneCapture.isEnable;
+        public bool Available => Application.platform == RuntimePlatform.Android && !Evaveo.MRKit.Phone.PhoneMode.Active && PICOSceneCapture.isEnable;   // téléphone : pas d'OpenXR dans l'APK
 #endif
 
         public string ScenePermission => SpatialDataPermission;

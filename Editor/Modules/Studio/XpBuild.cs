@@ -14,7 +14,7 @@ namespace Evaveo.MRKit.Editor
     /// Build Android d'une XP : applique le nom, l'identifiant, l'icône, la version et la scène de la fiche le temps
     /// du build, puis restaure tout (succès ou échec). Installation et lancement sur casque par adb.
     /// </summary>
-    public static class XpBuild
+    public static partial class XpBuild
     {
         /// <summary>Vrai si le dernier appel a appliqué les réglages de la fiche (pour les tests).</summary>
         internal static bool LastBuildAppliedSettings;
@@ -164,6 +164,8 @@ namespace Evaveo.MRKit.Editor
             if (XpDataPublisher.BrokenStyles(def, scenePath) is { Count: > 0 } brokenStyles)
                 return $"ERREUR {id} : thème cassé\n  - " + string.Join("\n  - ", brokenStyles);
             if (vr &&!File.Exists(VrShellScene)) return $"ERREUR scène {VrShellScene} absente.";
+            if (def.StudioRead().Delivery == Core.Modules.XpDelivery.Host && DataUrlProblem(def.StudioRead().DataUrl) is { } dataProblem)
+                return $"ERREUR {id} : {dataProblem}";
             var headset = def.StudioRead().Headset;
             if (headset == Core.Modules.XrHeadset.Pico && !def.Modules.Any(m => m != null && m.Enabled && m.ModuleId == "Platform.Pico"))
                 return $"ERREUR fiche {id} pour PICO sans le module Platform.Pico (scan de pièce, autorisation SPATIAL_DATA) : XpCli.AddModule(\"{id}\", \"Platform.Pico\").";
@@ -454,6 +456,8 @@ namespace Evaveo.MRKit.Editor
             if (XpDataPublisher.SupportProblem(def, Core.Modules.XpPlatform.Web) is { } support)
                 return $"ERREUR {id} : {support}";
             var host = def.StudioRead().Delivery == Core.Modules.XpDelivery.Host;
+            if (host && DataUrlProblem(def.StudioRead().DataUrl) is { } dataProblem)
+                return $"ERREUR {id} : {dataProblem}";
             var version = def.StudioRead().AppVersion;
             outputFolder ??= DefaultWebGLPath(id, version);
 
@@ -558,6 +562,8 @@ namespace Evaveo.MRKit.Editor
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
                 return "ERREUR module Windows Build Support non installé pour cette version d'Unity (Unity Hub > Add modules).";
             var host = def.StudioRead().Delivery == Core.Modules.XpDelivery.Host;
+            if (host && DataUrlProblem(def.StudioRead().DataUrl) is { } dataProblem)
+                return $"ERREUR {id} : {dataProblem}";
             var version = def.StudioRead().AppVersion;
             outputFolder ??= DefaultDesktopPath(id, version);
             var product = string.IsNullOrWhiteSpace(def.StudioRead().ProductName) ? def.Id : def.StudioRead().ProductName;

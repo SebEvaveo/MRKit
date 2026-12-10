@@ -83,6 +83,7 @@ namespace Evaveo.MRKit.Editor
                 XpPlatform.Headset => XpBuild.LastApk(id),
                 XpPlatform.Desktop => XpBuild.LastDesktop(id),
                 XpPlatform.Web => XpBuild.LastWebGL(id),
+                XpPlatform.Phone => XpBuild.LastPhone(id),
                 _ => "",
             };
             if (string.IsNullOrEmpty(path)) return "";

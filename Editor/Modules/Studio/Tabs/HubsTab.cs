@@ -161,6 +161,7 @@ namespace Evaveo.MRKit.Editor
                     if (string.IsNullOrEmpty(exe)) Say("ERREUR aucun build PC.");
                     else EditorUtility.RevealInFinder(exe);
                 }) { text = "Dossier" },
+                XpPlatform.Phone => new Button(() => EditorUtility.RevealInFinder(XpBuild.LastPhone(id))) { text = "Dossier", tooltip = "APK téléphone : à installer par adb ou en copiant le fichier." },
                 XpPlatform.Web => new Button(() => Say(XpWebServer.Open(id))) { text = "Ouvrir", tooltip = $"Serveur web local (http://localhost:{XpWebServer.DefaultPort}/)." },
                 _ => null,
             };

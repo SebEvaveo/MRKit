@@ -87,6 +87,9 @@ namespace Evaveo.MRKit.Editor
                 if (kind == JobKind.Publish && !versions.ContainsKey(id)) versions[id] = def.Studio().DataVersion + 1;
             }
             if (problems.Count > 0) return "ERREUR rien lancé : " + string.Join(" ; ", problems);
+            // Casque et téléphone lisent les mêmes données Android : une seule publication pour les deux.
+            list.RemoveAll(j => j.kind == JobKind.Publish && j.platform == XpPlatform.Phone &&
+                                list.Any(o => o.kind == JobKind.Publish && o.platform == XpPlatform.Headset && o.id == j.id));
 
             var order = Order(XpPlatform.All, XpDataPublisher.PlatformOf(EditorUserBuildSettings.activeBuildTarget));
             var state = new State
@@ -191,6 +194,7 @@ namespace Evaveo.MRKit.Editor
                 XpPlatform.Headset => job.headset >= 0 ? XpBuild.BuildFor(job.xpId, (XrHeadset)job.headset) : XpBuild.BuildDefault(job.xpId),
                 XpPlatform.Desktop => XpBuild.BuildDesktop(job.xpId),
                 XpPlatform.Web => XpBuild.BuildWebGL(job.xpId),
+                XpPlatform.Phone => XpBuild.BuildPhone(job.xpId),
                 _ => $"ERREUR support {platform} inconnu",
             };
         }

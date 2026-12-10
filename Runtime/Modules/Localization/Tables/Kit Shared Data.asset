@@ -99,6 +99,66 @@ MonoBehaviour:
     m_Key: kit.coloc.unaligned
     m_Metadata:
       m_Items: []
+  - m_Id: 8695106805202944
+    m_Key: phone.cam.denied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951680
+    m_Key: phone.cam.settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951681
+    m_Key: phone.scan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951682
+    m_Key: phone.found
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951683
+    m_Key: phone.adjust
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951684
+    m_Key: phone.validate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951685
+    m_Key: phone.restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951686
+    m_Key: phone.lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951687
+    m_Key: phone.hint.init
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951688
+    m_Key: phone.hint.dark
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951689
+    m_Key: phone.hint.fast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951690
+    m_Key: phone.hint.features
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951691
+    m_Key: phone.hint.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951692
+    m_Key: phone.hint.far
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951693
+    m_Key: phone.hint.slow
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

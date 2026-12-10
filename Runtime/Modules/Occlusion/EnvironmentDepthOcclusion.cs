@@ -105,7 +105,7 @@ namespace Evaveo.MRKit.Occlusion
         {
             if (m_Occlusion != null || camera == null)
                 return;
-            if (Evaveo.MRKit.Desktop.DesktopMode.Active)
+            if (Evaveo.MRKit.Desktop.DesktopMode.Active || Evaveo.MRKit.Phone.PhoneMode.Active)
                 return;   // Browser: no room depth (and AR managers on the desktop camera would only fail).
             if (Evaveo.MRKit.VR.VrMode.Active)
                 return;   // Full VR: opaque virtual room, no real room to occlude with.

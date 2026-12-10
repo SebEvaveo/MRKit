@@ -75,7 +75,7 @@ namespace Evaveo.MRKit.Table
         /// </summary>
         static void RequestPermissions(RequiredPermissions permissions, Action<bool> answer)
         {
-            if (DesktopMode.Active || VrMode.Active)
+            if (DesktopMode.Active || VrMode.Active || Evaveo.MRKit.Phone.PhoneMode.Active)
             {
                 answer(false);
                 return;

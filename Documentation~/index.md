@@ -15,7 +15,7 @@ contenu `IXpContent`). Le socle ne référence aucun module ; les découplages p
 
 ## Modules de la fiche
 
-- Plateforme : [Platform.Meta](Platform.Meta.md), [Platform.Pico](Platform.Pico.md), [VR](VR.md)
+- Plateforme : [Platform.Meta](Platform.Meta.md), [Platform.Pico](Platform.Pico.md), [VR](VR.md), [Phone](Phone.md) (téléphone Android, ARCore)
 - Espace et table : [Space](Space.md), [Placement.Table](Placement.Table.md), [Colocation](Colocation.md)
 - Réseau : [Net](Net.md)
 - Mains : [Hands.Physics](Hands.Physics.md)

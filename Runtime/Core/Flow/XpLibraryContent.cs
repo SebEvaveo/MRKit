@@ -494,7 +494,7 @@ namespace Evaveo.MRKit.Flow
         /// <summary>L'appareil, pour les textes : casque, PC ou navigateur (multi-support).</summary>
         static string Device => Application.platform switch
         {
-            RuntimePlatform.Android => "le casque",
+            RuntimePlatform.Android => Evaveo.MRKit.Phone.PhoneMode.Active ? "ce téléphone" : "le casque",
             RuntimePlatform.WebGLPlayer => "ce navigateur",
             _ => Evaveo.MRKit.Desktop.DesktopMode.Active ? "ce PC" : "le casque",
         };

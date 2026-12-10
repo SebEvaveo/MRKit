@@ -74,17 +74,28 @@ namespace Evaveo.MRKit.Editor.Tests
         [Test]
         public void PublishOrder_ActiveFirst_ThenHeadsetDesktopWeb()
         {
-            CollectionAssert.AreEqual(new[] { XpPlatform.Web, XpPlatform.Headset, XpPlatform.Desktop },
+            CollectionAssert.AreEqual(new[] { XpPlatform.Web, XpPlatform.Headset, XpPlatform.Phone, XpPlatform.Desktop },
                 XpDataPublishQueue.Order(XpPlatform.All, XpPlatform.Web));
             CollectionAssert.AreEqual(new[] { XpPlatform.Headset, XpPlatform.Web },
                 XpDataPublishQueue.Order(XpPlatform.Headset | XpPlatform.Web, XpPlatform.Desktop));
         }
 
         [Test]
+        public void Phone_PlanesNotRoomScan_HeadsetAndroidDataShared()
+        {
+            var phone = PlatformSupport.Provides(XpPlatform.Phone);
+            Assert.AreNotEqual(Capability.None, phone & Capability.PlaneDetection);
+            Assert.AreEqual(Capability.None, phone & (Capability.RoomScan | Capability.XrRig | Capability.HandTracking));
+            Assert.AreEqual(UnityEditor.BuildTarget.Android, XpDataPublisher.TargetOf(XpPlatform.Phone));
+            Assert.AreEqual(SupportLevel.Unsupported,
+                PlatformSupport.Check("Hands", Capability.HandTracking, Capability.None, null, XpPlatform.Phone).Level);
+        }
+
+        [Test]
         public void Targets_MapBothWays()
         {
             foreach (var p in PlatformSupport.Each)
-                Assert.AreEqual(p, XpDataPublisher.PlatformOf(XpDataPublisher.TargetOf(p)));
+                Assert.AreEqual(p == XpPlatform.Phone ? XpPlatform.Headset : p, XpDataPublisher.PlatformOf(XpDataPublisher.TargetOf(p)));
             Assert.AreEqual(XpPlatform.None, XpDataPublisher.PlatformOf(UnityEditor.BuildTarget.iOS));
         }
 

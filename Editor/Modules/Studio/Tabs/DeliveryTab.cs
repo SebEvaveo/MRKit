@@ -162,6 +162,10 @@ namespace Evaveo.MRKit.Editor
                     box.Add(new Button(() => Say(XpBuild.PlayDesktop(xp.Id))) { text = "Tester sur écran", tooltip = "En Play dans l'Editor, sans builder." });
                     box.Add(Reveal(() => XpBuild.LastDesktop(xp.Id)));
                     break;
+                case XpPlatform.Phone:
+                    box.Add(new Button(() => Say(XpBuild.PlayPhone(xp.Id))) { text = "Tester dans l'Editor", tooltip = "Shell téléphone en Play (sans caméra AR sur PC)." });
+                    box.Add(Reveal(() => XpBuild.LastPhone(xp.Id)));
+                    break;
                 case XpPlatform.Web:
                     box.Add(new Button(() => Say(XpWebServer.Open(xp.Id))) { text = "Ouvrir", tooltip = $"Serveur local http://localhost:{XpWebServer.DefaultPort}/ sur le dernier build web." });
                     box.Add(Reveal(() =>

@@ -26,6 +26,7 @@ namespace Evaveo.MRKit.Table
         bool m_Running;
         float m_Wait;
         int m_Misses;
+        bool m_Phone;
 
         public TableStep(TableStartup state, ITableDriver driver, float searchSeconds, Func<string, string> text)
         {
@@ -53,6 +54,17 @@ namespace Evaveo.MRKit.Table
             m_Running = true;
             m_Wait = 0f;
             m_Misses = 0;
+            m_Phone = false;
+            // Téléphone : l'utilisateur pose lui-même le plateau, guidé à l'écran (PhoneTableGuide) ; l'étape attend
+            // qu'il valide. Jamais de plateau deviné, donc ni délai ni « devant moi ».
+            if (Evaveo.MRKit.Phone.PhoneMode.Active)
+            {
+                m_Phone = true;
+                Evaveo.MRKit.Phone.PhoneMode.Request();
+                m_Handle.Status(m_Text("phone.scan"));
+                Tick(0f);
+                return;
+            }
             if (m_Driver.HasVrTable)
             {
                 m_Driver.PlaceOnVrTable();
@@ -72,6 +84,12 @@ namespace Evaveo.MRKit.Table
         {
             if (!m_Running)
                 return;
+            if (m_Phone)
+            {
+                if (Evaveo.MRKit.Phone.PhoneMode.Validated)
+                    Finish();
+                return;
+            }
             if (m_Driver.OnTable)
             {
                 Finish();
@@ -92,7 +110,7 @@ namespace Evaveo.MRKit.Table
 
         public void TakeExit(string exitId)
         {
-            if (!m_Running)
+            if (!m_Running || m_Phone)
                 return;
             switch (exitId)
             {

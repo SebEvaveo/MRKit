@@ -107,6 +107,67 @@ MonoBehaviour:
     m_Localized: "Plateau non align\xE9 avec les autres"
     m_Metadata:
       m_Items: []
+  - m_Id: 8695106805202944
+    m_Localized: "L'appareil photo est n\xE9cessaire pour voir la table. Autorise-le
+      dans les r\xE9glages."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951680
+    m_Localized: "Ouvrir les r\xE9glages"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951681
+    m_Localized: "Pointe le t\xE9l\xE9phone vers la table et bouge-le doucement"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951682
+    m_Localized: "Table trouv\xE9e ! Touche-la pour poser la maquette"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951683
+    m_Localized: "Pince pour agrandir, tourne \xE0 deux doigts, puis valide"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951684
+    m_Localized: Valider
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951685
+    m_Localized: Recommencer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951686
+    m_Localized: "Suivi perdu : vise \xE0 nouveau la table"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951687
+    m_Localized: "D\xE9marrage de la cam\xE9ra\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951688
+    m_Localized: "Trop sombre : allume la lumi\xE8re"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951689
+    m_Localized: Bouge plus lentement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951690
+    m_Localized: "Surface trop unie : vise un objet pos\xE9 sur la table"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951691
+    m_Localized: "Trop pr\xE8s : recule un peu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951692
+    m_Localized: 'Trop loin : approche-toi de la table'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951693
+    m_Localized: Toujours rien ? Recule et balaye toute la table
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

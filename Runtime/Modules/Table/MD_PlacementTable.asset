@@ -29,4 +29,4 @@ MonoBehaviour:
   m_ConfigType: Evaveo.MRKit.Table.TableConfig
   m_Requires: 0
   m_Degrades: 3
-  m_FallbackNote: plateau posé devant la caméra
+  m_FallbackNote: "PC, web : plateau devant la caméra ; téléphone : posé au doigt sur la table détectée"

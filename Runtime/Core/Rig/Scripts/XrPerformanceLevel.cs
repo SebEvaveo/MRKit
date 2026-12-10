@@ -32,6 +32,12 @@ namespace Evaveo.MRKit.Rig
 
         void Update()
         {
+            // Téléphone (ARCore) : pas d'OpenXR dans l'APK, l'appel lèverait DllNotFoundException à chaque frame.
+            if (Evaveo.MRKit.Phone.PhoneMode.Active)
+            {
+                enabled = false;
+                return;
+            }
             if (!m_CpuDone)
                 m_CpuDone = XrPerformanceSettingsFeature.SetPerformanceLevelHint(PerformanceDomain.Cpu, m_Cpu);
             if (!m_GpuDone)

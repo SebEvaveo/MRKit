@@ -81,7 +81,7 @@ namespace Evaveo.MRKit.Editor
             if (def == null) return $"ERREUR aucune XP \"{id}\".";
             id = def.Id;
             if (def.Studio() == null) return $"ERREUR fiche {id} sans module Studio.";
-            var support = PlatformOf(EditorUserBuildSettings.activeBuildTarget);
+            var support = AndroidSupportOf(def, PlatformOf(EditorUserBuildSettings.activeBuildTarget));
             if (support == XpPlatform.None)
                 return $"ERREUR cible active {EditorUserBuildSettings.activeBuildTarget} : aucun support (Android, StandaloneWindows64 ou WebGL).";
             var blocking = SupportProblem(def, support);
@@ -411,8 +411,20 @@ namespace Evaveo.MRKit.Editor
             XpPlatform.Headset => BuildTarget.Android,
             XpPlatform.Desktop => BuildTarget.StandaloneWindows64,
             XpPlatform.Web => BuildTarget.WebGL,
+            XpPlatform.Phone => BuildTarget.Android,   // mêmes données Android que le casque
             _ => throw new ArgumentException("un seul support attendu : " + platform, nameof(platform)),
         };
+
+        /// <summary>
+        /// Android sert le casque et le téléphone (mêmes données) : une XP qui ne vise que le téléphone est contrôlée et
+        /// publiée pour lui.
+        /// </summary>
+        public static XpPlatform AndroidSupportOf(ExperienceDefinition def, XpPlatform support)
+        {
+            if (support != XpPlatform.Headset || def == null) return support;
+            var targets = XpModules.TargetPlatforms(def);
+            return (targets & XpPlatform.Headset) == 0 && (targets & XpPlatform.Phone) != 0 ? XpPlatform.Phone : support;
+        }
 
         /// <summary>Support d'une cible Unity ; <see cref="XpPlatform.None"/> si aucun.</summary>
         public static XpPlatform PlatformOf(BuildTarget target) => target switch
@@ -446,7 +458,7 @@ namespace Evaveo.MRKit.Editor
         public static string PublishAll()
         {
             var active = PlatformOf(EditorUserBuildSettings.activeBuildTarget);
-            var ids = DataXps().Where(d => (XpModules.TargetPlatforms(d) & active) != 0).Select(d => d.Id).ToList();
+            var ids = DataXps().Where(d => (XpModules.TargetPlatforms(d) & (active == XpPlatform.Headset ? active | XpPlatform.Phone : active)) != 0).Select(d => d.Id).ToList();
             if (ids.Count == 0) return "ERREUR aucune XP en livraison « Bibliothèque du Hub ».";
             var lines = ids.Select(i => Publish(i)).ToList();
             var failed = lines.Count(l => !l.StartsWith("OK"));

@@ -44,7 +44,7 @@ namespace Evaveo.MRKit.Desktop
         /// <param name="layoutWidth">Largeur de mise en page en colonne (px) ; négatif = inchangée.</param>
         public static void Set(Component part, DesktopSlot slot, int order, float layoutWidth)
         {
-            if (!DesktopMode.Active || part == null)
+            if (!DesktopMode.FlatScreen || part == null)
                 return;
             var doc = part as UIDocument;
             if (doc == null)

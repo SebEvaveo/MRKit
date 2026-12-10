@@ -56,7 +56,7 @@ namespace Evaveo.MRKit.Table
 
         void Start()
         {
-            if (Evaveo.MRKit.Desktop.DesktopMode.Active)
+            if (Evaveo.MRKit.Desktop.DesktopMode.Active || Evaveo.MRKit.Phone.PhoneMode.Active)
             {
                 MRKitLog.Info("room: browser variant, no room, no anchors");
                 return;

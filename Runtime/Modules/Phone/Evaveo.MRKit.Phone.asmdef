@@ -1,0 +1,20 @@
+{
+    "name": "Evaveo.MRKit.Phone",
+    "rootNamespace": "Evaveo.MRKit.Phone",
+    "references": [
+        "Evaveo.MRKit.Core",
+        "Evaveo.MRKit.UI",
+        "Evaveo.MRKit.Desktop",
+        "Unity.InputSystem",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.XR.Interaction.Toolkit"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

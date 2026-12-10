@@ -49,6 +49,10 @@ namespace Evaveo.MRKit.Desktop
         [SerializeField, Tooltip("Colour over the scene behind a fullscreen panel.")]
         Color m_Backdrop = new(0.04f, 0.05f, 0.07f, 1f);
 
+        [SerializeField, Tooltip("Colour over the scene behind a fullscreen panel on a phone: see-through, the camera image " +
+                                 "stays visible behind the Hub's library.")]
+        Color m_PhoneBackdrop = new(0.04f, 0.05f, 0.07f, 0.45f);
+
         [SerializeField, Tooltip("Label of the button that leaves a 360 video.")]
         string m_QuitLabel = "Quitter";
 
@@ -86,7 +90,7 @@ namespace Evaveo.MRKit.Desktop
         /// </summary>
         public static void SetActions(object owner, params (string Label, System.Action Click)[] actions)
         {
-            if (!DesktopMode.Active)
+            if (!DesktopMode.FlatScreen)
                 return;
             s_Actions.RemoveAll(a => a.Owner == owner);
             foreach (var a in actions)
@@ -104,6 +108,14 @@ namespace Evaveo.MRKit.Desktop
         float m_NextScan;
 
         static DesktopScreenUI s_Instance;
+        static readonly HashSet<UIDocument> s_Ignored = new();
+
+        /// <summary>Un écran déjà à plat qui garde sa propre mise en page (ex. l'accompagnement du téléphone) : jamais rangé.</summary>
+        public static void Ignore(UIDocument doc)
+        {
+            if (doc != null)
+                s_Ignored.Add(doc);
+        }
 
         /// <summary>True when the screen point (pixels, origin bottom-left like the mouse) is over a flat panel.</summary>
         public static bool IsOverUI(Vector2 screen)
@@ -135,7 +147,7 @@ namespace Evaveo.MRKit.Desktop
 
         void Update()
         {
-            if (!DesktopMode.Active)
+            if (!DesktopMode.FlatScreen)
                 return;
             if (Time.unscaledTime >= m_NextScan)
             {
@@ -146,7 +158,7 @@ namespace Evaveo.MRKit.Desktop
 
         void LateUpdate()
         {
-            if (!DesktopMode.Active || m_OverlayDoc == null)
+            if (!DesktopMode.FlatScreen || m_OverlayDoc == null)
                 return;
             var tree = m_OverlayDoc.rootVisualElement?.panel?.visualTree;
             if (tree == null)
@@ -323,7 +335,7 @@ namespace Evaveo.MRKit.Desktop
                 m_Video360 = FindImmersiveView();
             foreach (var doc in FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (doc == m_OverlayDoc || m_Known.Contains(doc))
+                if (doc == m_OverlayDoc || m_Known.Contains(doc) || s_Ignored.Contains(doc))
                     continue;
                 if (m_ScreenPanel == null)
                 {
@@ -404,7 +416,7 @@ namespace Evaveo.MRKit.Desktop
             m_BackdropElement.style.position = Position.Absolute;
             m_BackdropElement.style.left = 0;
             m_BackdropElement.style.top = 0;
-            m_BackdropElement.style.backgroundColor = m_Backdrop;
+            m_BackdropElement.style.backgroundColor = Evaveo.MRKit.Phone.PhoneMode.Active ? m_PhoneBackdrop : m_Backdrop;
 
             m_OverlayDoc = NewDocument("Desktop Overlay", k_OverlayOrder);
             var root = m_OverlayDoc.rootVisualElement;

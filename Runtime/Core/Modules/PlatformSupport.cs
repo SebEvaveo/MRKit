@@ -14,7 +14,9 @@ namespace Evaveo.MRKit.Core.Modules
         Web = 2,
         /// <summary>PC (Windows standalone, souris / clavier).</summary>
         Desktop = 4,
-        All = Headset | Web | Desktop,
+        /// <summary>Téléphone Android en réalité augmentée (ARCore, tactile).</summary>
+        Phone = 8,
+        All = Headset | Web | Desktop | Phone,
     }
 
     /// <summary>Ce qu'un module attend de l'appareil. Un support en fournit un ensemble (<see cref="PlatformSupport.Provides"/>).</summary>
@@ -34,6 +36,8 @@ namespace Evaveo.MRKit.Core.Modules
         LanNet = 1 << 4,
         /// <summary>Fichiers locaux en accès synchrone (cache, hors ligne).</summary>
         LocalFiles = 1 << 5,
+        /// <summary>Plans horizontaux détectés par la caméra (AR Foundation : ARCore), sans scan de pièce.</summary>
+        PlaneDetection = 1 << 6,
     }
 
     /// <summary>Verdict d'un module sur un support.</summary>
@@ -85,15 +89,16 @@ namespace Evaveo.MRKit.Core.Modules
     /// </summary>
     public static class PlatformSupport
     {
-        public static readonly XpPlatform[] Each = { XpPlatform.Headset, XpPlatform.Desktop, XpPlatform.Web };
+        public static readonly XpPlatform[] Each = { XpPlatform.Headset, XpPlatform.Phone, XpPlatform.Desktop, XpPlatform.Web };   // téléphone après le casque : même cible Android, pas de bascule entre eux
 
         /// <summary>Capacités fournies par un support (un seul drapeau).</summary>
         public static Capability Provides(XpPlatform platform) => platform switch
         {
             XpPlatform.Headset => Capability.XrRig | Capability.RoomScan | Capability.HandTracking |
-                                  Capability.EnvironmentDepth | Capability.LanNet | Capability.LocalFiles,
+                                  Capability.EnvironmentDepth | Capability.LanNet | Capability.LocalFiles | Capability.PlaneDetection,
             XpPlatform.Desktop => Capability.LanNet | Capability.LocalFiles,
             XpPlatform.Web => Capability.None,
+            XpPlatform.Phone => Capability.PlaneDetection | Capability.LanNet | Capability.LocalFiles,
             _ => throw new ArgumentException("un seul support attendu : " + platform, nameof(platform)),
         };
 
@@ -102,6 +107,7 @@ namespace Evaveo.MRKit.Core.Modules
             XpPlatform.Headset => "casque",
             XpPlatform.Desktop => "PC",
             XpPlatform.Web => "web",
+            XpPlatform.Phone => "téléphone",
             _ => platform.ToString(),
         };
 

@@ -16,5 +16,11 @@ namespace Evaveo.MRKit.Desktop
 #else
             Forced;
 #endif
+
+        /// <summary>
+        /// Panneaux à plat sur l'écran (PC, navigateur, téléphone) plutôt que posés dans la scène : ce que
+        /// <c>DesktopScreenUI</c> et les modules qui rangent leurs panneaux regardent.
+        /// </summary>
+        public static bool FlatScreen => Active || Evaveo.MRKit.Phone.PhoneMode.Active;
     }
 }

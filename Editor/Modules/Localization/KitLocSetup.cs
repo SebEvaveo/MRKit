@@ -42,6 +42,22 @@ namespace Evaveo.MRKit.Localization.Editor
                 "Oriente la table : quatre cibles « Coin » sont posées sur ses coins. Pince au laser (ou touche du doigt) les deux coins du bord où se tient le présentateur."),
             ["kit.corners.second"] = ("First corner marked « 1 ». Now pinch the next corner, on the same edge of the table.",
                 "Premier coin marqué « 1 ». Pince maintenant le coin voisin, sur le même bord de la table."),
+            // Téléphone : accompagnement de la pose sur la table (PhoneTableGuide). Grec, maltais, arabe : dans la table.
+            ["phone.cam.denied"] = ("The camera is needed to see the table. Allow it in the settings.", "L'appareil photo est nécessaire pour voir la table. Autorise-le dans les réglages."),
+            ["phone.cam.settings"] = ("Open settings", "Ouvrir les réglages"),
+            ["phone.scan"] = ("Point the phone at the table and move it slowly", "Pointe le téléphone vers la table et bouge-le doucement"),
+            ["phone.found"] = ("Table found! Tap it to place the model", "Table trouvée ! Touche-la pour poser la maquette"),
+            ["phone.adjust"] = ("Pinch to resize, turn with two fingers, then confirm", "Pince pour agrandir, tourne à deux doigts, puis valide"),
+            ["phone.validate"] = ("Confirm", "Valider"),
+            ["phone.restart"] = ("Start again", "Recommencer"),
+            ["phone.lost"] = ("Tracking lost: point at the table again", "Suivi perdu : vise à nouveau la table"),
+            ["phone.hint.init"] = ("Starting the camera…", "Démarrage de la caméra…"),
+            ["phone.hint.dark"] = ("Too dark: turn on a light", "Trop sombre : allume la lumière"),
+            ["phone.hint.fast"] = ("Move more slowly", "Bouge plus lentement"),
+            ["phone.hint.features"] = ("Surface too plain: aim at an object on the table", "Surface trop unie : vise un objet posé sur la table"),
+            ["phone.hint.close"] = ("Too close: step back a little", "Trop près : recule un peu"),
+            ["phone.hint.far"] = ("Too far: come closer to the table", "Trop loin : approche-toi de la table"),
+            ["phone.hint.slow"] = ("Still nothing? Step back and sweep the whole table", "Toujours rien ? Recule et balaye toute la table"),
         };
 
         [MenuItem("MRKit/Langues/Mettre en place")]

@@ -21,7 +21,7 @@ namespace Evaveo.MRKit.Desktop
 
         static void OnWelcomePanel(UIDocument panel)
         {
-            if (DesktopMode.Active && panel != null)
+            if (DesktopMode.FlatScreen && panel != null)
                 DesktopDock.Set(panel, DesktopSlot.Hidden);
         }
 

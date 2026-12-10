@@ -107,6 +107,69 @@ MonoBehaviour:
     m_Localized: "Il-bord mhux allinjat mal-o\u0127rajn"
     m_Metadata:
       m_Items: []
+  - m_Id: 8695106805202944
+    m_Localized: "Il-kamera hija me\u0127tie\u0121a biex tara l-mejda. Ippermettiha
+      fis-settings."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951680
+    m_Localized: "Ifta\u0127 is-settings"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951681
+    m_Localized: "Ipponta t-telefon lejn il-mejda u \u010B\u010Baqilqu bil-mod"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951682
+    m_Localized: "Instabet mejda! Missha biex tpo\u0121\u0121i l-mudell"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951683
+    m_Localized: "Oqros biex tkabbar, dawwar b'\u017Cew\u0121 subg\u0127ajn, imbag\u0127ad
+      ikkonferma"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951684
+    m_Localized: Ikkonferma
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951685
+    m_Localized: "Er\u0121a' ibda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951686
+    m_Localized: "It-tra\u010B\u010Bar intilef: er\u0121a' ipponta lejn il-mejda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951687
+    m_Localized: "Il-kamera qed tibda\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951688
+    m_Localized: "Mudlam wisq: ixg\u0127el dawl"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951689
+    m_Localized: "\u010A\u010Baqlaq iktar bil-mod"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951690
+    m_Localized: "Il-wi\u010B\u010B huwa wisq \u010Batt: ipponta lejn o\u0121\u0121ett
+      fuq il-mejda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951691
+    m_Localized: 'Qrib wisq: mur ftit lura'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951692
+    m_Localized: "Bog\u0127od wisq: resaq lejn il-mejda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8695106842951693
+    m_Localized: "G\u0127adu xejn? Mur lura u skennja l-mejda kollha"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

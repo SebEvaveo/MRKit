@@ -80,6 +80,8 @@ namespace Evaveo.MRKit.Table
 
         void Start()
         {
+            if (Evaveo.MRKit.Phone.PhoneMode.Active)
+                AutoTable = false;   // Téléphone : pas de scan, le plateau est posé au doigt (PhoneTablePlacer).
             m_Boxes = FindAnyObjectByType<ARBoundingBoxManager>();
             if (m_Boxes != null)
                 m_Boxes.trackablesChanged.AddListener(OnBoxesChanged);
