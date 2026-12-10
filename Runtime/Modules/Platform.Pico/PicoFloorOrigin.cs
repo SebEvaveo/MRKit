@@ -17,6 +17,7 @@ namespace Evaveo.MRKit.Platform.Pico
         void Start()
         {
             if (Application.isEditor) return;
+            if (Evaveo.MRKit.Phone.PhoneMode.Active) { enabled = false; return; }   // téléphone : pas de casque PICO
             var supported = false;
             SubsystemManager.GetSubsystems(s_Inputs);
             foreach (var input in s_Inputs)

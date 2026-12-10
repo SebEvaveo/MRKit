@@ -60,8 +60,7 @@ namespace Evaveo.MRKit.Table
             if (Evaveo.MRKit.Phone.PhoneMode.Active)
             {
                 m_Phone = true;
-                Evaveo.MRKit.Phone.PhoneMode.Request();
-                m_Handle.Status(m_Text("phone.scan"));
+                Evaveo.MRKit.Phone.PhoneMode.Request();   // le guide du téléphone (PhoneGuideUI) porte le message
                 Tick(0f);
                 return;
             }

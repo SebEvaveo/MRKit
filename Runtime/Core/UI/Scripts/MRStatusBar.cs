@@ -69,7 +69,9 @@ namespace Evaveo.MRKit.UI
         void Render()
         {
             if (this == null) return;
-            if (m_Muted || m_Model == null || !m_Model.Visible || m_Panel == null)
+            // Rien à dire (ni texte ni sortie, ex. téléphone : son guide porte le message) = pas de pastille vide.
+            if (m_Muted || m_Model == null || !m_Model.Visible || m_Panel == null
+                || (string.IsNullOrEmpty(m_Model.Text) && m_Model.Exits.Count == 0))
             {
                 Root.SetActive(false);
                 m_LastSignature = null;

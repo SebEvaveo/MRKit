@@ -306,9 +306,7 @@ namespace Evaveo.MRKit.Desktop
             // Pupitre « Retour au Hub » : sur écran, un grand cadre vide pour un bouton ; l'action passe dans la barre du
             // bas (Update), le panneau est caché (Hub PC, 2026-12-09).
             if (d.Doc.transform.root.name == Evaveo.MRKit.Flow.XpHub.PanelName) return DesktopSlot.Hidden;
-            // La bibliothèque du Hub (liste + fiche côte à côte) est son écran principal : en colonne latérale elle
-            // tombait à quelques pixels de large, illisible (Hub PC, 2026-12-09).
-            return d.Doc.TryGetComponent<MRLibraryPanel>(out _) ? DesktopSlot.Fullscreen : m_DefaultSlot;
+            return m_DefaultSlot;   // la place d'un panneau est une donnée de l'XP (DesktopDock sur son document)
         }
 
         static VisualElement Root(Docked d) =>
