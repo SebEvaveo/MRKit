@@ -68,6 +68,9 @@ namespace Evaveo.MRKit.Core.Modules
             var index = m_Index;
             step.Tick(dt);
             if (index != m_Index || CurrentState != StepState.Running || m_Offered.Count > 0) return;
+            // Une étape qui attend un geste de l'utilisateur (ex. poser la maquette au téléphone) n'est pas bloquée :
+            // pas de sorties proposées au bout du délai.
+            if (step is IWaitsForUser { WaitsForUser: true }) return;
             m_Elapsed += dt;
             if (m_Elapsed < m_StallSeconds) return;
             m_Offered = AllowedExits(step);

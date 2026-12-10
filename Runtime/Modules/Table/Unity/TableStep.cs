@@ -11,7 +11,7 @@ namespace Evaveo.MRKit.Table
     /// <c>virtual</c> = devant sur la table de repli) ; la recherche continue, et un 2e manque pose le plateau devant.
     /// Porté de <c>XpBootstrap.TickTable</c> et de l'ancien flux d'accueil (TableFound / TableMissing / UseFront).
     /// </summary>
-    public sealed class TableStep : IStartupStep
+    public sealed class TableStep : IStartupStep, IWaitsForUser
     {
         public const string StepId = "table";
         public const string ExitRetry = "retry";
@@ -37,6 +37,9 @@ namespace Evaveo.MRKit.Table
         }
 
         public string Id => StepId;
+
+        /// <summary>Téléphone : l'utilisateur pose la maquette à son rythme, guidé ; jamais de sorties « bloqué ».</summary>
+        public bool WaitsForUser => m_Phone;
 
         public StartupPhase Phase => StartupPhase.Space;
 
