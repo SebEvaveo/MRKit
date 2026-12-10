@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Phone (2026-12-10) : pose sans redimensionnement (taille de la fiche), un doigt glissé déplace le plateau, deux doigts le tournent ; `PhoneTouchPointer` : toucher un point d'intérêt / une touche l'ouvre une fois la maquette validée ; guide visible (panneau d'écran), PICO coupé sur téléphone.
+- Core (2026-12-10) : règle de sortie sans sortie (`ExitIds` vide) = rien proposé pour l'étape (`ExitPolicy.AllowNone`) ; `IWaitsForUser` : pas de sorties « bloqué » pour une étape qui attend un geste. Hub : table sans sorties.
 - Desktop (2026-12-10) : `DesktopSlot.Free` — la position d'un panneau dans le navigateur est une **donnée de l'XP** sur son `DesktopDock` (ancre d'écran, pivot, décalage, taille max en part de l'écran) ; le Kit n'impose plus de mise en page commune.
 - UI (2026-12-10) : thème de la fiche seule source — `XpBootstrap` l'applique à tous les panneaux de la scène de l'XP, `DesktopScreenUI` le prend avant celui du panneau ; onglets texte de `MRTabBar` stylés (`mr-tab--text`) ; gabarit et contrôle des `@import` en `project://database/Packages/...` (`/Packages/...` non résolu par Unity).
 - Build (2026-12-10) : publication / build PC — groupe de build sélectionné aligné sur la cible active (SBP « Unable to build with the current configuration »).

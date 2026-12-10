@@ -125,7 +125,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8695106842951683
-    m_Localized: "Pince pour agrandir, tourne \xE0 deux doigts, puis valide"
+    m_Localized: "Glisse un doigt pour d\xE9placer, tourne \xE0 deux doigts, puis
+      valide"
     m_Metadata:
       m_Items: []
   - m_Id: 8695106842951684

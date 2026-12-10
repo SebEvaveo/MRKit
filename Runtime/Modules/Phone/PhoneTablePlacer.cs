@@ -11,7 +11,7 @@ namespace Evaveo.MRKit.Phone
     /// <summary>
     /// Téléphone : lit la session AR (suivi, raison d'un échec), les plans horizontaux et les gestes, nourrit
     /// <see cref="PhoneTableGuide"/> et publie la pose choisie dans <see cref="PhoneMode"/>. Toucher une table = y
-    /// poser le plateau (aperçu) ; pincer = échelle ; tourner à deux doigts = orientation ; « Valider » = fin de l'étape.
+    /// poser le plateau (aperçu, à la taille de la fiche) ; glisser un doigt = le déplacer ; tourner à deux doigts = orientation ; « Valider » = fin de l'étape.
     /// </summary>
     public sealed class PhoneTablePlacer : MonoBehaviour
     {
@@ -33,9 +33,6 @@ namespace Evaveo.MRKit.Phone
         [SerializeField, Min(0.5f), Tooltip("Farther than this from the table (meters), « trop loin » is shown.")]
         float m_TooFar = 3f;
 
-        [SerializeField, Tooltip("Smallest and largest board scale the pinch allows (1 = sheet size).")]
-        Vector2 m_ScaleRange = new(0.25f, 3f);
-
         [SerializeField, Min(0f), Tooltip("Largest finger travel (pixels) for a touch to count as a tap.")]
         float m_TapSlop = 25f;
 
@@ -44,11 +41,10 @@ namespace Evaveo.MRKit.Phone
         Pose m_Pose;
         float m_Scale = 1f;
         bool m_HasPose;
-        float m_StartDistance;
         float m_StartAngle;
-        float m_StartScale;
         float m_StartYaw;
         bool m_Pinching;
+        bool m_Dragging;
 
         public PhoneTableGuide Guide => m_Guide;
 
@@ -177,27 +173,39 @@ namespace Evaveo.MRKit.Phone
             {
                 var a = touches[0].screenPosition;
                 var b = touches[1].screenPosition;
-                var distance = Vector2.Distance(a, b);
                 var angle = Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg;
                 if (!m_Pinching)
                 {
                     m_Pinching = true;
-                    m_StartDistance = Mathf.Max(distance, 1f);
                     m_StartAngle = angle;
-                    m_StartScale = m_Scale;
                     m_StartYaw = m_Pose.rotation.eulerAngles.y;
                 }
-                m_Scale = Mathf.Clamp(m_StartScale * distance / m_StartDistance, m_ScaleRange.x, m_ScaleRange.y);
                 // Doigts tournés dans le sens horaire à l'écran = plateau tourné dans le sens horaire vu d'en haut.
                 m_Pose.rotation = Quaternion.Euler(0f, m_StartYaw - Mathf.DeltaAngle(m_StartAngle, angle), 0f);
                 PhoneMode.SetTable(m_Pose, m_Scale);
                 return false;
             }
             if (touches.Count == 0)
+            {
                 m_Pinching = false;
+                m_Dragging = false;
+            }
             if (touches.Count != 1 || m_Pinching)
                 return false;
             var touch = touches[0];
+            // Un doigt qui glisse déplace le plateau déjà posé sur le plan de la table (réglage fin), sans le reposer.
+            if (m_HasPose && (m_Dragging || (touch.screenPosition - touch.startScreenPosition).magnitude > m_TapSlop))
+            {
+                if (!m_Dragging && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(touch.touchId))
+                    return false;
+                m_Dragging = true;
+                if (m_Raycasts != null && m_Raycasts.Raycast(touch.screenPosition, m_Hits, TrackableType.PlaneWithinInfinity))
+                {
+                    m_Pose = new Pose(new Vector3(m_Hits[0].pose.position.x, m_Pose.position.y, m_Hits[0].pose.position.z), m_Pose.rotation);
+                    PhoneMode.SetTable(m_Pose, m_Scale);
+                }
+                return false;
+            }
             if (touch.phase != UnityEngine.InputSystem.TouchPhase.Ended)
                 return false;
             if ((touch.screenPosition - touch.startScreenPosition).magnitude > m_TapSlop)

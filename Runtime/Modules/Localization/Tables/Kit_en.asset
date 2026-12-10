@@ -124,7 +124,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8695106842951683
-    m_Localized: Pinch to resize, turn with two fingers, then confirm
+    m_Localized: Drag one finger to move, turn with two fingers, then confirm
     m_Metadata:
       m_Items: []
   - m_Id: 8695106842951684

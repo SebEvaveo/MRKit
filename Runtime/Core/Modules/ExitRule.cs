@@ -22,6 +22,7 @@ namespace Evaveo.MRKit.Core.Modules
                 if (rule == null || string.IsNullOrEmpty(rule.StepId)) continue;
                 var ids = (rule.ExitIds ?? Array.Empty<string>()).Where(id => !string.IsNullOrEmpty(id)).ToArray();
                 if (ids.Length > 0) policy.Allow(rule.StepId, ids);
+                else policy.AllowNone(rule.StepId);   // règle sans sortie = ne jamais rien proposer pour cette étape
             }
             return policy;
         }

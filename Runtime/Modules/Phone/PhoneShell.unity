@@ -457,6 +457,7 @@ GameObject:
   - component: {fileID: 900938936}
   - component: {fileID: 900938937}
   - component: {fileID: 900938933}
+  - component: {fileID: 900938939}
   m_Layer: 0
   m_Name: XR Origin (Phone)
   m_TagString: Untagged
@@ -482,7 +483,6 @@ MonoBehaviour:
   m_SlowAfterSeconds: 20
   m_TooClose: 0.25
   m_TooFar: 3
-  m_ScaleRange: {x: 0.25, y: 3}
   m_TapSlop: 25
 --- !u!4 &900938934
 Transform:
@@ -567,6 +567,21 @@ MonoBehaviour:
   m_CameraFloorOffsetObject: {fileID: 478816110}
   m_RequestedTrackingOriginMode: 1
   m_CameraYOffset: 1.1176
+--- !u!114 &900938939
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 900938932}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 823df33f5a9265342b3c7d64c004cd9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Evaveo.MRKit.Phone::Evaveo.MRKit.Phone.PhoneTouchPointer
+  m_Camera: {fileID: 313413505}
+  m_TapSlop: 25
+  m_MaxRayDistance: 20
 --- !u!1 &1426172891
 GameObject:
   m_ObjectHideFlags: 0

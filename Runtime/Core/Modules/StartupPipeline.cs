@@ -70,7 +70,7 @@ namespace Evaveo.MRKit.Core.Modules
             if (index != m_Index || CurrentState != StepState.Running || m_Offered.Count > 0) return;
             // Une étape qui attend un geste de l'utilisateur (ex. poser la maquette au téléphone) n'est pas bloquée :
             // pas de sorties proposées au bout du délai.
-            if (step is IWaitsForUser { WaitsForUser: true }) return;
+            if (step is IWaitsForUser { WaitsForUser: true } || m_Policy.OffersNone(step.Id)) return;
             m_Elapsed += dt;
             if (m_Elapsed < m_StallSeconds) return;
             m_Offered = AllowedExits(step);
@@ -159,6 +159,7 @@ namespace Evaveo.MRKit.Core.Modules
 
         IReadOnlyList<StepExit> AllowedExits(IStartupStep step)
         {
+            if (m_Policy.OffersNone(step.Id)) return Array.Empty<StepExit>();
             var declared = step.Exits ?? Array.Empty<StepExit>();
             var allowed = m_Policy.AllowedFor(step.Id);
             var offered = allowed.SelectMany(id => declared.Where(e => e.Id == id).Take(1)).ToList();
