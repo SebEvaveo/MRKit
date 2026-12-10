@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Evaveo.MRKit.UI;
 using Evaveo.MRKit.Core.Modules;
 using UnityEngine;
@@ -386,7 +386,9 @@ namespace Evaveo.MRKit.Desktop
         /// </summary>
         PanelSettings ScreenFor(PanelSettings source)
         {
-            var theme = source != null ? source.themeStyleSheet : null;
+            // Le thème de la fiche (MRThemes.Current) prime : une seule source de vérité pour tous les panneaux de l'XP.
+            var theme = Evaveo.MRKit.UI.MRThemes.Current != null ? Evaveo.MRKit.UI.MRThemes.Current
+                : source != null ? source.themeStyleSheet : null;
             if (theme == null || theme == m_ScreenPanel.themeStyleSheet)
                 return m_ScreenPanel;
             if (!m_ByTheme.TryGetValue(theme, out var settings))

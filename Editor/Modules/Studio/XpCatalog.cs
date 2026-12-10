@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -254,7 +254,7 @@ namespace Evaveo.MRKit.Editor
                 {
                     File.WriteAllText(tssPath,
                         "@import url(\"unity-theme://default\");\n" +
-                        $"@import url(\"/{KitTheme}\");\n" +
+                        $"@import url(\"project://database/{KitTheme}\");\n" +
                         import + "\n",
                         new UTF8Encoding(false));
                 }

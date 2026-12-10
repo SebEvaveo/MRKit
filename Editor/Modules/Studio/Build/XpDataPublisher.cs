@@ -383,9 +383,16 @@ namespace Evaveo.MRKit.Editor
             {
                 var url = m.Groups[1].Value.Trim();
                 if (url.StartsWith("unity-theme://")) continue;
+                // « /Packages/... » existe sur le disque mais Unity ne le résout pas (import NULL, thème du Kit perdu en
+                // silence, 2026-12-10) : seul « project://database/Packages/... » marche hors de Assets.
+                if (url.StartsWith("/") && !url.StartsWith("/Assets/"))
+                {
+                    broken.Add($"{stylePath} : @import \"{url}\" non résolu par Unity (écrire project://database{url})");
+                    continue;
+                }
                 var target = url;
                 const string db = "project://database/";
-                if (target.StartsWith(db)) target = target.Substring(db.Length);
+                if (target.StartsWith(db)) target = "/" + target.Substring(db.Length);   // racine du projet
                 var q = target.IndexOfAny(new[] { '?', '#' });
                 if (q >= 0) target = target.Substring(0, q);
                 target = Uri.UnescapeDataString(target);

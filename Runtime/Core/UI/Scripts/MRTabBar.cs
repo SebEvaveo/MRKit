@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -184,7 +184,10 @@ namespace Evaveo.MRKit.UI
                     button.Add(label);
                 }
                 else
+                {
                     button.text = tab.Label ?? "";   // sans icône : le libellé sur Button.text, que les touches 3D (MRKeyLayer) affichent
+                    button.AddToClassList("mr-tab--text");   // couleur et taille du thème (sinon noir, 14 px)
+                }
                 row.Add(button);
                 m_Buttons.Add(button);
             }

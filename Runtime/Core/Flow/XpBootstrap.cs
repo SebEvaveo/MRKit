@@ -97,7 +97,15 @@ namespace Evaveo.MRKit.Flow
             }
             // Couleurs de l'XP pour tous les éléments 3D du Kit, même ceux que le contenu créera plus tard.
             MRThemePalette.Set(new ThemePalette(m_Definition.Primary, m_Definition.Accent, m_Definition.Background));
-            if (m_Definition.Theme != null) Evaveo.MRKit.UI.MRThemes.Current = m_Definition.Theme;
+            if (m_Definition.Theme != null)
+            {
+                Evaveo.MRKit.UI.MRThemes.Current = m_Definition.Theme;
+                // Une seule source : le thème de la fiche sur TOUS les panneaux de la scène de l'XP (boussole, barres,
+                // fiches…), pas seulement ceux dont le code appelle MRThemes (2026-12-10 : Egypte en gardait trois au
+                // style par défaut du Kit).
+                foreach (var root in gameObject.scene.GetRootGameObjects())
+                    Evaveo.MRKit.UI.MRThemes.Apply(root, m_Definition.Theme);
+            }
 
             if (m_WelcomePanel != null)
             {
