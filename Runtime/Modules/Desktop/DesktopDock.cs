@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Evaveo.MRKit.Desktop
@@ -14,6 +14,11 @@ namespace Evaveo.MRKit.Desktop
         Fullscreen,
         /// <summary>Not shown in the desktop variant.</summary>
         Hidden,
+        /// <summary>
+        /// Free position, given by the XP's own data on its <see cref="DesktopDock"/> (screen anchor, pivot, largest size):
+        /// each XP lays its panels out as it wants, the Kit only applies it.
+        /// </summary>
+        Free,
     }
 
     /// <summary>
@@ -33,6 +38,26 @@ namespace Evaveo.MRKit.Desktop
         [SerializeField, Min(0f), Tooltip("Largeur de mise en page en colonne, en px, avant réduction à la colonne (0 = celle " +
                                           "de DesktopScreenUI). À monter pour un panneau dessiné grand pour le casque.")]
         float m_LayoutWidth;
+
+        [Header("Position libre (Slot = Free)")]
+        [SerializeField, Tooltip("Point de l'écran où se pose le panneau : (0,0) = coin bas gauche, (1,1) = coin haut droit, " +
+                                 "(0.5,0) = milieu du bas.")]
+        Vector2 m_ScreenAnchor = new(0.5f, 0f);
+
+        [SerializeField, Tooltip("Point du panneau posé sur l'ancre : (0,0) = son coin bas gauche, (0.5,0) = milieu de son bas.")]
+        Vector2 m_Pivot = new(0.5f, 0f);
+
+        [SerializeField, Tooltip("Décalage en pixels d'écran depuis l'ancre (x vers la droite, y vers le haut), en plus de la marge.")]
+        Vector2 m_Offset;
+
+        [SerializeField, Tooltip("Taille la plus grande du panneau, en part de l'écran (largeur, hauteur) : il est réduit pour " +
+                                 "tenir dedans, jamais agrandi au-delà du zoom max de DesktopScreenUI.")]
+        Vector2 m_MaxScreenSize = new(0.4f, 0.25f);
+
+        public Vector2 ScreenAnchor { get => m_ScreenAnchor; set => m_ScreenAnchor = value; }
+        public Vector2 Pivot { get => m_Pivot; set => m_Pivot = value; }
+        public Vector2 Offset { get => m_Offset; set => m_Offset = value; }
+        public Vector2 MaxScreenSize { get => m_MaxScreenSize; set => m_MaxScreenSize = value; }
 
         public DesktopSlot Slot { get => m_Slot; set => m_Slot = value; }
         public float LayoutWidth { get => m_LayoutWidth; set => m_LayoutWidth = value; }

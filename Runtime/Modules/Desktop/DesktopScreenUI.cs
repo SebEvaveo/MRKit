@@ -184,6 +184,7 @@ namespace Evaveo.MRKit.Desktop
             m_Docked.RemoveAll(d => d.Doc == null);
             LayColumn(DesktopSlot.Left, width, height, immersed);
             LayColumn(DesktopSlot.Right, width, height, immersed);
+            LayFree(width, height, immersed);
             foreach (var d in m_Docked)
             {
                 var root = Root(d);
@@ -263,6 +264,37 @@ namespace Evaveo.MRKit.Desktop
                 var x = slot == DesktopSlot.Left ? m_Margin : width - m_Margin - size.x * scale;
                 Place(root, x, y, scale);
                 y += size.y * scale + m_Gap;
+            }
+        }
+
+        /// <summary>
+        /// Panels in <see cref="DesktopSlot.Free"/>: each where its own <see cref="DesktopDock"/> says (the XP's data:
+        /// anchor, pivot, offset, largest share of the screen), scaled to fit, kept inside the margins.
+        /// </summary>
+        void LayFree(float width, float height, bool immersed)
+        {
+            foreach (var d in m_Docked)
+            {
+                var root = Root(d);
+                if (root == null || SlotOf(d) != DesktopSlot.Free || d.Dock == null)
+                    continue;
+                root.style.display = immersed ? DisplayStyle.None : DisplayStyle.Flex;
+                if (immersed)
+                    continue;
+                Reflow(root, d.Dock.LayoutWidth > 0f ? d.Dock.LayoutWidth : -1f);
+                var size = NaturalSize(root);
+                if (size.x <= 0f)
+                    continue;
+                var max = d.Dock.MaxScreenSize;
+                var scale = Mathf.Min(m_MaxScale, width * Mathf.Max(0.05f, max.x) / size.x, height * Mathf.Max(0.05f, max.y) / size.y);
+                var w = size.x * scale;
+                var h = size.y * scale;
+                // Écran : y vers le bas dans UI Toolkit ; la donnée est y vers le haut (0 = bas).
+                var x = d.Dock.ScreenAnchor.x * width - d.Dock.Pivot.x * w + d.Dock.Offset.x;
+                var y = (1f - d.Dock.ScreenAnchor.y) * height - (1f - d.Dock.Pivot.y) * h - d.Dock.Offset.y;
+                x = Mathf.Clamp(x, m_Margin, Mathf.Max(m_Margin, width - m_Margin - w));
+                y = Mathf.Clamp(y, m_Margin, Mathf.Max(m_Margin, height - m_Margin - h));
+                Place(root, x, y, scale);
             }
         }
 

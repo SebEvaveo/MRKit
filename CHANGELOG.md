@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Desktop (2026-12-10) : `DesktopSlot.Free` — la position d'un panneau dans le navigateur est une **donnée de l'XP** sur son `DesktopDock` (ancre d'écran, pivot, décalage, taille max en part de l'écran) ; le Kit n'impose plus de mise en page commune.
+- UI (2026-12-10) : thème de la fiche seule source — `XpBootstrap` l'applique à tous les panneaux de la scène de l'XP, `DesktopScreenUI` le prend avant celui du panneau ; onglets texte de `MRTabBar` stylés (`mr-tab--text`) ; gabarit et contrôle des `@import` en `project://database/Packages/...` (`/Packages/...` non résolu par Unity).
+- Build (2026-12-10) : publication / build PC — groupe de build sélectionné aligné sur la cible active (SBP « Unable to build with the current configuration »).
 - Phone (2026-12-10) : variante **téléphone Android** (ARCore) — support `XpPlatform.Phone` (capacité `PlaneDetection`), `PhoneMode`, shell `PhoneShell.unity`, pose de la maquette au doigt avec accompagnement (`PhoneTableGuide` testé, `PhoneTablePlacer`, `PhoneGuideUI`, clés `phone.*` en 5 langues), panneaux à plat (`DesktopMode.FlatScreen`), `XpBuild.BuildPhone` / `PlayPhone` (APK à part, chargeur ARCore le temps du build), Hub téléphone (mêmes données Android que le casque). Doc `Documentation~/Phone.md`.
 
 ## [0.4.0] - 2026-12-10
