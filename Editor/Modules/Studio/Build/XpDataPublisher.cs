@@ -28,6 +28,18 @@ namespace Evaveo.MRKit.Editor
     /// </summary>
     public static class XpDataPublisher
     {
+        /// <summary>
+        /// Aligne le groupe sélectionné de la fenêtre Build sur la cible active. SBP / Addressables refusent le build
+        /// (« Unable to build with the current configuration », SBP ErrorException) quand l'extension de build de la
+        /// cible le juge impossible ; or Windows lit le backend du groupe SÉLECTIONNÉ, que SwitchActiveBuildTarget ne
+        /// change pas : resté sur Android (IL2CPP, absent du module Windows), le PC échouait (2026-12-10).
+        /// </summary>
+        internal static void SelectActiveGroup()
+        {
+            var group = BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget);
+            if (EditorUserBuildSettings.selectedBuildTargetGroup != group) EditorUserBuildSettings.selectedBuildTargetGroup = group;
+        }
+
         /// <summary>Dossier des données publiées : <c>Builds/XpData/&lt;plateforme&gt;</c>, à servir tel quel.</summary>
         public static readonly string OutputRoot = Path.Combine(XpBuild.BuildsFolder, "XpData").Replace('\\', '/');
 
@@ -182,6 +194,7 @@ namespace Evaveo.MRKit.Editor
                     if (!mine) included.Add(schema); // à remettre
                 }
 
+                SelectActiveGroup();
                 AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult result);
                 if (!string.IsNullOrEmpty(result.Error)) return $"ERREUR publication de {id} : {result.Error}";
 

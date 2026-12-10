@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -477,6 +477,7 @@ namespace Evaveo.MRKit.Editor
                 if (previousTarget != BuildTarget.WebGL &&
                     !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL))
                     return "ERREUR bascule vers WebGL impossible.";
+                XpDataPublisher.SelectActiveGroup();
                 PlayerSettings.productName = string.IsNullOrWhiteSpace(def.StudioRead().ProductName) ? def.Id : def.StudioRead().ProductName;
                 PlayerSettings.bundleVersion = version;
                 // Servable by any static host (no Content-Encoding header needed).
@@ -524,6 +525,7 @@ namespace Evaveo.MRKit.Editor
                 if (pipelineChanged) RestorePipelines(savedPipelines);
                 if (EditorUserBuildSettings.activeBuildTarget != previousTarget)
                     EditorUserBuildSettings.SwitchActiveBuildTarget(previousGroup, previousTarget);
+                XpDataPublisher.SelectActiveGroup();
             }
         }
 
@@ -588,6 +590,7 @@ namespace Evaveo.MRKit.Editor
                 if (previousTarget != BuildTarget.StandaloneWindows64 &&
                     !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
                     return "ERREUR bascule vers StandaloneWindows64 impossible.";
+                XpDataPublisher.SelectActiveGroup();
                 if (xr != null) xr.InitManagerOnStart = false;
                 // OpenXR se pré-initialise dans le player dès qu'un chargeur est assigné, même sans démarrage auto :
                 // « xrGetSystem: XR_ERROR_FORM_FACTOR_UNAVAILABLE » sans casque (Hub PC, 2026-12-09). Chargeurs ôtés
@@ -640,6 +643,7 @@ namespace Evaveo.MRKit.Editor
                 if (pipelineChanged) RestorePipelines(savedPipelines);
                 if (EditorUserBuildSettings.activeBuildTarget != previousTarget)
                     EditorUserBuildSettings.SwitchActiveBuildTarget(previousGroup, previousTarget);
+                XpDataPublisher.SelectActiveGroup();
             }
         }
 
