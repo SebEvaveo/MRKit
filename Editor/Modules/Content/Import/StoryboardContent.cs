@@ -18,8 +18,12 @@ namespace Evaveo.MRKit.Content.Import
             if (!(MiniJson.Parse(json) is Dictionary<string, object> src)) throw new FormatException("content.generated.json n'est pas un objet.");
             var dropped = new SortedSet<string>(StringComparer.Ordinal);
             var o = new Dictionary<string, object> { ["schemaVersion"] = 1.0 };
-            if (MiniJson.Str(src, "board") is string board) o["board"] = board;
+            // Sans maquette nommée par le storyboard : celle que le Studio crée pour l'XP (PF_<id>_Board).
+            o["board"] = MiniJson.Str(src, "board") is string board && board.Length > 0 ? board : $"PF_{textsTable}_Board";
             o["texts"] = textsTable;
+            // États globaux (valeurs de départ) : setState global=… les fait changer.
+            if (MiniJson.Obj(src, "globals") is Dictionary<string, object> globals && globals.Count > 0)
+                o["globals"] = ContentMerge.Clone(globals);
 
             // Entités : id, ancrage, tags ; les états viennent des setState qui les visent.
             var entities = new List<object>();

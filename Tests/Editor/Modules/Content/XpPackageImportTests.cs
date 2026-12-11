@@ -62,5 +62,44 @@ namespace Evaveo.MRKit.Content.Tests
             Assert.AreEqual("Xp3Dtour", XpPackagePlan.IdFromCode("3D tour"));
             Assert.IsNull(XpPackagePlan.IdFromCode("--"));
         }
+
+        [Test]
+        public void Conversion_NamesTheStudioBoardAndKeepsGlobals()
+        {
+            var notes = new List<string>();
+            var content = StoryboardContent.Convert(@"{ ""globals"": { ""systeme"": ""normal"" }, ""entities"": [], ""scenario"": {} }", "Solaire", notes);
+            Assert.AreEqual("PF_Solaire_Board", content["board"], "maquette créée par le Studio");
+            var r = ContentLoader.Load(MiniJsonWriter.Write(content));
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Problems));
+            Assert.AreEqual("normal", r.Document.Globals["systeme"]);
+        }
+
+        [Test]
+        public void Board_ReadsAnchorsWithPlaceSizeAndPieces()
+        {
+            var notes = new List<string>();
+            var a = XpBoardImport.ReadAnchors(@"{ ""anchors"": [
+  { ""id"": ""forum"", ""anchor"": ""Anchor_Forum"", ""prefab"": ""PF_Forum_01"", ""position"": [0.2, 0, -0.1], ""rotation"": 90, ""scale"": 0.02,
+    ""size"": [60, 12, 40], ""pieces"": [""Fondations"", ""Murs"", ""Toit""] },
+  { ""id"": ""soleil"", ""anchor"": ""Anchor_Soleil"" },
+  { ""id"": ""bis"", ""anchor"": ""Anchor_Forum"" } ] }", notes);
+            Assert.AreEqual(2, a.Count, "ancrage en double écarté");
+            Assert.AreEqual(new UnityEngine.Vector3(0.2f, 0, -0.1f), a[0].Position);
+            Assert.AreEqual(90f, a[0].Rotation);
+            Assert.AreEqual(0.02f, a[0].Scale);
+            Assert.AreEqual(new UnityEngine.Vector3(60, 12, 40), a[0].Size);
+            CollectionAssert.AreEqual(new[] { "Fondations", "Murs", "Toit" }, a[0].Pieces);
+            Assert.AreEqual("PF_BLK_Soleil", a[1].Blocking, "blocking nommé d'après l'ancrage");
+            Assert.AreEqual(1f, a[1].Scale);
+            Assert.AreEqual(1, notes.Count);
+        }
+
+        [Test]
+        public void Fiche_ReadsPaletteAndModules()
+        {
+            CollectionAssert.AreEqual(new[] { "#0F1730", "#F2B84B", "#F6F1E7" }, XpBoardImport.Palette("#0F1730, #F2B84B ; #F6F1E7, rouge"));
+            var xp = (Dictionary<string, object>)MiniJson.Parse(@"{ ""modules"": ""Net, Colocation ; VR, Net"" }");
+            CollectionAssert.AreEqual(new[] { "Net", "Colocation", "VR" }, XpBoardImport.Modules(xp));
+        }
     }
 }
