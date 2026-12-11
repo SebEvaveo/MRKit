@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-11) : import du storyboard : la fiche prend les **couleurs d'interface** du storyboard (`ui_principale`, `ui_accent`, `ui_fond`), plus jamais la palette de direction artistique.
 - Content (2026-12-11) : **lien avec le serveur du storyboard** (`StoryboardLink`) : paquets publiés listés et téléchargés (fenêtre d'import › Depuis le storyboard, ou CLI), import renvoyé au suivi de production du storyboard, `ImportThenBuild` pour le serveur de build (`STORYBOARD_URL` / `STORYBOARD_TOKEN`).
 - Content (2026-12-11) : **voix de l'XP depuis le storyboard** (`XpImportVoices`) : une piste par réplique et par langue générée par un moteur (`IVoiceProvider`, livré : SAPI Windows ; ElevenLabs à brancher), une piste par scène assemblée, voix des cartes, inscrites dans `<Id>-Data` ; un enregistrement déposé sous le même nom n'est jamais écrasé. Runtime : `media.voice` et `card.voice` prennent la variante `_<langue courante>` si elle existe (`ContentVoice`) ; socle : `ILanguageSource`, `TextSources.Language`.
 - Content (2026-12-11) : import du storyboard, **visite complète** : filtres des règles posés à plat (`id` d'un bouton, `step`, `kind`…) et barres de contrôle (`controlPanel(s)`) gardés à la conversion ; médias du paquet (`Storyboard/media/…`) et voix `VO_*` de l'XP inscrits dans le groupe `<Id>-Data` (adresse = nom du fichier).

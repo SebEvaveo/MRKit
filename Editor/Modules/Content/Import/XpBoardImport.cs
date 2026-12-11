@@ -21,7 +21,7 @@ namespace Evaveo.MRKit.Content.Import
     /// (mètres, origine = centre du dessus de table, y = 0 sur la table), son orientation et son échelle de plateau ;
     /// dessous, le prefab de l'asset s'il existe dans l'XP, sinon un blocking <c>PF_BLK_…</c> à la taille réelle
     /// (pivot au sol), avec un enfant par morceau d'état (<c>…_Murs</c>, <c>…_Toit</c>…).</item>
-    /// <item><c>xp.json</c> → couleurs de la fiche (trois premières couleurs de la palette), modules demandés,
+    /// <item><c>xp.json</c> → couleurs d'interface de la fiche (ui_principale, ui_accent, ui_fond ; jamais la palette de DA), modules demandés,
     /// description.</item>
     /// <item>groupe Addressables <c>&lt;Id&gt;-Data</c> de l'XP.</item>
     /// </list>
@@ -60,19 +60,21 @@ namespace Evaveo.MRKit.Content.Import
             var path = ctx.PackagePath("xp.json");
             if (!File.Exists(path) || !(MiniJson.Parse(File.ReadAllText(path)) is Dictionary<string, object> xp)) return;
 
-            // Couleurs : primaire, accent, fond. Réappliquées quand la palette du storyboard change.
-            var colors = Palette(MiniJson.Str(xp, "palette"));
-            if (colors.Count >= 2)
+            // Couleurs de l'interface MRKit (principale, accent, fond) : champs à part dans le storyboard, distincts de la
+            // palette de direction artistique (qui reste un document pour l'art et n'est jamais appliquée ici).
+            var ui = new[] { MiniJson.Str(xp, "ui_principale"), MiniJson.Str(xp, "ui_accent"), MiniJson.Str(xp, "ui_fond") };
+            if (ui.All(c => c != null && ColorUtility.TryParseHtmlString(c, out _)))
             {
-                var key = string.Join(",", colors);
-                if (MiniJson.Str(state, "palette") != key)
+                var key = string.Join(",", ui);
+                if (MiniJson.Str(state, "uiColors") != key)
                 {
-                    var bg = colors.Count >= 3 ? colors[2] : "#0F1730";
-                    var r = XpCatalog.SetColors(def.Id, colors[0], colors[1], bg);
-                    ctx.Log.Add(r.StartsWith("OK") ? $"Fiche : couleurs {colors[0]} / {colors[1]} / {bg} (palette du storyboard)." : "ATTENTION couleurs : " + r);
-                    if (r.StartsWith("OK")) state["palette"] = key;
+                    var r = XpCatalog.SetColors(def.Id, ui[0], ui[1], ui[2]);
+                    ctx.Log.Add(r.StartsWith("OK") ? $"Fiche : couleurs d'interface {ui[0]} / {ui[1]} / {ui[2]}." : "ATTENTION couleurs : " + r);
+                    if (r.StartsWith("OK")) state["uiColors"] = key;
                 }
             }
+            else if (ui.Any(c => !string.IsNullOrEmpty(c)))
+                ctx.Log.Add("ATTENTION couleurs d'interface incomplètes dans le storyboard (principale, accent et fond) : fiche inchangée.");
 
             // Modules demandés par le storyboard : ajoutés, jamais retirés.
             foreach (var module in Modules(xp))
