@@ -144,5 +144,15 @@ namespace Evaveo.MRKit.Content.Tests
             Assert.AreNotEqual(s, XpImportVoices.Sign("sapi", "Paul", "Bonjour"));
             Assert.AreEqual("Voix/fr/.tts/VO_SC01_fr.sig", XpImportVoices.Mark("Voix/fr/VO_SC01_fr.wav"));
         }
+
+        [Test]
+        public void StoryboardLink_SummaryKeepsHeadAndWarnings()
+        {
+            var r = StoryboardLink.Summary("OK XP créée : A\nCréé : x\nATTENTION voix en « el » non générées\nScène : y");
+            StringAssert.StartsWith("OK XP créée : A", r);
+            StringAssert.Contains("1 point(s) à reprendre", r);
+            StringAssert.Contains("ATTENTION voix", r);
+            StringAssert.DoesNotContain("Scène : y", r);
+        }
     }
 }

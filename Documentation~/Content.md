@@ -202,3 +202,27 @@ bloquante) ; `aucun`. Un autre moteur (ElevenLabs) s'ajoute en implémentant `IV
 `Generate`) dans un assembly Editor : il est trouvé par son `Id`, choisi dans la fiche du storyboard (Plateau › Moteur
 de voix). La voix de chaque personnage se règle dans le storyboard (« Voix de synthèse » : nom SAPI, ou identifiant de
 voix ElevenLabs).
+
+## Chaîne avec le serveur du storyboard
+
+1. Storyboard › Export › **Publier le paquet** : le paquet (avec médias) est déposé sur le serveur.
+2. Unity : MRKit › Importer un paquet XP… › **Depuis le storyboard** (adresse du serveur, jeton `sbk_` créé dans
+   « Mon compte » du storyboard ; gardés dans les EditorPrefs de la machine) › Lister › Télécharger › Importer.
+   CLI : `StoryboardLink.List()`, `StoryboardLink.ImportFromStoryboard("<id du projet ou code de l'XP>")`.
+3. Chaque import (et build) renvoie son compte rendu au storyboard : onglet Export › Suivi de production
+   (`StoryboardLink.Report`).
+
+**Serveur de build** : une cible qui importe le dernier paquet publié puis construit l'APK, et renvoie l'import et le
+build au storyboard. Adresse et jeton en variables d'environnement `STORYBOARD_URL` et `STORYBOARD_TOKEN` (prioritaires
+sur les EditorPrefs) sur la machine du serveur de build :
+
+```json
+"xp-storyboard": {
+  "method": "Evaveo.MRKit.Content.Import.StoryboardLink.ImportThenBuild",
+  "args": ["{xp}"],
+  "artifacts": "Builds/{xp}"
+}
+```
+
+Attention : le serveur de build travaille dans un workspace remis à zéro depuis Plastic ; ce que l'import y écrit sert
+au build mais n'est pas commité. Le storyboard reste la source : l'import est rejoué à chaque build.

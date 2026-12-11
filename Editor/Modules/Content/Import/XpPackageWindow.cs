@@ -9,6 +9,7 @@ namespace Evaveo.MRKit.Content.Import
     public sealed class XpPackageWindow : EditorWindow
     {
         string m_Path;
+        string m_ProjectId;   // paquet téléchargé du storyboard : l'import lui est renvoyé
         bool m_Adopt;
         XpPackagePlan m_Plan;
         string m_Report;
@@ -21,13 +22,15 @@ namespace Evaveo.MRKit.Content.Import
         {
             EditorGUILayout.HelpBox("Paquet « .mrkit.zip » exporté par le Storyboard Plateau 3D (Export › Paquet MRKIT). " +
                                     "Rien n'est écrit avant « Importer ».", MessageType.None);
+            var downloaded = StoryboardLink.DrawGUI(out var project);
+            if (downloaded != null) { m_Path = downloaded; m_ProjectId = project; Replan(); }
             using (new EditorGUILayout.HorizontalScope())
             {
                 EditorGUILayout.TextField(m_Path ?? "(aucun paquet)");
                 if (GUILayout.Button("Choisir…", GUILayout.Width(80)))
                 {
                     var p = EditorUtility.OpenFilePanel("Paquet XP", "", "zip");
-                    if (!string.IsNullOrEmpty(p)) { m_Path = p; Replan(); }
+                    if (!string.IsNullOrEmpty(p)) { m_Path = p; m_ProjectId = null; Replan(); }
                 }
             }
             var evt = Event.current;
@@ -37,7 +40,7 @@ namespace Evaveo.MRKit.Content.Import
             {
                 var zip = DragAndDrop.paths.FirstOrDefault(p => p.EndsWith(".zip"));
                 DragAndDrop.visualMode = zip != null ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
-                if (evt.type == EventType.DragPerform && zip != null) { DragAndDrop.AcceptDrag(); m_Path = zip; Replan(); }
+                if (evt.type == EventType.DragPerform && zip != null) { DragAndDrop.AcceptDrag(); m_Path = zip; m_ProjectId = null; Replan(); }
                 evt.Use();
             }
             var adopt = EditorGUILayout.ToggleLeft("Reprendre l'XP existante (même id, jamais importée)", m_Adopt);
@@ -55,6 +58,7 @@ namespace Evaveo.MRKit.Content.Import
                     {
                         var ctx = XpPackageImporter.Apply(m_Plan);
                         m_Report = XpPackageImporter.Report(m_Plan, ctx);
+                        if (m_ProjectId != null) StoryboardLink.Report(m_ProjectId, "import", true, StoryboardLink.Summary(m_Report), packageHash: m_Plan.PackageHash);
                     }
                     catch (System.Exception e) { m_Report = "ERREUR " + e.Message; }
                     m_Plan = null;
