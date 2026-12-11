@@ -12,7 +12,7 @@ namespace Evaveo.MRKit.UI
 {
     /// <summary>
     /// Scene set-up every XP needs before its UI can be pointed at, and the headset camera lookup.
-    /// Ported from <c>Assets/Sandbox</c> (<c>SandboxBootstrap</c>, <c>FloatingPanel</c>) so XPs no longer
+    /// Kit version of the former Sandbox bootstrap (Sandbox removed 2026-12-11) so XPs no longer
     /// depend on the Sandbox folder.
     /// </summary>
     public static class XrUiSetup

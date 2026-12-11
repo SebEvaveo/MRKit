@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Evaveo.MRKit.Behaviour
 {
-    /// <summary>Path queries in nav space. Implemented on the NavMesh by the Sandbox, faked in tests.</summary>
+    /// <summary>Path queries in nav space. Implemented on the board NavMesh by the XP, faked in tests.</summary>
     public interface IPathProvider
     {
         /// <summary>
