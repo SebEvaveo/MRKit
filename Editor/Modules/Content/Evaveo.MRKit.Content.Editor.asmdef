@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Content.Editor",
     "rootNamespace": "Evaveo.MRKit.Content",
-    "references": ["Evaveo.MRKit.Content", "Evaveo.MRKit.Core", "Unity.Addressables", "Unity.Addressables.Editor"],
+    "references": ["Evaveo.MRKit.Content", "Evaveo.MRKit.Content.Unity", "Evaveo.MRKit.Json", "Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.UI", "Evaveo.MRKit.Editor", "Unity.Addressables", "Unity.Addressables.Editor"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

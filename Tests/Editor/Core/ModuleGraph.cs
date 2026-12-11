@@ -69,6 +69,9 @@ namespace Evaveo.MRKit.Core.Tests
             if (IsSocle(from)) return k_SocleInner.TryGetValue(from, out var inner) && inner.Contains(to);
             // Un module voit ses propres sous-assemblies (Colocation → Colocation.Sync).
             if (to.StartsWith(from + ".", StringComparison.Ordinal)) return true;
+            // L'Editor d'un module voit ses autres sous-assemblies (Content.Editor → Content.Unity).
+            if (from.EndsWith(".Editor", StringComparison.Ordinal) && to.StartsWith(from.Substring(0, from.Length - 7) + ".", StringComparison.Ordinal)
+                && IsInner(to.Substring(from.Length - 7))) return true;
             if (IsSocle(to)) return true;
             if (from.EndsWith(".Editor", StringComparison.Ordinal) && to == Studio) return true;
             // Outils Editor du socle (fenêtre Paquet, générateur de module) : visibles de tout assembly Editor, dont Studio.

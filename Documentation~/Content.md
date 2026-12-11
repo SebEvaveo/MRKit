@@ -155,3 +155,27 @@ Tests : `--filter Evaveo.MRKit.Content`.
 Aucun.
 
 Version minimale du socle : 0.2.2.
+
+## Import d'un paquet du storyboard
+
+Menu `MRKit/Importer un paquet XP…` (ou CLI `Evaveo.MRKit.Content.Import.XpPackageImporter.Import("<zip>")`, avec
+`--detach` pour une XP nouvelle) : paquet `.mrkit.zip` exporté par le Storyboard Plateau 3D (Export › Paquet MRKIT).
+Aperçu avant écriture (ajouts, mises à jour, retraits, retouches locales, problèmes du contenu).
+
+- **XP visée** : par l'identifiant storyboard (`xp.uid`, gardé dans `Storyboard/.mrkit-import.json`), sinon par le code
+  (`SOL-01` → id `SOL01`). Nouvelle : `XpCatalog.Create`. Existante jamais importée : cocher « Reprendre ».
+- **Fichiers** : le paquet tel quel dans `<XP>/Storyboard/` (données, textes, script voix, assets attendus, bible,
+  storyboard hors ligne, médias). Un fichier retouché dans Unity depuis le dernier import est copié dans
+  `Storyboard/.mrkit-backup/<date>/` avant d'être remplacé ; les fichiers hors paquet ne sont jamais touchés ; un paquet
+  sans médias ne retire pas les médias déjà là.
+- **Contenu** : `content.generated.json` converti en `Content/content.json` (`StoryboardContent`) : seul le vocabulaire
+  du Kit est gardé ; `prefab`, `place`, voix, durées, transitions, médias d'étape restent dans `Storyboard/` ; action ou
+  déclencheur inconnu écarté (noté) ; condition hors état (ex. `answer=2`) lue comme filtre sur l'argument du
+  déclencheur ; les valeurs de `setState` deviennent les `states` de l'entité ; `texts` = id de l'XP.
+- **Retouches** : `Content/content.overrides.json` (créé vide, jamais écrasé) fusionné à chaque import : clé par clé,
+  `null` retire, tableaux à `id` élément par élément (`"$remove": true` retire). Ne pas modifier `content.json` à la main.
+- **Fiche et scène** : modules Content (`m_Content`) et Localization (langues du paquet, langue source) posés ;
+  `DataXpContent` branché à côté de l'`XpBootstrap` (point `PF_PoiPoint`, fiche `PF_MRStepPanel` cachée) s'il manque.
+- **Textes** : `texts/<langue>.json` → table de l'XP (hook Localization) ; une cellule vide n'efface rien ; langue
+  absente du projet signalée.
+- **Extension** : `IXpImportHook` (Studio) — toute classe qui l'implémente est appelée après l'import.

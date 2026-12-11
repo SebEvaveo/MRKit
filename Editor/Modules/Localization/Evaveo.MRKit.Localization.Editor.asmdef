@@ -3,6 +3,7 @@
     "rootNamespace": "Evaveo.MRKit.Localization.Editor",
     "references": [
         "Evaveo.MRKit.Localization",
+        "Evaveo.MRKit.Json",
         "Unity.Localization",
         "Unity.Localization.Editor",
         "Unity.ResourceManager",

@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Content.Tests",
     "rootNamespace": "Evaveo.MRKit.Content.Tests",
-    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.Json", "Evaveo.MRKit.Content", "Evaveo.MRKit.Content.Unity", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Flow", "Evaveo.MRKit.Json", "Evaveo.MRKit.Content", "Evaveo.MRKit.Content.Unity", "Evaveo.MRKit.Content.Editor", "Evaveo.MRKit.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
