@@ -101,6 +101,8 @@ namespace Evaveo.MRKit.Editor
             m_StatusIcon = ui.Q<Label>("status-icon");
             m_Message = ui.Q<Label>("message");
             m_Log = ui.Q("log");
+            // Import d'un paquet du storyboard : fenêtre du module Content (que Studio ne référence pas), ouverte par son menu.
+            ui.Q<Button>("btn-import").clicked += () => { if (!EditorApplication.ExecuteMenuItem("MRKit/Importer un paquet XP…")) Say("ERREUR import indisponible : module Content absent du paquet."); };
             ui.Q<Button>("btn-log").clicked += () => m_Log.EnableInClassList("xp-log--on", !m_Log.ClassListContains("xp-log--on"));
 
             // En-tête et fiche

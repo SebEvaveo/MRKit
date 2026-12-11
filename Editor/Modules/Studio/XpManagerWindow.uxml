@@ -14,6 +14,7 @@
                 <ui:VisualElement class="xp-new">
                     <ui:TextField name="new-id" class="xp-grow" tooltip="Identifiant de la nouvelle XP (ex. Egypte)" />
                     <ui:Button name="btn-new" text="+ Nouvelle" class="xp-btn-accent" />
+                    <ui:Button name="btn-import" text="Importer…" tooltip="Importer un paquet XP exporté par le Storyboard Plateau 3D (.mrkit.zip) : crée ou met à jour l'XP." />
                 </ui:VisualElement>
             </ui:VisualElement>
 

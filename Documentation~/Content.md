@@ -158,7 +158,7 @@ Version minimale du socle : 0.2.2.
 
 ## Import d'un paquet du storyboard
 
-Menu `MRKit/Importer un paquet XP…` (ou CLI `Evaveo.MRKit.Content.Import.XpPackageImporter.Import("<zip>")`, avec
+Gestionnaire d'XP, bouton **Importer…** (à côté de « + Nouvelle » ; aussi menu `MRKit/Importer un paquet XP…`, ou CLI `Evaveo.MRKit.Content.Import.XpPackageImporter.Import("<zip>")`, avec
 `--detach` pour une XP nouvelle) : paquet `.mrkit.zip` exporté par le Storyboard Plateau 3D (Export › Paquet MRKIT).
 Aperçu avant écriture (ajouts, mises à jour, retraits, retouches locales, problèmes du contenu).
 
