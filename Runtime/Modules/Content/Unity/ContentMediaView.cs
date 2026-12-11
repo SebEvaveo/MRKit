@@ -134,13 +134,17 @@ namespace Evaveo.MRKit.Content
         void LoadVoice(int load)
         {
             if (m_Voice == null || string.IsNullOrEmpty(m_Spec.Voice)) return;
-            m_VoiceHandle = Addressables.LoadAssetAsync<AudioClip>(m_Spec.Voice);
-            m_VoiceHandle.Completed += h =>
+            ContentVoice.Resolve(m_Spec.Voice, key =>
             {
                 if (load != m_Load) return;
-                if (h.Status == AsyncOperationStatus.Succeeded && h.Result != null) m_Voice.Load(h.Result);
-                else MRKitLog.Error($"Content : pas d'AudioClip Addressables « {m_Spec.Voice} ».");
-            };
+                m_VoiceHandle = Addressables.LoadAssetAsync<AudioClip>(key);
+                m_VoiceHandle.Completed += h =>
+                {
+                    if (load != m_Load) return;
+                    if (h.Status == AsyncOperationStatus.Succeeded && h.Result != null) m_Voice.Load(h.Result);
+                    else MRKitLog.Error($"Content : pas d'AudioClip Addressables « {key} ».");
+                };
+            });
         }
 
         // ------------------------------------------------------------------------------------------- lecture

@@ -179,3 +179,26 @@ Aperçu avant écriture (ajouts, mises à jour, retraits, retouches locales, pro
 - **Textes** : `texts/<langue>.json` → table de l'XP (hook Localization) ; une cellule vide n'efface rien ; langue
   absente du projet signalée.
 - **Extension** : `IXpImportHook` (Studio) — toute classe qui l'implémente est appelée après l'import.
+
+## Voix de l'XP (import du storyboard)
+
+Le paquet contient `voices/voices.json` : une entrée par réplique (clé `VO_SC01_ARI_01`, voix voulue, texte par langue)
+et une piste par scène (`VO_SC01` = ses répliques dans l'ordre), plus les cartes (`VO_ACCUEIL`, `VO_FIN`).
+À l'import (`XpImportVoices`), dans `<XP>/Art/Audio/Voix/<langue>/` :
+
+- une piste par réplique et par langue `VO_SC01_ARI_01_fr.wav` + son texte `.txt` (synchro labiale Evabox) ;
+- une piste par scène `VO_SC01_fr.wav` qui enchaîne ses répliques (0,45 s entre deux), celle que joue `media.voice` ;
+- tout est inscrit dans le groupe Addressables `<Id>-Data`.
+
+Le contenu écrit `voice: "VO_SC01"` : le Kit charge `VO_SC01_<langue courante>` s'il existe, sinon `VO_SC01`
+(`ContentVoice`, médias et cartes).
+
+**Remplacer une voix** : déposer l'enregistrement (WAV 16 bits, même échantillonnage pour toute la scène) sous le même
+nom. Un fichier généré porte une marque dans le dossier caché `.tts/` ; sans marque, le fichier est un enregistrement :
+l'import ne l'écrase jamais et la piste de scène l'utilise. Supprimer une marque fige la voix générée telle quelle.
+
+**Moteurs** : `sapi` (Windows, hors ligne, voix « Desktop » installées ; une langue sans voix est signalée, pas
+bloquante) ; `aucun`. Un autre moteur (ElevenLabs) s'ajoute en implémentant `IVoiceProvider` (`Id`, `CannotSpeak`,
+`Generate`) dans un assembly Editor : il est trouvé par son `Id`, choisi dans la fiche du storyboard (Plateau › Moteur
+de voix). La voix de chaque personnage se règle dans le storyboard (« Voix de synthèse » : nom SAPI, ou identifiant de
+voix ElevenLabs).

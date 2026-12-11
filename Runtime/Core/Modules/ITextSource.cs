@@ -22,6 +22,15 @@ namespace Evaveo.MRKit.Core.Modules
         event Action Changed;
     }
 
+    /// <summary>
+    /// Une source de textes qui connaît la langue courante (code : fr, en…). À part de <see cref="ITextSource"/> pour ne
+    /// pas casser ses implémentations ; lue par <see cref="TextSources.Language"/>.
+    /// </summary>
+    public interface ILanguageSource
+    {
+        string Language { get; }
+    }
+
     /// <summary>Sans module de langues : texte de repli, gauche à droite, rien à transformer.</summary>
     public sealed class RawTextSource : ITextSource
     {
@@ -37,6 +46,9 @@ namespace Evaveo.MRKit.Core.Modules
     public static class TextSources
     {
         static ITextSource s_Current;
+
+        /// <summary>Langue courante si la source la connaît (module de langues), sinon null.</summary>
+        public static string Language => (s_Current as ILanguageSource)?.Language;
 
         /// <summary>Langue changée ou source remplacée : redessiner les textes.</summary>
         public static event Action Changed;

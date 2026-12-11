@@ -117,5 +117,32 @@ namespace Evaveo.MRKit.Content.Tests
             Assert.AreEqual("*", r.Document.Scenario.Rules[1].Filters["step"]);
             Assert.IsTrue(content.ContainsKey("controlPanels"), "barres de contrôle gardées");
         }
+
+        [Test]
+        public void Voices_ConcatJoinsSameFormatWithSilenceAndRefusesMixed()
+        {
+            byte[] Wave(int rate, int samples)
+            {
+                var pcm = new Wav.Pcm { Rate = rate, Channels = 1, Bits = 16, Data = new byte[samples * 2] };
+                return Wav.Concat(new[] { pcm }, 0f);
+            }
+            var a = Wav.Parse(Wave(22050, 100));
+            var b = Wav.Parse(Wave(22050, 50));
+            Assert.AreEqual(22050, a.Rate);
+            Assert.AreEqual(200, a.Data.Length);
+            var joined = Wav.Parse(Wav.Concat(new[] { a, b }, 0.1f));
+            Assert.AreEqual((100 + 50 + 2205) * 2, joined.Data.Length, "répliques + silence de 0,1 s");
+            Assert.IsNull(Wav.Concat(new[] { a, Wav.Parse(Wave(44100, 10)) }, 0.1f), "formats différents : pas d'assemblage");
+        }
+
+        [Test]
+        public void Voices_SignChangesWithTextOrVoiceAndMarkIsHidden()
+        {
+            var s = XpImportVoices.Sign("sapi", "Hortense", "Bonjour");
+            Assert.AreEqual(s, XpImportVoices.Sign("sapi", "Hortense", "Bonjour"));
+            Assert.AreNotEqual(s, XpImportVoices.Sign("sapi", "Hortense", "Bonsoir"));
+            Assert.AreNotEqual(s, XpImportVoices.Sign("sapi", "Paul", "Bonjour"));
+            Assert.AreEqual("Voix/fr/.tts/VO_SC01_fr.sig", XpImportVoices.Mark("Voix/fr/VO_SC01_fr.wav"));
+        }
     }
 }

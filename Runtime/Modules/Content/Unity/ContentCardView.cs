@@ -99,13 +99,17 @@ namespace Evaveo.MRKit.Content
             if (!string.IsNullOrEmpty(spec.Voice))
             {
                 pending++;
-                m_Voice = Addressables.LoadAssetAsync<AudioClip>(spec.Voice);
-                m_Voice.Completed += h =>
+                ContentVoice.Resolve(spec.Voice, key =>
                 {
-                    if (h.Status == AsyncOperationStatus.Succeeded) card.Narration = h.Result;
-                    else MRKitLog.Warn($"Content : pas d'AudioClip « {spec.Voice} » pour la carte {id}.");
-                    Ready();
-                };
+                    if (load != m_Load) { Ready(); return; }
+                    m_Voice = Addressables.LoadAssetAsync<AudioClip>(key);
+                    m_Voice.Completed += h =>
+                    {
+                        if (h.Status == AsyncOperationStatus.Succeeded) card.Narration = h.Result;
+                        else MRKitLog.Warn($"Content : pas d'AudioClip « {key} » pour la carte {id}.");
+                        Ready();
+                    };
+                });
             }
             if (MediaSpec.IsAddress(spec.Video))
             {
