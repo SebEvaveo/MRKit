@@ -68,6 +68,7 @@ Material:
     - _BaseInkSat: 0.45
     - _BaseInkSoft: 0.06
     - _BaseWashVariation: 0.6
+    - _BodyHalf: 0.04
     - _ColorShiftScale: 22
     - _ColorShiftStrength: 0.3
     - _DefaultBlackMesh: 0
@@ -78,6 +79,11 @@ Material:
     - _EdgeWidth: 0.146
     - _EnableCrossHatch: 0
     - _EnableHatching: 1
+    - _Flap: 0
+    - _FlapAngle: 0.55
+    - _FlapSpeed: 11
+    - _FlatAmount: 1
+    - _GlideCycle: 0.6
     - _GrainEdge: 0.313
     - _GrainGranulation: 0.43
     - _GrainRelief: 0.662
@@ -96,11 +102,12 @@ Material:
     - _LineStrength: 1
     - _MASK_MODE: 4
     - _OUTLINE: 0
-    - _OutlineWidth: 0.00011
+    - _OutlineWidth: 0.008
     - _OutlineWobble: 0.12
     - _PatternContrast: 0.1
     - _PatternInk: 0
     - _PatternPigment: 0
+    - _Phase: 0
     - _PigmentDensity: 0.912
     - _ShadowSoftness: 0.123
     - _ShadowThreshold: 0.498
@@ -111,6 +118,7 @@ Material:
     - _TestRadius: 4.63
     - _TexScale: 8
     - _UseHatchTexture: 0
+    - _WingHalfSpan: 0.5
     m_Colors:
     - _AOWashColor: {r: 0.56, g: 0.42, b: 0.36, a: 1}
     - _HatchColor: {r: 0.19999996, g: 0.14999998, b: 0.12999997, a: 1}
