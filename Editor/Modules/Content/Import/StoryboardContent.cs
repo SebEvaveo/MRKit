@@ -84,10 +84,18 @@ namespace Evaveo.MRKit.Content.Import
                     }
                 }
                 if (cond.Count > 0) k["if"] = cond;
+                // Filtres sur les arguments du déclencheur posés à plat (id d'un bouton, step, kind…).
+                foreach (var kv in r)
+                    if (kv.Key != "on" && kv.Key != "entity" && kv.Key != "if" && kv.Key != "do" && kv.Key != "uid" && kv.Value != null
+                        && !(kv.Value is Dictionary<string, object>) && !(kv.Value is List<object>))
+                        k[kv.Key] = kv.Value;
                 k["do"] = Actions(MiniJson.Arr(r, "do"), where, byId, notes);
                 rules.Add(k);
             }
 
+            // Barres de contrôle (présentateur, étape) : vocabulaire du Kit, reprises telles quelles.
+            foreach (var key in new[] { "controlPanel", "controlPanels" })
+                if (src.TryGetValue(key, out var cp) && cp != null) o[key] = ContentMerge.Clone(cp);
             o["entities"] = entities;
             o["scenario"] = new Dictionary<string, object> { ["start"] = start, ["steps"] = steps, ["rules"] = rules };
             if (dropped.Count > 0)

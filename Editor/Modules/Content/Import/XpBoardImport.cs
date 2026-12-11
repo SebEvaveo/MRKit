@@ -49,6 +49,8 @@ namespace Evaveo.MRKit.Content.Import
             catch (Exception e) { ctx.Log.Add("ATTENTION Addressables : " + e.Message); }
             try { Board(def, ctx); }
             catch (Exception e) { ctx.Log.Add("ATTENTION maquette : " + e.Message); }
+            try { Media(ctx); }
+            catch (Exception e) { ctx.Log.Add("ATTENTION médias : " + e.Message); }
             SaveState(ctx, state);
         }
 
@@ -124,6 +126,30 @@ namespace Evaveo.MRKit.Content.Import
             schema.Compression = BundledAssetGroupSchema.BundleCompressionMode.Uncompressed;
             schema.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackSeparately;
             ctx.Log.Add($"Addressables : groupe {name} créé (local, non compressé).");
+        }
+
+        /// <summary>
+        /// Médias du paquet (<c>Storyboard/media/…</c> : vidéos, 360, sons, images de panel) et voix de l'XP
+        /// (<c>VO_*</c> rangées n'importe où dans son dossier) → groupe <c>&lt;Id&gt;-Data</c>. L'adresse est le nom du
+        /// fichier sans extension : celle que le storyboard a écrite dans <c>media.clip</c>, <c>panel.image</c>,
+        /// <c>voice</c>.
+        /// </summary>
+        static void Media(XpImportContext ctx)
+        {
+            var group = ctx.XpId + "-Data";
+            var paths = new List<string>();
+            var media = ctx.PackagePath("media");
+            if (AssetDatabase.IsValidFolder(media))
+                paths.AddRange(AssetDatabase.FindAssets("", new[] { media }).Select(AssetDatabase.GUIDToAssetPath).Where(p => !AssetDatabase.IsValidFolder(p)));
+            paths.AddRange(AssetDatabase.FindAssets("VO_ t:AudioClip", new[] { ctx.XpFolder }).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => Path.GetFileName(p).StartsWith("VO_")));
+            var n = 0;
+            foreach (var p in paths.Distinct())
+            {
+                var asset = AssetDatabase.LoadMainAssetAtPath(p);
+                if (asset != null && ContentAddressables.Register(asset, group) != null) n++;
+            }
+            if (n > 0) ctx.Log.Add($"Addressables : {n} média(s) et voix inscrits dans {group} (adresse = nom du fichier).");
         }
 
         // ------------------------------------------------------------------------------------------------ maquette

@@ -101,5 +101,21 @@ namespace Evaveo.MRKit.Content.Tests
             var xp = (Dictionary<string, object>)MiniJson.Parse(@"{ ""modules"": ""Net, Colocation ; VR, Net"" }");
             CollectionAssert.AreEqual(new[] { "Net", "Colocation", "VR" }, XpBoardImport.Modules(xp));
         }
+
+        [Test]
+        public void Conversion_KeepsButtonFiltersAndControlBars()
+        {
+            var notes = new List<string>();
+            var content = StoryboardContent.Convert(@"{ ""entities"": [ { ""id"": ""sc01"", ""anchor"": ""."", ""panel"": { ""title"": ""UI_SC01_TITRE"" } } ],
+  ""scenario"": { ""steps"": [ { ""id"": ""sc01"", ""entity"": ""sc01"", ""enter"": [ { ""do"": ""openPanel"" } ], ""exit"": [] } ],
+    ""rules"": [ { ""on"": ""button"", ""id"": ""sc01"", ""do"": [ { ""do"": ""goToStep"", ""step"": ""sc01"" } ] },
+                 { ""on"": ""stepEnter"", ""step"": ""*"", ""do"": [ { ""do"": ""closeCard"" } ] } ] },
+  ""controlPanels"": [ { ""bar"": ""Barre Presentateur"", ""buttons"": [ { ""id"": ""sc01"", ""label"": ""UI_SC01_TITRE"", ""for"": ""presenter"" } ] } ] }", "Solaire", notes);
+            var r = ContentLoader.Load(MiniJsonWriter.Write(content));
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Problems));
+            Assert.AreEqual("sc01", r.Document.Scenario.Rules[0].Filters["id"], "filtre du bouton gardé");
+            Assert.AreEqual("*", r.Document.Scenario.Rules[1].Filters["step"]);
+            Assert.IsTrue(content.ContainsKey("controlPanels"), "barres de contrôle gardées");
+        }
     }
 }

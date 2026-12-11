@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-11) : import du storyboard, **visite complète** : filtres des règles posés à plat (`id` d'un bouton, `step`, `kind`…) et barres de contrôle (`controlPanel(s)`) gardés à la conversion ; médias du paquet (`Storyboard/media/…`) et voix `VO_*` de l'XP inscrits dans le groupe `<Id>-Data` (adresse = nom du fichier).
 - Content (2026-12-11) : import d'un paquet du storyboard, **squelette Unity** : `board/board.json` → ancrages `Anchor_…` posés dans la maquette (place, orientation, échelle de plateau ; ceux posés à la main ne bougent pas), sous chacun le prefab final s'il existe dans l'XP sinon un blocking `PF_BLK_…` à la taille réelle avec un morceau par état ; `xp.json` → couleurs de la fiche (palette), modules demandés, description ; groupe Addressables `<Id>-Data` ; contenu : maquette du Studio par défaut, `globals` gardés (`XpBoardImport`).
 - Presenter : nouveau module.
 - Studio (2026-12-11) : bouton « Importer… » du Gestionnaire d'XP (à côté de « + Nouvelle ») pour l'import d'un paquet du storyboard.
