@@ -1,7 +1,7 @@
 {
     "name": "Evaveo.MRKit.Plateau3D.Editor",
     "rootNamespace": "Evaveo.MRKit.Plateau3D.Editor",
-    "references": ["Evaveo.MRKit.Plateau3D", "Evaveo.MRKit.Plateau3D.Unity", "Evaveo.MRKit.Editor", "Evaveo.MRKit.Core"],
+    "references": ["Evaveo.MRKit.Plateau3D", "Evaveo.MRKit.Plateau3D.Unity", "Evaveo.MRKit.Editor", "Evaveo.MRKit.Core", "Evaveo.MRKit.Core.Editor"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

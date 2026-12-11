@@ -4,7 +4,8 @@
     "references": [
         "Evaveo.MRKit.Lighting",
         "Evaveo.MRKit.Core",
-        "Evaveo.MRKit.Editor"
+        "Evaveo.MRKit.Editor",
+        "Evaveo.MRKit.Core.Editor"
     ],
     "includePlatforms": [
         "Editor"

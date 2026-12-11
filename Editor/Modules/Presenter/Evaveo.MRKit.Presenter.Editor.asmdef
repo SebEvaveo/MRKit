@@ -1,0 +1,16 @@
+{
+    "name": "Evaveo.MRKit.Presenter.Editor",
+    "rootNamespace": "Evaveo.MRKit.Presenter.Editor",
+    "references": ["Evaveo.MRKit.Core", "Evaveo.MRKit.Presenter", "Evabox.Runtime", "Evabox.Editor"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": ["MRKIT_PRESENTER"],
+    "versionDefines": [
+        { "name": "com.evaveo.evabox", "expression": "", "define": "MRKIT_PRESENTER" }
+    ],
+    "noEngineReferences": false
+}
