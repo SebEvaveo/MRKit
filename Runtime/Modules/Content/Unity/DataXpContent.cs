@@ -31,6 +31,11 @@ namespace Evaveo.MRKit.Content
         [Tooltip("Zone zoomée : recul de la fiche vers le fond du plateau (m).")]
         [SerializeField] float m_ZoomedPanelBack = 0.45f;
 
+        [Header("Carte (accueil, fin)")]
+        [Tooltip("Place de la carte sur écran (PC, navigateur ; téléphone en paysage si « propre au téléphone »). La fiche " +
+                 "d'étape et la barre de contrôle, posées dans la scène, portent la leur (composant MRPanelLayout).")]
+        [SerializeField] MRPanelLayoutData m_CardOnScreen = new(MRScreenPlacement.At(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.55f, 0.7f)));
+
         [Header("Panneau de contrôle")]
         [Tooltip("Barre du panneau de contrôle (MRTabBar). Vide : celle que le contenu désigne dans la maquette (controlPanel.bar).")]
         [SerializeField] MRTabBar m_ControlBar;
@@ -110,6 +115,7 @@ namespace Evaveo.MRKit.Content
             m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
             m_TouchView = new ContentTouchView(Runtime);
             m_CardView = new ContentCardView(Runtime, texts, transform, ctx.Definition != null ? ctx.Definition.Theme : null);
+            if (m_CardView.Card != null) MRPanelLayout.Apply(m_CardView.Card, m_CardOnScreen);
             // Panneaux au thème de la fiche.
             var theme = ctx.Definition != null ? ctx.Definition.Theme : null;
             if (theme != null && m_Panel != null) MRThemes.Apply(MRGrabbablePanel.RootOf(m_Panel).gameObject, theme);

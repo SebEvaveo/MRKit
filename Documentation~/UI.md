@@ -156,6 +156,28 @@ Première XP qui s'en sert : Egypte (thème `EgypteGold`, prefabs `Assets/XPs/Eg
   l'étiquette suit le point qui grossit ; zone de touche en capsule du sol au haut de l'étiquette (`m_HitRadius`) ;
   `FullTop` pour poser un panneau au-dessus.
 
+## Placement sur écran plat, par support (2026-12-10)
+
+La place d'un panneau sur un écran plat (PC, navigateur, téléphone) est une **donnée de l'XP**, jamais une décision du
+Kit. Le Kit (`DesktopScreenUI`, module Desktop) ne fait que l'appliquer.
+
+- **`MRPanelLayout`** (composant, sur l'objet du `UIDocument`) : pour les panneaux que l'XP pose elle-même (fiche d'étape,
+  barre de contrôle, barre d'état, bibliothèque du Hub…).
+- **`MRPanelLayoutData`** (champ sérialisé) : pour les panneaux créés par un composant (menu / frise / cartel de
+  `Plateau3DVisit`, carte de `DataXpContent`) ; le composant la donne au panneau par `MRPanelLayout.Apply`.
+- Chaque donnée a une place **Écran** (PC, navigateur) et, case « propre au téléphone » cochée, une place **Téléphone**
+  (le téléphone est **en paysage uniquement** ; sinon il reprend la place de l'écran).
+- Une place (`MRScreenPlacement`) : `Slot` = `Left` / `Right` (colonne, `Order`), `Free` (ancre d'écran, pivot, décalage
+  en px, plus grande part de l'écran), `Fullscreen` (centré, fond assombri) ou `Hidden` ; `LayoutWidth` = largeur de mise
+  en page avant réduction (à monter pour un écran dessiné grand pour le casque).
+- Sur téléphone, tout reste dans la **zone sûre** (`Screen.safeArea` : encoche, coins arrondis).
+- Fermer / rouvrir un panneau sans toucher à sa place : `MRPanelLayout.SetHidden(panel, bool)`.
+- Un panneau **sans** placement va à la place par défaut de `DesktopScreenUI` et un avertissement `[MRKit] Panneau « … »
+  sans placement écran` le signale : c'est à l'XP de le donner.
+- Le casque garde le placement de son propriétaire (bord du plateau, point d'intérêt…), lui aussi réglé par des champs
+  de l'XP.
+- Changer ces types change le format sérialisé : **rebuilder les Hubs et republier les XP en données**.
+
 ## Piège : `MRKeyLayer` sur une `MRTabBar` (2026-11-24)
 
 `MRKeyLayer` recopie seulement le **texte** des boutons sur ses touches 3D et masque le bouton plat. Les onglets de `MRTabBar` n'ont pas de texte (icône et libellé sont des éléments enfants) : touches vides, onglets invisibles (ovales pleins). **Corrigé le 2026-11-24 : option `MRKeyLayer.m_FlatButtons`.** Les touches restent des cibles invisibles (doigt et pincement au rayon comme d'habitude) et les boutons plats du panneau restent affichés ; survol et appui de la touche arrivent sur le bouton en classes `mr-key-hover` / `mr-key-pressed` (stylées pour `.mr-tab` dans `Theme.uss`). **Ne pas désactiver `MRKeyLayer`** : dans le Kit, le rayon ne clique un panneau QUE par ses touches (`MRPokeClick` ne gère que le doigt). `MRKey.Hovered` est public pour ça.

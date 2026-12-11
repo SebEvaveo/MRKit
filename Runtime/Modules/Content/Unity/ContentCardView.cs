@@ -30,6 +30,9 @@ namespace Evaveo.MRKit.Content
         AsyncOperationHandle<AudioClip> m_Voice;
         AsyncOperationHandle<VideoClip> m_Video;
 
+        /// <summary>La carte du Kit montrée (null si le contenu n'a aucune carte).</summary>
+        public MRStoryCard Card => m_Card;
+
         public ContentCardView(ContentRuntime runtime, ContentTexts texts, Transform parent, ThemeStyleSheet theme)
         {
             m_Runtime = runtime;

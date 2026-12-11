@@ -22,7 +22,7 @@ namespace Evaveo.MRKit.Desktop
         static void OnWelcomePanel(UIDocument panel)
         {
             if (DesktopMode.FlatScreen && panel != null)
-                DesktopDock.Set(panel, DesktopSlot.Hidden);
+                Evaveo.MRKit.UI.MRPanelLayout.SetHidden(panel, true);   // l'accueil (scan, rôle) n'a pas lieu d'être sur écran
         }
 
         static void OnContentStarted(GameObject host, Transform board)

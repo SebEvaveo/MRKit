@@ -103,9 +103,10 @@ namespace Evaveo.MRKit.Editor
 
                 // Vulkan gardé (celui du casque) : l'image caméra ARCore passe par ARCommandBufferSupportRendererFeature,
                 // posée sur les renderers AR. Testé le 2026-12-10 : OpenGL ES 3 + cette feature fait planter ARCore au
-                // démarrage (SIGSEGV dans libarcore_c). Téléphone tenu comme on veut : rotation auto.
+                // démarrage (SIGSEGV dans libarcore_c). Téléphone en paysage uniquement (décision du 2026-12-10) : les
+                // deux sens du paysage, jamais de portrait ; les placements « téléphone » des panneaux sont faits pour ça.
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
-                PlayerSettings.allowedAutorotateToPortrait = true;
+                PlayerSettings.allowedAutorotateToPortrait = false;
                 PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
                 PlayerSettings.allowedAutorotateToLandscapeLeft = true;
                 PlayerSettings.allowedAutorotateToLandscapeRight = true;

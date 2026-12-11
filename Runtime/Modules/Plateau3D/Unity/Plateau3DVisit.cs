@@ -20,8 +20,9 @@ namespace Evaveo.MRKit.Plateau3D
     /// <para>
     /// Aucun texte visiteur n'est écrit ici : tout vient de la carte, des packs et des faits. Les libellés d'interface
     /// (« Époques », « Parcours »…) sont des champs. Le parcours choisi est partagé (clé <see cref="m_PackKey"/>) ; le
-    /// cartel ouvert reste propre à chaque casque. Sur PC (<see cref="DesktopMode"/>) : menu et frise à gauche, cartel à
-    /// droite ; un panneau caché l'est par <c>display: none</c>, jamais désactivé (le document reconstruirait son arbre).
+    /// cartel ouvert reste propre à chaque casque. Sur écran (PC, navigateur, téléphone) : chaque panneau où le disent les
+    /// champs « Placement sur écran » (donnée de l'XP) ; un panneau caché l'est par <c>display: none</c>, jamais désactivé
+    /// (le document reconstruirait son arbre).
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
@@ -83,6 +84,16 @@ namespace Evaveo.MRKit.Plateau3D
         [Tooltip("Épaisseur du fil, en mètres. 0 = pas de fil.")]
         [SerializeField, Min(0f)] float m_TetherWidth = 0.0015f;
 
+        [Header("Placement sur écran (PC, navigateur ; téléphone en paysage si « propre au téléphone »)")]
+        [Tooltip("Menu (époques, parcours) sur écran. Écrans dessinés pour le casque (1 unité = 100 px) : à moins de ~1200 px " +
+                 "de mise en page, boutons d'époque et parcours écrasés.")]
+        [SerializeField] MRPanelLayoutData m_MenuOnScreen = new(new MRScreenPlacement(MRScreenSlot.Left, 0, 1200f));
+        [Tooltip("Frise des époques sur écran.")]
+        [SerializeField] MRPanelLayoutData m_TimelineOnScreen = new(new MRScreenPlacement(MRScreenSlot.Left, 1, 1200f));
+        [Tooltip("Cartel du point ouvert sur écran (caché tant qu'aucun point n'est ouvert). Mis en page large, sinon textes " +
+                 "énormes et chiffre clé écrasé.")]
+        [SerializeField] MRPanelLayoutData m_CartelOnScreen = new(new MRScreenPlacement(MRScreenSlot.Right, 0, 1000f));
+
         [Header("Zoom sur le point ouvert (casque et PC)")]
         [Tooltip("Grossissement de la maquette autour du point ouvert (1 = pas de zoom). La croix du cartel revient à la vue d'ensemble.")]
         [SerializeField, Range(1f, 4f)] float m_FocusZoom = 1.8f;
@@ -133,9 +144,6 @@ namespace Evaveo.MRKit.Plateau3D
         [SerializeField] string m_MinutesFormat = "{0} min";
 
         const int k_MaxPacks = 3;
-        const float k_DesktopLayoutWidth = 1200f;
-        // Cartel sur écran : mis en page plus large que la colonne par défaut (560 px), sinon textes énormes et chiffre clé écrasé.
-        const float k_CartelLayoutWidth = 1000f;
 
         sealed class PoiEntry
         {
@@ -205,10 +213,10 @@ namespace Evaveo.MRKit.Plateau3D
             m_Cartel = Spawn("Plateau3D Cartel", m_CartelScreen, m_CartelDistance, m_CartelSide, m_CartelEyeOffset, theme, out m_CartelRoot);
             if (m_Timeline != null && !DesktopMode.FlatScreen)
                 MRGrabbablePanel.RootOf(m_Timeline).localScale *= m_TimelineScale;
-            // Écrans dessinés pour le casque (1 unité = 100 px, titres de 46 à 58 px) : à 560 px de large, boutons d'époque
-            // et parcours écrasés (Hub PC, 2026-12-09).
-            DesktopDock.Set(m_Menu, DesktopSlot.Left, 0, k_DesktopLayoutWidth);
-            DesktopDock.Set(m_Timeline, DesktopSlot.Left, 1, k_DesktopLayoutWidth);
+            // Place sur écran : donnée de l'XP (champs « Placement sur écran »), jamais décidée ici.
+            MRPanelLayout.Apply(m_Menu, m_MenuOnScreen);
+            MRPanelLayout.Apply(m_Timeline, m_TimelineOnScreen);
+            MRPanelLayout.Apply(m_Cartel, m_CartelOnScreen);
             BuildMenu();
             BuildTimeline();
             BuildCartel();
@@ -786,7 +794,7 @@ namespace Evaveo.MRKit.Plateau3D
             if (!shown && grab.TryGetComponent(out MRPanelAnchor anchor)) anchor.SetTether(null, Color.clear, 0f);
             foreach (var r in grab.GetComponentsInChildren<Renderer>(true)) r.enabled = shown;
             foreach (var c in grab.GetComponentsInChildren<Collider>(true)) c.enabled = shown;
-            DesktopDock.Set(m_Cartel, shown ? DesktopSlot.Right : DesktopSlot.Hidden, 0, k_CartelLayoutWidth);
+            MRPanelLayout.SetHidden(m_Cartel, !shown);
             if (shown && m_Open != null)
                 AttachCartel(m_Open);   // au-dessus du point ouvert (chaque ouverture : le cartel suit le point choisi)
         }

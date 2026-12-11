@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Evaveo.MRKit.UI;
 using Evaveo.MRKit.Core.Modules;
 using UnityEngine;
@@ -7,12 +7,14 @@ using UnityEngine.UIElements;
 namespace Evaveo.MRKit.Desktop
 {
     /// <summary>
-    /// Desktop (WebGL) variant: every kit panel (a world-space <see cref="UIDocument"/>) becomes a flat panel on the
-    /// screen. Its document is moved to one screen-space panel, its 3D keys (<see cref="MRKeyLayer"/>), handle bar and
-    /// colliders are turned off, and it is docked by its <see cref="DesktopDock"/>: a column on the left or the right
-    /// (scaled to fit), fullscreen over a dimmed backdrop, or hidden. While a 360 video plays every panel is hidden and
-    /// only a « Quitter » button stays, at the bottom (<see cref="IImmersiveView.RequestQuit"/>).
-    /// Panels created later (tutorial, popups) are picked up by a periodic scan. Nothing is built for the headset.
+    /// Écran plat (PC, navigateur, téléphone en paysage) : chaque panneau du Kit (un <see cref="UIDocument"/> monde)
+    /// devient un panneau à plat. Son document passe sur un panneau d'écran, ses touches 3D (<see cref="MRKeyLayer"/>),
+    /// sa poignée et ses colliders sont coupés, et il est posé selon son <see cref="MRPanelLayout"/> — donnée de l'XP,
+    /// une place pour l'écran et, si l'XP le veut, une pour le téléphone : colonne gauche ou droite, position libre
+    /// (réduit pour tenir), plein écran sur fond assombri, ou caché. Sur téléphone, tout reste dans la zone sûre
+    /// (<see cref="Screen.safeArea"/>). Pendant une vidéo 360, tout est caché sauf un bouton « Quitter » en bas
+    /// (<see cref="IImmersiveView.RequestQuit"/>). Les panneaux créés plus tard (tutoriel, popups) sont repris par un
+    /// balayage périodique. Rien n'est construit pour le casque.
     /// </summary>
     public sealed class DesktopScreenUI : MonoBehaviour
     {
@@ -20,8 +22,9 @@ namespace Evaveo.MRKit.Desktop
                                  "as the headset panels, Screen Space Overlay, constant pixel size).")]
         PanelSettings m_ScreenPanel;
 
-        [SerializeField, Tooltip("Side of a panel that has no DesktopDock.")]
-        DesktopSlot m_DefaultSlot = DesktopSlot.Right;
+        [SerializeField, Tooltip("Place d'un panneau sans MRPanelLayout (l'XP n'a rien dit) : signalé dans la console, à " +
+                                 "corriger dans l'XP.")]
+        MRScreenSlot m_DefaultSlot = MRScreenSlot.Right;
 
         [SerializeField, Range(0.1f, 0.5f), Tooltip("Width of a side column, as a share of the screen width.")]
         float m_ColumnWidth = 0.27f;
@@ -65,8 +68,9 @@ namespace Evaveo.MRKit.Desktop
         sealed class Docked
         {
             public UIDocument Doc;
-            public DesktopDock Dock;
+            public MRPanelLayout Layout;
             public float Order;
+            public bool Warned;
         }
 
         readonly List<Docked> m_Docked = new();
@@ -180,30 +184,33 @@ namespace Evaveo.MRKit.Desktop
                     reserve = Mathf.Max(reserve, full - bar.worldBound.yMin + m_Gap);
                 height = Mathf.Max(100f, full - reserve);
             }
+            var area = Usable(width, height, full);
             var anyFullscreen = false;
             m_Docked.RemoveAll(d => d.Doc == null);
-            LayColumn(DesktopSlot.Left, width, height, immersed);
-            LayColumn(DesktopSlot.Right, width, height, immersed);
-            LayFree(width, height, immersed);
+            m_Known.RemoveWhere(doc => doc == null);
+            LayColumn(MRScreenSlot.Left, area, immersed);
+            LayColumn(MRScreenSlot.Right, area, immersed);
+            LayFree(area, immersed);
             foreach (var d in m_Docked)
             {
                 var root = Root(d);
                 if (root == null)
                     continue;
                 var slot = SlotOf(d);
-                if (slot == DesktopSlot.Hidden || immersed)
+                if (slot == MRScreenSlot.Hidden || immersed)
                     root.style.display = DisplayStyle.None;
-                else if (slot == DesktopSlot.Fullscreen)
+                else if (slot == MRScreenSlot.Fullscreen)
                 {
                     root.style.display = DisplayStyle.Flex;
-                    Reflow(root, -1f);
+                    var p = d.Layout != null ? d.Layout.Current : null;
+                    Reflow(root, p != null && p.LayoutWidth > 0f ? p.LayoutWidth : -1f);
                     d.Doc.sortingOrder = k_FullscreenOrder;
                     var size = NaturalSize(root);
                     if (size.x <= 0f)
                         continue;
-                    var scale = Mathf.Min(width * m_FullscreenFill / size.x, height * m_FullscreenFill / size.y);
-                    var x = (width - size.x * scale) * 0.5f;
-                    var y = (height - size.y * scale) * 0.5f;
+                    var scale = Mathf.Min(area.width * m_FullscreenFill / size.x, area.height * m_FullscreenFill / size.y);
+                    var x = area.x + (area.width - size.x * scale) * 0.5f;
+                    var y = area.y + (area.height - size.y * scale) * 0.5f;
                     Place(root, x, y, scale);
                     // The backdrop goes behind the panel, in its own tree (same panel, same sorting), covering the screen.
                     if (m_BackdropElement.parent != root)
@@ -225,7 +232,27 @@ namespace Evaveo.MRKit.Desktop
             m_ActionBar.style.display = immersed ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
-        void LayColumn(DesktopSlot slot, float width, float height, bool immersed)
+        /// <summary>
+        /// Zone où poser les panneaux, en pixels du panneau d'écran (y vers le bas) : l'écran moins la zone non sûre
+        /// (encoche, coins arrondis du téléphone) et moins la barre du bas (<paramref name="height"/> l'a déjà retirée de
+        /// <paramref name="full"/>).
+        /// </summary>
+        static Rect Usable(float width, float height, float full)
+        {
+            var safe = Screen.safeArea;
+            if (Screen.width <= 0 || Screen.height <= 0 || safe.width <= 0f || safe.height <= 0f)
+                return new Rect(0f, 0f, width, height);
+            var sx = width / Screen.width;
+            var sy = full / Screen.height;
+            var left = safe.xMin * sx;
+            var right = (Screen.width - safe.xMax) * sx;
+            var top = (Screen.height - safe.yMax) * sy;
+            var bottom = safe.yMin * sy;
+            var usableBottom = Mathf.Min(height, full - bottom);
+            return new Rect(left, top, Mathf.Max(100f, width - left - right), Mathf.Max(100f, usableBottom - top));
+        }
+
+        void LayColumn(MRScreenSlot slot, Rect area, bool immersed)
         {
             m_Column.Clear();
             foreach (var d in m_Docked)
@@ -234,16 +261,17 @@ namespace Evaveo.MRKit.Desktop
                 if (root != null && SlotOf(d) == slot)
                 {
                     root.style.display = immersed ? DisplayStyle.None : DisplayStyle.Flex;
-                    Reflow(root, d.Dock != null && d.Dock.LayoutWidth > 0f ? d.Dock.LayoutWidth : m_SideLayoutWidth);
+                    var p = d.Layout != null ? d.Layout.Current : null;
+                    Reflow(root, p != null && p.LayoutWidth > 0f ? p.LayoutWidth : m_SideLayoutWidth);
                     if (!immersed && NaturalSize(root).x > 0f)
                         m_Column.Add(d);
                 }
             }
             if (m_Column.Count == 0)
                 return;
-            m_Column.Sort((a, b) => (a.Dock != null ? a.Dock.Order : 0).CompareTo(b.Dock != null ? b.Dock.Order : 0));
+            m_Column.Sort((a, b) => OrderOf(a).CompareTo(OrderOf(b)));
 
-            var columnWidth = width * m_ColumnWidth;
+            var columnWidth = area.width * m_ColumnWidth;
             var totalHeight = 0f;
             var scale = m_MaxScale;
             foreach (var d in m_Column)
@@ -252,61 +280,72 @@ namespace Evaveo.MRKit.Desktop
                 totalHeight += size.y;
                 scale = Mathf.Min(scale, columnWidth / size.x);
             }
-            var room = height - 2f * m_Margin - m_Gap * (m_Column.Count - 1);
+            var room = area.height - 2f * m_Margin - m_Gap * (m_Column.Count - 1);
             if (totalHeight * scale > room)
                 scale = room / totalHeight;
 
-            var y = m_Margin;
+            var y = area.y + m_Margin;
             foreach (var d in m_Column)
             {
                 var root = Root(d);
                 var size = NaturalSize(root);
-                var x = slot == DesktopSlot.Left ? m_Margin : width - m_Margin - size.x * scale;
+                var x = slot == MRScreenSlot.Left ? area.x + m_Margin : area.xMax - m_Margin - size.x * scale;
                 Place(root, x, y, scale);
                 y += size.y * scale + m_Gap;
             }
         }
 
+        static int OrderOf(Docked d) => d.Layout != null ? d.Layout.Current.Order : 0;
+
         /// <summary>
-        /// Panels in <see cref="DesktopSlot.Free"/>: each where its own <see cref="DesktopDock"/> says (the XP's data:
-        /// anchor, pivot, offset, largest share of the screen), scaled to fit, kept inside the margins.
+        /// Panneaux en <see cref="MRScreenSlot.Free"/> : chacun où son <see cref="MRPanelLayout"/> le dit (donnée de l'XP :
+        /// ancre, pivot, décalage, plus grande part de l'écran), réduit pour tenir, gardé dans les marges et la zone sûre.
         /// </summary>
-        void LayFree(float width, float height, bool immersed)
+        void LayFree(Rect area, bool immersed)
         {
             foreach (var d in m_Docked)
             {
                 var root = Root(d);
-                if (root == null || SlotOf(d) != DesktopSlot.Free || d.Dock == null)
+                if (root == null || SlotOf(d) != MRScreenSlot.Free || d.Layout == null)
                     continue;
                 root.style.display = immersed ? DisplayStyle.None : DisplayStyle.Flex;
                 if (immersed)
                     continue;
-                Reflow(root, d.Dock.LayoutWidth > 0f ? d.Dock.LayoutWidth : -1f);
+                var p = d.Layout.Current;
+                Reflow(root, p.LayoutWidth > 0f ? p.LayoutWidth : -1f);
                 var size = NaturalSize(root);
                 if (size.x <= 0f)
                     continue;
-                var max = d.Dock.MaxScreenSize;
-                var scale = Mathf.Min(m_MaxScale, width * Mathf.Max(0.05f, max.x) / size.x, height * Mathf.Max(0.05f, max.y) / size.y);
+                var max = p.MaxScreenSize;
+                var scale = Mathf.Min(m_MaxScale, area.width * Mathf.Max(0.05f, max.x) / size.x, area.height * Mathf.Max(0.05f, max.y) / size.y);
                 var w = size.x * scale;
                 var h = size.y * scale;
                 // Écran : y vers le bas dans UI Toolkit ; la donnée est y vers le haut (0 = bas).
-                var x = d.Dock.ScreenAnchor.x * width - d.Dock.Pivot.x * w + d.Dock.Offset.x;
-                var y = (1f - d.Dock.ScreenAnchor.y) * height - (1f - d.Dock.Pivot.y) * h - d.Dock.Offset.y;
-                x = Mathf.Clamp(x, m_Margin, Mathf.Max(m_Margin, width - m_Margin - w));
-                y = Mathf.Clamp(y, m_Margin, Mathf.Max(m_Margin, height - m_Margin - h));
+                var x = area.x + p.ScreenAnchor.x * area.width - p.Pivot.x * w + p.Offset.x;
+                var y = area.y + (1f - p.ScreenAnchor.y) * area.height - (1f - p.Pivot.y) * h - p.Offset.y;
+                x = Mathf.Clamp(x, area.x + m_Margin, Mathf.Max(area.x + m_Margin, area.xMax - m_Margin - w));
+                y = Mathf.Clamp(y, area.y + m_Margin, Mathf.Max(area.y + m_Margin, area.yMax - m_Margin - h));
                 Place(root, x, y, scale);
             }
         }
 
-        DesktopSlot SlotOf(Docked d)
+        MRScreenSlot SlotOf(Docked d)
         {
-            if (d.Dock == null)
-                d.Doc.TryGetComponent(out d.Dock);
-            if (d.Dock != null) return d.Dock.Slot;
+            if (d.Layout == null)
+                d.Doc.TryGetComponent(out d.Layout);
+            if (d.Layout != null) return d.Layout.SlotNow;
             // Pupitre « Retour au Hub » : sur écran, un grand cadre vide pour un bouton ; l'action passe dans la barre du
             // bas (Update), le panneau est caché (Hub PC, 2026-12-09).
-            if (d.Doc.transform.root.name == Evaveo.MRKit.Flow.XpHub.PanelName) return DesktopSlot.Hidden;
-            return m_DefaultSlot;   // la place d'un panneau est une donnée de l'XP (DesktopDock sur son document)
+            if (d.Doc.transform.root.name == Evaveo.MRKit.Flow.XpHub.PanelName) return MRScreenSlot.Hidden;
+            // La place d'un panneau est une donnée de l'XP (MRPanelLayout sur son document) : sans elle, place par défaut,
+            // signalée une fois pour que l'XP la donne.
+            if (!d.Warned)
+            {
+                d.Warned = true;
+                Debug.LogWarning($"[MRKit] Panneau « {d.Doc.transform.root.name}/{d.Doc.name} » sans placement écran " +
+                                 $"(MRPanelLayout) : rangé en {m_DefaultSlot}. À donner par l'XP.", d.Doc);
+            }
+            return m_DefaultSlot;
         }
 
         static VisualElement Root(Docked d) =>
@@ -382,7 +421,7 @@ namespace Evaveo.MRKit.Desktop
         void Convert(UIDocument doc)
         {
             var d = new Docked { Doc = doc, Order = doc.sortingOrder };
-            doc.TryGetComponent(out d.Dock);
+            doc.TryGetComponent(out d.Layout);
             doc.panelSettings = ScreenFor(doc.panelSettings);
 
             if (doc.TryGetComponent<MRKeyLayer>(out var keys))
@@ -466,7 +505,6 @@ namespace Evaveo.MRKit.Desktop
             }) { text = m_QuitLabel };
             m_Quit.AddToClassList("mr-button");
             m_Quit.AddToClassList("mr-button--primary");
-            m_Quit.style.fontSize = 22;
             m_Quit.style.paddingLeft = 32;
             m_Quit.style.paddingRight = 32;
             m_Quit.style.paddingTop = 12;
@@ -498,7 +536,6 @@ namespace Evaveo.MRKit.Desktop
             var b = new Button(click) { text = label };
             b.AddToClassList("mr-button");
             b.AddToClassList("mr-button--primary");
-            b.style.fontSize = 22;
             b.style.paddingLeft = 32;
             b.style.paddingRight = 32;
             b.style.paddingTop = 12;

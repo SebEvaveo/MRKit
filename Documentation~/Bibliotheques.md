@@ -69,7 +69,7 @@ depth buffer par une passe plein écran ; toute géométrie opaque est alors cac
 ## Desktop
 
 Variante navigateur (WebGL) : `DesktopShell` (scène Kit `DesktopShell.unity` + scène de l'XP), `DesktopOrbitRig`
-(caméra souris autour du plateau), `DesktopScreenUI` (panneaux du Kit posés à plat à l'écran, `DesktopSlot`),
+(caméra souris autour du plateau), `DesktopScreenUI` (panneaux du Kit posés à plat à l'écran selon leur `MRPanelLayout`, voir UI.md),
 `DesktopStartupHooks`.
 
 ## Plateau3D
