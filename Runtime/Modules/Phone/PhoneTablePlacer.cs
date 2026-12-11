@@ -121,7 +121,8 @@ namespace Evaveo.MRKit.Phone
             if (choosing)
             {
                 UseRawDepth(true);
-                if (input.Tracking && input.PlaneFound)
+                // Table choisie : on ne cherche plus d'autre table (bords figés, plans cachés).
+                if (input.Tracking && input.PlaneFound && !m_HasPose)
                     UpdateProposal();
                 input.Tapped = ReadGestures();
             }
@@ -130,7 +131,7 @@ namespace Evaveo.MRKit.Phone
             m_Guide.Tick(Time.deltaTime, input);
 
             PhoneMode.SetHidden(m_Guide.HideBoard);
-            ShowPlanes(m_Guide.ShowPlanes);
+            ShowPlanes(m_Guide.ShowPlanes && !m_HasPose);
             ShowOutline(m_Guide.ShowPlanes && m_Proposal.HasValue);
             if (!m_Guide.ShowPlanes)
                 UseRawDepth(false);
@@ -414,7 +415,11 @@ namespace Evaveo.MRKit.Phone
             var forward = Vector3.ProjectOnPlane(hit.pose.position - m_Camera.transform.position, Vector3.up);
             if (forward.sqrMagnitude < 1e-6f)
                 forward = Vector3.forward;
-            m_Pose = new Pose(hit.pose.position, m_HasPose ? m_Pose.rotation : Quaternion.LookRotation(forward.normalized, Vector3.up));
+            // Plateau calé sur le milieu de la table touchée (centre du plan détecté), à la hauteur du toucher.
+            var at = hit.pose.position;
+            if (!m_HasPose && m_Planes != null && m_Planes.GetPlane(hit.trackableId) is { } table)
+                at = new Vector3(table.center.x, at.y, table.center.z);
+            m_Pose = new Pose(at, m_HasPose ? m_Pose.rotation : Quaternion.LookRotation(forward.normalized, Vector3.up));
             m_HasPose = true;
             PhoneMode.SetTable(m_Pose, m_Scale);
             return true;
