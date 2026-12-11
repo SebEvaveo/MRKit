@@ -167,6 +167,15 @@ MonoBehaviour:
     m_Localized: Still nothing? Step back and sweep the whole table
     m_Metadata:
       m_Items: []
+  - m_Id: 9031907981950976
+    m_Localized: 'Table edges found: tap the table to confirm, or tap two corners
+      of the edge in front of you to correct'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9031908040671232
+    m_Localized: Now tap the other corner of the same edge
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

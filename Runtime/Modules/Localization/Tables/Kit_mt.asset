@@ -170,6 +170,15 @@ MonoBehaviour:
     m_Localized: "G\u0127adu xejn? Mur lura u skennja l-mejda kollha"
     m_Metadata:
       m_Items: []
+  - m_Id: 9031907981950976
+    m_Localized: "Instabu t-truf tal-mejda: mess il-mejda biex tikkonferma, jew \u017Cew\u0121
+      kantunieri tat-tarf quddiemek biex tikkore\u0121i"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9031908040671232
+    m_Localized: "Issa mess il-kantuniera l-o\u0127ra tal-istess tarf"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

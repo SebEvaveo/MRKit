@@ -41,6 +41,10 @@ namespace Evaveo.MRKit.Phone
         public bool PlaneFound;
         /// <summary>L'utilisateur a touché une table cette frame (pose prise par le placeur).</summary>
         public bool Tapped;
+        /// <summary>Des bords de table sont proposés (profondeur brute).</summary>
+        public bool Proposal;
+        /// <summary>Un premier coin est touché, le second est attendu.</summary>
+        public bool CornerPending;
     }
 
     /// <summary>
@@ -59,6 +63,8 @@ namespace Evaveo.MRKit.Phone
         float m_ScanTime;
         float m_UntrackedTime;
         PhoneScanIssue m_Issue;
+        bool m_Proposal;
+        bool m_CornerPending;
 
         public PhoneGuideState State { get; private set; } = PhoneGuideState.Scan;
 
@@ -66,8 +72,11 @@ namespace Evaveo.MRKit.Phone
         public bool Slow => (State == PhoneGuideState.Scan || State == PhoneGuideState.Found) && m_ScanTime >= SlowAfterSeconds;
 
         /// <summary>Clé du message principal (table « Kit »).</summary>
-        public string MessageKey => State switch
+        public string MessageKey => m_CornerPending && State is PhoneGuideState.Scan or PhoneGuideState.Found or PhoneGuideState.Adjust
+            ? "phone.corner2"
+            : State switch
         {
+            PhoneGuideState.Found when m_Proposal => "phone.edges",
             PhoneGuideState.CameraDenied => "phone.cam.denied",
             PhoneGuideState.Scan => "phone.scan",
             PhoneGuideState.Found => "phone.found",
@@ -112,6 +121,8 @@ namespace Evaveo.MRKit.Phone
 
         public void Tick(float dt, PhoneScanInput input)
         {
+            m_Proposal = input.Proposal;
+            m_CornerPending = input.CornerPending;
             m_Issue = input.Tracking ? input.Issue is PhoneScanIssue.TooClose or PhoneScanIssue.TooFar ? input.Issue : PhoneScanIssue.None : input.Issue;
             if (!input.CameraGranted)
             {

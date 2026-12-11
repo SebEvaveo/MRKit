@@ -169,6 +169,15 @@ MonoBehaviour:
     m_Localized: Toujours rien ? Recule et balaye toute la table
     m_Metadata:
       m_Items: []
+  - m_Id: 9031907981950976
+    m_Localized: "Bords de la table trouv\xE9s : touche la table pour valider, ou
+      deux coins du bord devant toi pour corriger"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9031908040671232
+    m_Localized: "Touche maintenant l'autre coin du m\xEAme bord"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -159,6 +159,14 @@ MonoBehaviour:
     m_Key: phone.hint.slow
     m_Metadata:
       m_Items: []
+  - m_Id: 9031907981950976
+    m_Key: phone.edges
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9031908040671232
+    m_Key: phone.corner2
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

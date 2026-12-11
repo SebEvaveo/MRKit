@@ -133,6 +133,7 @@ GameObject:
   - component: {fileID: 313413508}
   - component: {fileID: 313413507}
   - component: {fileID: 313413506}
+  - component: {fileID: 313413511}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -337,6 +338,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 478816111}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &313413511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 313413504}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b15f82cc229284894964d2d30806969d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.ARFoundation::UnityEngine.XR.ARFoundation.AROcclusionManager
+  m_HumanSegmentationStencilMode: 0
+  m_HumanSegmentationDepthMode: 0
+  m_EnvironmentDepthMode: 2
+  m_EnvironmentDepthTemporalSmoothing: 1
+  m_OcclusionPreferenceMode: 2
 --- !u!1 &478816110
 GameObject:
   m_ObjectHideFlags: 0
@@ -484,6 +502,18 @@ MonoBehaviour:
   m_TooClose: 0.25
   m_TooFar: 3
   m_TapSlop: 25
+  m_Occlusion: {fileID: 313413511}
+  m_CameraManager: {fileID: 313413508}
+  m_RawDepth: 1
+  m_OutlinePrefab: {fileID: 787965058865242083, guid: d38994c87898bf94eb6caba7856db581,
+    type: 3}
+  m_PlaneBand: 0.03
+  m_SearchRadius: 1.5
+  m_DepthStride: 3
+  m_MinPoints: 400
+  m_FitInterval: 0.5
+  m_SnapRadius: 0.07
+  m_EdgeInset: 0.3
 --- !u!4 &900938934
 Transform:
   m_ObjectHideFlags: 0
