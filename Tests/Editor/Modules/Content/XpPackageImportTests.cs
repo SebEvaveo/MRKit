@@ -90,6 +90,8 @@ namespace Evaveo.MRKit.Content.Tests
             Assert.AreEqual(new UnityEngine.Vector3(60, 12, 40), a[0].Size);
             CollectionAssert.AreEqual(new[] { "Fondations", "Murs", "Toit" }, a[0].Pieces);
             Assert.AreEqual("PF_BLK_Soleil", a[1].Blocking, "blocking nommé d'après l'ancrage");
+            Assert.IsTrue(a[0].HasPosition);
+            Assert.IsFalse(a[1].HasPosition, "sans position : placé dans Unity, jamais déplacé par l'import");
             Assert.AreEqual(1f, a[1].Scale);
             Assert.AreEqual(1, notes.Count);
         }
@@ -153,6 +155,20 @@ namespace Evaveo.MRKit.Content.Tests
             StringAssert.Contains("1 point(s) à reprendre", r);
             StringAssert.Contains("ATTENTION voix", r);
             StringAssert.DoesNotContain("Scène : y", r);
+        }
+
+        [Test]
+        public void Theme_TokensFromStoryboardFields()
+        {
+            Assert.IsNull(XpBoardImport.MrTheme((Dictionary<string, object>)MiniJson.Parse(@"{ ""palette"": ""#DAA520"" }")), "la palette de DA ne fait pas un thème");
+            var t = XpBoardImport.MrTheme((Dictionary<string, object>)MiniJson.Parse(
+                @"{ ""ui_fond"": ""#181A1F"", ""ui_fond_opacite"": 78, ""ui_texte"": ""#F4F5F7"", ""ui_accent"": ""#DAA520"" }"));
+            Assert.AreEqual(11, t.Count);
+            Assert.AreEqual("rgba(24, 26, 31, 0.78)", t["--mr-base"]);
+            Assert.AreEqual("#F4F5F7", t["--mr-text"]);
+            Assert.AreEqual("rgba(244, 245, 247, 0.72)", t["--mr-text-soft"]);
+            Assert.AreEqual("#DAA520", t["--mr-accent"]);
+            Assert.AreEqual("#1A1A1A", t["--mr-accent-text"], "accent clair : texte foncé");
         }
     }
 }

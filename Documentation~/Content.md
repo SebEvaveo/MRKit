@@ -226,3 +226,13 @@ sur les EditorPrefs) sur la machine du serveur de build :
 
 Attention : le serveur de build travaille dans un workspace remis à zéro depuis Plastic ; ce que l'import y écrit sert
 au build mais n'est pas commité. Le storyboard reste la source : l'import est rejoué à chaque build.
+
+## Thème des panels et placement (import du storyboard)
+
+- **Thème** : les champs « Panel » de la fiche du storyboard (fond + opacité, texte, texte secondaire, accent, texte sur
+  l'accent, contour) donnent les 11 jetons `--mr-*` de `Dev/UI/<Id>Theme.uss` (les autres sont dérivés : contour et
+  fonds secondaires = texte en transparence, bord d'accent = accent assombri de 25 %). Un `<Id>Theme.uss` fait à la
+  main (sans l'en-tête « Généré par l'import du storyboard ») n'est jamais écrasé. La palette de direction artistique
+  du storyboard n'est jamais appliquée à l'interface.
+- **Placement** : le storyboard ne place plus les ancrages. Une entité sans position est un ancrage placé dans Unity :
+  l'import ne le déplace pas ; s'il manque, il est créé au centre de la maquette et signalé « à placer ».

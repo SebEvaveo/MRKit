@@ -21,7 +21,7 @@ namespace Evaveo.MRKit.Content.Import
     /// (mètres, origine = centre du dessus de table, y = 0 sur la table), son orientation et son échelle de plateau ;
     /// dessous, le prefab de l'asset s'il existe dans l'XP, sinon un blocking <c>PF_BLK_…</c> à la taille réelle
     /// (pivot au sol), avec un enfant par morceau d'état (<c>…_Murs</c>, <c>…_Toit</c>…).</item>
-    /// <item><c>xp.json</c> → couleurs d'interface de la fiche (ui_principale, ui_accent, ui_fond ; jamais la palette de DA), modules demandés,
+    /// <item><c>xp.json</c> → thème des panels (<c>&lt;Id&gt;Theme.uss</c>, jetons --mr-* ; jamais la palette de DA ni un thème fait à la main), modules demandés,
     /// description.</item>
     /// <item>groupe Addressables <c>&lt;Id&gt;-Data</c> de l'XP.</item>
     /// </list>
@@ -60,21 +60,19 @@ namespace Evaveo.MRKit.Content.Import
             var path = ctx.PackagePath("xp.json");
             if (!File.Exists(path) || !(MiniJson.Parse(File.ReadAllText(path)) is Dictionary<string, object> xp)) return;
 
-            // Couleurs de l'interface MRKit (principale, accent, fond) : champs à part dans le storyboard, distincts de la
-            // palette de direction artistique (qui reste un document pour l'art et n'est jamais appliquée ici).
-            var ui = new[] { MiniJson.Str(xp, "ui_principale"), MiniJson.Str(xp, "ui_accent"), MiniJson.Str(xp, "ui_fond") };
-            if (ui.All(c => c != null && ColorUtility.TryParseHtmlString(c, out _)))
+            // Thème des panels (jetons --mr-* de <Id>Theme.uss) : champs « Panel » du storyboard, distincts de la palette
+            // de direction artistique (un document pour l'art, jamais appliqué ici).
+            var tokens = MrTheme(xp);
+            if (tokens != null)
             {
-                var key = string.Join(",", ui);
-                if (MiniJson.Str(state, "uiColors") != key)
+                var key = string.Join(";", tokens.Select(kv => kv.Key + "=" + kv.Value));
+                if (MiniJson.Str(state, "theme") != key)
                 {
-                    var r = XpCatalog.SetColors(def.Id, ui[0], ui[1], ui[2]);
-                    ctx.Log.Add(r.StartsWith("OK") ? $"Fiche : couleurs d'interface {ui[0]} / {ui[1]} / {ui[2]}." : "ATTENTION couleurs : " + r);
-                    if (r.StartsWith("OK")) state["uiColors"] = key;
+                    var r = WriteTheme(def, tokens, MiniJson.Str(xp, "ui_fond").Trim());
+                    ctx.Log.Add(r.StartsWith("OK") ? "Fiche : " + r.Substring(3) : "ATTENTION thème : " + r);
+                    if (r.StartsWith("OK")) state["theme"] = key;
                 }
             }
-            else if (ui.Any(c => !string.IsNullOrEmpty(c)))
-                ctx.Log.Add("ATTENTION couleurs d'interface incomplètes dans le storyboard (principale, accent et fond) : fiche inchangée.");
 
             // Modules demandés par le storyboard : ajoutés, jamais retirés.
             foreach (var module in Modules(xp))
@@ -114,6 +112,72 @@ namespace Evaveo.MRKit.Content.Import
             if (MiniJson.Arr(xp, "modules") is List<object> list) return list.OfType<string>().Select(m => m.Trim()).Where(m => m.Length > 0).Distinct().ToList();
             return (MiniJson.Str(xp, "modules") ?? "").Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(m => m.Trim()).Where(m => m.Length > 0).Distinct().ToList();
+        }
+
+        // ------------------------------------------------------------------------------------------------ thème
+        internal const string ThemeHeader = "/* Généré par l'import du storyboard";
+
+        /// <summary>
+        /// Les 11 jetons <c>--mr-*</c> d'un thème de panel depuis les champs du storyboard (<c>ui_fond</c>,
+        /// <c>ui_fond_opacite</c>, <c>ui_texte</c>, <c>ui_texte_doux</c>, <c>ui_accent</c>, <c>ui_texte_accent</c>,
+        /// <c>ui_contour</c>) ; null sans fond, texte et accent. Même règle que l'aperçu du storyboard.
+        /// </summary>
+        public static SortedDictionary<string, string> MrTheme(Dictionary<string, object> xp)
+        {
+            string Hex(string k) { var v = (MiniJson.Str(xp, k) ?? "").Trim().ToUpperInvariant(); return System.Text.RegularExpressions.Regex.IsMatch(v, "^#[0-9A-F]{6}$") ? v : null; }
+            var fond = Hex("ui_fond"); var texte = Hex("ui_texte"); var accent = Hex("ui_accent");
+            if (fond == null || texte == null || accent == null) return null;
+            var opText = MiniJson.Str(xp, "ui_fond_opacite");
+            var op = MiniJson.Num(xp, "ui_fond_opacite") ?? (double.TryParse(opText, NumberStyles.Float, CultureInfo.InvariantCulture, out var o) ? o : 100);
+            op = op > 0 && op <= 100 ? op / 100 : 1;
+            string Rgba(string h, double al) { ColorUtility.TryParseHtmlString(h, out var c); return $"rgba({Mathf.RoundToInt(c.r * 255)}, {Mathf.RoundToInt(c.g * 255)}, {Mathf.RoundToInt(c.b * 255)}, {Math.Round(al, 2).ToString(CultureInfo.InvariantCulture)})"; }
+            string Darken(string h, float k) { ColorUtility.TryParseHtmlString(h, out var c); return "#" + ColorUtility.ToHtmlStringRGB(new Color(c.r * (1 - k), c.g * (1 - k), c.b * (1 - k))); }
+            ColorUtility.TryParseHtmlString(accent, out var ac);
+            float Lin(float v) => v <= 0.03928f ? v / 12.92f : Mathf.Pow((v + 0.055f) / 1.055f, 2.4f);
+            var lum = 0.2126f * Lin(ac.r) + 0.7152f * Lin(ac.g) + 0.0722f * Lin(ac.b);
+            return new SortedDictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["--mr-base"] = op < 1 ? Rgba(fond, op) : fond,
+                ["--mr-base-edge"] = Hex("ui_contour") ?? Rgba(texte, 0.18),
+                ["--mr-text"] = texte,
+                ["--mr-text-soft"] = Hex("ui_texte_doux") ?? Rgba(texte, 0.72),
+                ["--mr-accent"] = accent,
+                ["--mr-accent-edge"] = Darken(accent, 0.25f),
+                ["--mr-accent-text"] = Hex("ui_texte_accent") ?? (lum > 0.4f ? "#1A1A1A" : "#FFFFFF"),
+                ["--mr-secondary"] = Rgba(texte, 0.08),
+                ["--mr-secondary-edge"] = Rgba(texte, 0.18),
+                ["--mr-disabled"] = "rgba(255, 255, 255, 0.06)",
+                ["--mr-disabled-text"] = Rgba(texte, 0.35),
+            };
+        }
+
+        /// <summary>
+        /// <c>Dev/UI/&lt;Id&gt;Theme.uss</c> avec les jetons, importé par le .tss de l'XP après le thème du Kit. Un thème
+        /// fait à la main (sans l'en-tête généré) n'est jamais écrasé : rend « ATTENTION … » à la place.
+        /// </summary>
+        static string WriteTheme(ExperienceDefinition def, SortedDictionary<string, string> tokens, string fond)
+        {
+            // Fiche : couleurs principales alignées sur le thème (accent, bord d'accent, fond opaque) ; crée le .tss au besoin.
+            var colors = XpCatalog.SetColors(def.Id, tokens["--mr-accent"], tokens["--mr-accent-edge"], fond);
+            if (!colors.StartsWith("OK")) return colors;
+            var ui = Path.GetDirectoryName(AssetDatabase.GetAssetPath(def))!.Replace('\\', '/') + "/Dev/UI";
+            var path = $"{ui}/{def.Id}Theme.uss";
+            if (File.Exists(path) && !File.ReadAllText(path).StartsWith(ThemeHeader))
+                return $"thème fait à la main gardé ({path}) : les couleurs du storyboard n'y sont pas appliquées.";
+            File.WriteAllText(path, ThemeHeader + " : ne pas modifier à la main, le storyboard le réécrit. */\n:root {\n" +
+                string.Concat(tokens.Select(kv => $"    {kv.Key}: {kv.Value};\n")) + "}\n", new System.Text.UTF8Encoding(false));
+            AssetDatabase.ImportAsset(path);
+            var tssPath = def.Theme != null ? AssetDatabase.GetAssetPath(def.Theme) : null;
+            if (!string.IsNullOrEmpty(tssPath) && File.Exists(tssPath))
+            {
+                var text = File.ReadAllText(tssPath);
+                if (!text.Contains($"{def.Id}Theme.uss"))
+                {
+                    File.WriteAllText(tssPath, text.TrimEnd() + $"\n@import url(\"{def.Id}Theme.uss\");\n", new System.Text.UTF8Encoding(false));
+                    AssetDatabase.ImportAsset(tssPath);
+                }
+            }
+            return $"OK thème des panels {path} ({tokens["--mr-base"]}, texte {tokens["--mr-text"]}, accent {tokens["--mr-accent"]}).";
         }
 
         // ------------------------------------------------------------------------------------------- Addressables
@@ -160,6 +224,8 @@ namespace Evaveo.MRKit.Content.Import
             public string Id, Anchor, Prefab, Blocking, Kind;
             public Vector3 Position, Size = Vector3.one * 0.1f;
             public float Rotation, Scale = 1f;
+            /// <summary>Le storyboard donne une place : sinon l'ancrage se place dans Unity et l'import ne le bouge pas.</summary>
+            public bool HasPosition;
             public List<string> Pieces = new List<string>();
         }
 
@@ -175,7 +241,7 @@ namespace Evaveo.MRKit.Content.Import
                     Id = MiniJson.Str(a, "id") ?? anchor, Anchor = anchor, Prefab = MiniJson.Str(a, "prefab"),
                     Blocking = MiniJson.Str(a, "blocking") ?? "PF_BLK_" + anchor.Replace("Anchor_", ""), Kind = MiniJson.Str(a, "kind") ?? "objet",
                 };
-                if (Vec(a, "position") is Vector3 p) s.Position = p;
+                if (Vec(a, "position") is Vector3 p) { s.Position = p; s.HasPosition = true; }
                 if (Vec(a, "size") is Vector3 z && z.x > 0 && z.y > 0 && z.z > 0) s.Size = z;
                 if (MiniJson.Num(a, "rotation") is double r) s.Rotation = (float)r;
                 if (MiniJson.Num(a, "scale") is double k && k > 0) s.Scale = (float)k;
@@ -207,6 +273,7 @@ namespace Evaveo.MRKit.Content.Import
 
             var root = PrefabUtility.LoadPrefabContents(boardPath);
             int created = 0, moved = 0, kept = 0, visuals = 0;
+            var toPlace = new List<string>();
             try
             {
                 var container = root.transform.Find(Container);
@@ -228,11 +295,16 @@ namespace Evaveo.MRKit.Content.Import
                         t = new GameObject(s.Anchor).transform;
                         t.SetParent(container, false);
                         created++;
+                        if (!s.HasPosition) toPlace.Add(s.Anchor);
                     }
+                    else if (!s.HasPosition) { if (Visual(ctx, t, s)) visuals++; continue; }   // placé dans Unity : on ne le bouge pas
                     else if (t.localPosition != s.Position || Mathf.Abs(Mathf.DeltaAngle(t.localEulerAngles.y, s.Rotation)) > 0.01f || t.localScale != Vector3.one * s.Scale) moved++;
-                    t.localPosition = s.Position;
-                    t.localRotation = Quaternion.Euler(0, s.Rotation, 0);
-                    t.localScale = Vector3.one * s.Scale;
+                    if (s.HasPosition)
+                    {
+                        t.localPosition = s.Position;
+                        t.localRotation = Quaternion.Euler(0, s.Rotation, 0);
+                        t.localScale = Vector3.one * s.Scale;
+                    }
                     if (Visual(ctx, t, s)) visuals++;
                 }
                 PrefabUtility.SaveAsPrefabAsset(root, boardPath);
@@ -240,6 +312,8 @@ namespace Evaveo.MRKit.Content.Import
             finally { PrefabUtility.UnloadPrefabContents(root); }
             ctx.Log.Add($"Maquette {Path.GetFileName(boardPath)} : {created} ancrage(s) créé(s), {moved} replacé(s), {visuals} visuel(s) posé(s)" +
                         (kept > 0 ? $", {kept} déjà posé(s) à la main (non déplacé(s))." : "."));
+            if (toPlace.Count > 0)
+                ctx.Log.Add($"ATTENTION ancrage(s) créé(s) au centre de la maquette, à placer dans Unity : {string.Join(", ", toPlace)}.");
         }
 
         /// <summary>Sous l'ancrage : le prefab final s'il existe dans l'XP, sinon le blocking. Vrai si un objet a été posé.</summary>
