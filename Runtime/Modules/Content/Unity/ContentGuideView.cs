@@ -22,6 +22,13 @@ namespace Evaveo.MRKit.Content
         }
 
         readonly ContentRuntime m_Runtime;
+
+        /// <summary>
+        /// Réplique sans voix (guide sans haut-parleur, ou piste absente) : joue un son de remplacement à l'ancrage du guide
+        /// (« voix off pas encore disponible ») puis appelle la suite. Null : la réplique compte comme dite, en silence.
+        /// </summary>
+        public Action<Transform, Action> Placeholder;
+        public Action StopPlaceholder;
         readonly Dictionary<string, Guide> m_Guides = new Dictionary<string, Guide>();
         Guide m_Playing;
         string m_PlayingLine, m_PlayingStart;
@@ -98,7 +105,8 @@ namespace Evaveo.MRKit.Content
             if (speaker.Speaker == null || !speaker.Speaker.HasLine(line))
             {
                 if (speaker.Speaker != null) MRKitLog.Warn($"Content : le guide « {entity} » n'a pas la réplique « {line} ».");
-                Ended();   // rien à dire : le scénario passe à la suite
+                if (Placeholder != null) Placeholder(speaker.Anchor, Ended);   // voix de remplacement, puis la suite
+                else Ended();   // rien à dire : le scénario passe à la suite
                 return;
             }
             var offset = Math.Max(0, state.NowMs - ContentNumbers.Long(start)) / 1000f;
@@ -108,6 +116,7 @@ namespace Evaveo.MRKit.Content
         void StopPlaying()
         {
             m_Playing?.Speaker?.Stop();
+            StopPlaceholder?.Invoke();
             m_Playing = null;
             m_PlayingLine = m_PlayingStart = null;
         }

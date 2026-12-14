@@ -51,6 +51,9 @@ namespace Evaveo.MRKit.Content
         [SerializeField] AudioSource m_VideoAudio;
         [Tooltip("Voix off (vide : ajoutée sur un enfant de cet objet).")]
         [SerializeField] AudioSource m_VoiceSource;
+        [Tooltip("Réplique sans voix enregistrée : ce son est joué à la place, à l'ancrage du guide (ex. « Cette voix off n'est pas " +
+                 "disponible »). Vide : la réplique passe en silence.")]
+        [SerializeField] AudioClip m_MissingLineClip;
         [Tooltip("Lecteur 360 du Kit (objet « Video 360 » de la scène). Vide : pas de vidéo 360.")]
         [SerializeField] Evaveo.MRKit.Video360.MRVideo360Player m_Video360;
         [Tooltip("Cacher la maquette pendant une vidéo 360.")]
@@ -129,6 +132,11 @@ namespace Evaveo.MRKit.Content
             m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
             m_TouchView = new ContentTouchView(Runtime);
             m_GuideView = new ContentGuideView(Runtime, viewProblems);
+            if (m_MissingLineClip != null)
+            {
+                m_GuideView.Placeholder = PlayMissingLine;
+                m_GuideView.StopPlaceholder = StopMissingLine;
+            }
             m_CardView = new ContentCardView(Runtime, texts, transform, ctx.Definition != null ? ctx.Definition.Theme : null);
             if (m_CardView.Card != null) MRPanelLayout.Apply(m_CardView.Card, m_CardOnScreen);
             // Panneaux au thème de la fiche.
@@ -229,12 +237,45 @@ namespace Evaveo.MRKit.Content
             if (Runtime != null && Runtime.Has(id)) Runtime.Select(id);
         }
 
+        AudioSource m_MissingSource;
+        System.Action m_MissingEnded;
+
+        void PlayMissingLine(Transform at, System.Action ended)
+        {
+            if (m_MissingSource == null)
+            {
+                var holder = new GameObject("Voix manquante");
+                holder.transform.SetParent(transform, false);
+                m_MissingSource = holder.AddComponent<AudioSource>();
+                m_MissingSource.playOnAwake = false;
+                m_MissingSource.spatialBlend = 1f;
+                m_MissingSource.minDistance = 0.5f;
+            }
+            m_MissingSource.transform.position = at != null ? at.position : transform.position;
+            m_MissingSource.volume = m_Volume;
+            m_MissingSource.clip = m_MissingLineClip;
+            m_MissingSource.Play();
+            m_MissingEnded = ended;
+        }
+
+        void StopMissingLine()
+        {
+            m_MissingEnded = null;
+            if (m_MissingSource != null) m_MissingSource.Stop();
+        }
+
         void Update()
         {
             if (Runtime == null) return;
             HookPointSource();
             Runtime.Tick();
             m_GuideView?.Tick();
+            if (m_MissingEnded != null && m_MissingSource != null && !m_MissingSource.isPlaying)
+            {
+                var done = m_MissingEnded;
+                m_MissingEnded = null;
+                done();
+            }
             if (m_AttentionDirty) UpdateAttention();
         }
 
