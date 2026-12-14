@@ -106,6 +106,8 @@ namespace Evaveo.MRKit.Table
             // n'est pas fiable : en suivi « Device » elle est à hauteur de tête, le joueur aurait le visage au ras du sol.)
             var floor = m_Floor != null ? m_Floor.position.y : cam.position.y - m_EyeHeight;
             m_Target = new Vector3(cam.position.x, floor, cam.position.z);
+            Debug.Log($"BoardDive : plongée sur {marker.name}, facteur {m_DiveScale:0}, caméra y {cam.position.y:0.00}, sol de la scène y {floor:0.00} " +
+                      $"(yeux à {cam.position.y - floor:0.00} m), repère au départ y {marker.position.y:0.00}" + (m_Floor != null ? $", sol donné {m_Floor.name}" : ""));
             m_Yaw = 0f;
             if (m_FaceMarker)
             {

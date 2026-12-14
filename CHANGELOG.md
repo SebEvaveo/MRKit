@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Table (2026-12-14) : `BoardDive` journalise chaque plongée (facteur, hauteur caméra, sol de la scène, yeux) pour contrôler la hauteur au casque.
 - Table (2026-12-14) : `BoardDiveMarker` sur un repère de plongée : facteur de plongée et facteur des personnages propres à cet endroit (sinon ceux de `BoardDive`).
 - Plateau3D (2026-12-14) : `Plateau3DVisit.m_ShowMenu` / `m_ShowTimeline` : menu des parcours et frise désactivables (l'XP les met dans sa barre ; le premier pack s'applique).
 - Content / UI (2026-12-14) : **barre contextuelle unique** : `controlPanel.hints` (consigne selon une condition, `MRTabBar.SetHint`, classe `mr-tabbar-hint`) ; bouton réservé `hub` (retour au Hub sur ce casque, montré seulement si l'XP vient du Hub, remplace le panneau séparé : `XpHub.InBar`).
