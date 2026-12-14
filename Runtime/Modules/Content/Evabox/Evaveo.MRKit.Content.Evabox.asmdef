@@ -1,0 +1,26 @@
+{
+    "name": "Evaveo.MRKit.Content.Evabox",
+    "rootNamespace": "Evaveo.MRKit.Content",
+    "references": [
+        "Evaveo.MRKit.Content",
+        "Evaveo.MRKit.Content.Unity",
+        "Evabox.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "MRKIT_EVABOX"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.evaveo.evabox",
+            "expression": "",
+            "define": "MRKIT_EVABOX"
+        }
+    ],
+    "noEngineReferences": false
+}

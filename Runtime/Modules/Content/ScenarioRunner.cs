@@ -191,6 +191,23 @@ namespace Evaveo.MRKit.Content
                     GoToStep(null);
                     m_State.Set(ContentKeys.LastStep, null);
                     break;
+                case ContentVocabulary.Say:
+                    var guide = EntityArg();
+                    var g = m_Doc.Find(guide);
+                    if (g == null || !g.Has(GuideSpec.Component))
+                    {
+                        Problem?.Invoke($"say : « {guide} » n'est pas un guide (composant guide).");
+                        break;
+                    }
+                    var lines = GuideSpec.Lines(Arg("lines") ?? Arg("line"));
+                    if (lines.Count == 0)
+                    {
+                        Problem?.Invoke($"say : aucune réplique pour « {guide} ».");
+                        break;
+                    }
+                    StartLine(guide, lines[0], GuideSpec.Join(lines, 1));
+                    break;
+                case ContentVocabulary.StopSay: ClearSpeech(); break;
                 case ContentVocabulary.SetMode:
                     var mode = Arg("mode");
                     if (mode != ContentKeys.ModeFree && mode != ContentKeys.ModePresentation)
@@ -225,6 +242,36 @@ namespace Evaveo.MRKit.Content
             m_State.Set(ContentKeys.MediaStart, (m_State.NowMs - pos).ToString(CultureInfo.InvariantCulture));
             m_State.Set(ContentKeys.MediaPos, null);
             m_State.Set(ContentKeys.Playing, "1");
+        }
+
+        // ------------------------------------------------------------------------------------------- guides
+        /// <summary>
+        /// La réplique <paramref name="line"/> du guide <paramref name="entity"/> est finie : la suivante de la file part,
+        /// puis déclencheur <c>lineEnd</c> (<c>last</c> = « true » si la file est vide). Ignoré si ce n'est plus la réplique en cours.
+        /// </summary>
+        public void LineEnded(string entity, string line)
+        {
+            if (string.IsNullOrEmpty(entity) || m_State.Get(ContentKeys.Speaker) != entity || m_State.Get(ContentKeys.Line) != line) return;
+            var queue = GuideSpec.Lines(m_State.Get(ContentKeys.LineQueue));
+            if (queue.Count > 0) StartLine(entity, queue[0], GuideSpec.Join(queue, 1));
+            else ClearSpeech();
+            Fire(ContentVocabulary.LineEnd, ("entity", entity), ("line", line), ("last", queue.Count == 0 ? "true" : "false"));
+        }
+
+        void StartLine(string entity, string line, string queue)
+        {
+            m_State.Set(ContentKeys.Speaker, entity);
+            m_State.Set(ContentKeys.Line, line);
+            m_State.Set(ContentKeys.LineQueue, string.IsNullOrEmpty(queue) ? null : queue);
+            m_State.Set(ContentKeys.LineStart, m_State.NowMs.ToString(CultureInfo.InvariantCulture));
+        }
+
+        void ClearSpeech()
+        {
+            m_State.Set(ContentKeys.LineStart, null);
+            m_State.Set(ContentKeys.LineQueue, null);
+            m_State.Set(ContentKeys.Line, null);
+            m_State.Set(ContentKeys.Speaker, null);
         }
 
         // ---------------------------------------------------------------------------------------------- pas

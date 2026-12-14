@@ -76,6 +76,12 @@ namespace Evaveo.MRKit.Content
             if (CanAct) m_Runner.MediaEnded(entity, kind);
         }
 
+        /// <summary>Une réplique de guide est finie sur ce casque : file suivante et <c>lineEnd</c> (si ce casque a la main).</summary>
+        public void LineEnded(string entity, string line)
+        {
+            if (CanAct) m_Runner.LineEnded(entity, line);
+        }
+
         /// <summary>
         /// Ancrages des entités sous <paramref name="board"/> : « . » (la maquette), un chemin (« a/b ») ou un nom cherché d'abord sous
         /// l'ancrage du parent, puis dans toute la maquette. Les absents vont dans <paramref name="missing"/>.

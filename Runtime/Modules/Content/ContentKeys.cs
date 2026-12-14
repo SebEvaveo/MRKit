@@ -27,6 +27,14 @@ namespace Evaveo.MRKit.Content
         public const string Mode = "xp.mode";
         /// <summary>« 1 » une fois les actions de départ jouées : une reprise d'hôte ne les rejoue pas.</summary>
         public const string Started = "xp.started";
+        /// <summary>Guide qui parle (entité), vide = personne.</summary>
+        public const string Speaker = "xp.speaker";
+        /// <summary>Réplique en cours (identifiant de la piste du guide).</summary>
+        public const string Line = "xp.line";
+        /// <summary>Répliques suivantes, séparées par des virgules.</summary>
+        public const string LineQueue = "xp.lineq";
+        /// <summary>Début de la réplique sur l'horloge partagée (ms) : un casque qui arrive en cours la reprend au bon endroit.</summary>
+        public const string LineStart = "xp.lstart";
 
         public const string ModePresentation = "presentation";
         public const string ModeFree = "free";

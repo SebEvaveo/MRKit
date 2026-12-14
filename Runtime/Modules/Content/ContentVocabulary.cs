@@ -18,10 +18,12 @@ namespace Evaveo.MRKit.Content
         public const string QuizAnswered = "quizAnswered";
         public const string FilterChanged = "filterChanged";
         public const string RoleChanged = "roleChanged";
+        /// <summary>Une réplique d'un guide est finie (arguments : entity, line, last = « true » pour la dernière de la file).</summary>
+        public const string LineEnd = "lineEnd";
 
         public static readonly IReadOnlyCollection<string> Triggers = new HashSet<string>
         {
-            Start, Select, Button, StepEnter, StepExit, MediaEnd, StateChanged, QuizAnswered, FilterChanged, RoleChanged,
+            Start, Select, Button, StepEnter, StepExit, MediaEnd, StateChanged, QuizAnswered, FilterChanged, RoleChanged, LineEnd,
         };
 
         public const string GoToStep = "goToStep";
@@ -51,18 +53,22 @@ namespace Evaveo.MRKit.Content
         public const string CloseCard = "closeCard";
         /// <summary>Nouveau parcours : fin de visite et visite séquencée remise à son premier point.</summary>
         public const string ResetTour = "resetTour";
+        /// <summary>Un guide (composant <c>guide</c>) dit une réplique (<c>line</c>) ou une file (<c>lines</c>, séparées par des virgules).</summary>
+        public const string Say = "say";
+        /// <summary>Le guide qui parle se tait et sa file est vidée.</summary>
+        public const string StopSay = "stopSay";
         /// <summary>Réservée à l'interpréteur Lua / JS (spec §9) : refusée tant qu'il n'existe pas.</summary>
         public const string Script = "script";
 
         public static readonly IReadOnlyCollection<string> Actions = new HashSet<string>
         {
             GoToStep, Next, Previous, EndTour, OpenPanel, ClosePanel, PlayMedia, PauseMedia, ResumeMedia, TogglePlay, StopMedia, Focus, Unfocus,
-            Zoom, SetState, ToggleState, Show, Hide, SetFilter, OpenQuiz, CloseQuiz, SetMode, OpenCard, CloseCard, ResetTour, Script,
+            Zoom, SetState, ToggleState, Show, Hide, SetFilter, OpenQuiz, CloseQuiz, SetMode, OpenCard, CloseCard, ResetTour, Say, StopSay, Script,
         };
 
         public static readonly IReadOnlyCollection<string> Components = new HashSet<string>
         {
-            "poi", "panel", "media", "focus", "states", "quiz", "card",
+            "poi", "panel", "media", "focus", "states", "quiz", "card", "guide",
         };
 
         /// <summary>Variables utilisables dans les arguments d'une action.</summary>

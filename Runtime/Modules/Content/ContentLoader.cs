@@ -296,6 +296,13 @@ namespace Evaveo.MRKit.Content
                         if (step != null && !step.StartsWith("$") && s.FindStep(step) == null)
                             problems.Add($"{where} : goToStep vers le pas inconnu « {step} ».");
                     }
+                    if (a.Do == ContentVocabulary.Say)
+                    {
+                        if (entity != null && !entity.StartsWith("$") && doc.Find(entity) is ContentEntity g && !g.Has(GuideSpec.Component))
+                            problems.Add($"{where} : say sur « {entity} », qui n'a pas de composant guide.");
+                        if (GuideSpec.Lines(a.Arg("lines") ?? a.Arg("line")).Count == 0)
+                            problems.Add($"{where} : say sans line ni lines.");
+                    }
                     if (a.Do == ContentVocabulary.SetState && entity != null && !entity.StartsWith("$"))
                     {
                         var e = doc.Find(entity);

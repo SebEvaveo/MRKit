@@ -111,6 +111,34 @@ point). Une carte rouverte après fermeture se remontre sur tous les casques.
   fiche cachées pendant la vidéo ; fin = `mediaEnd` (`kind` = `360`).
 - Chaque casque joue d'après `xp.mstart` / `xp.mpos` sur l'horloge partagée et se recale au-delà de `m_SyncTolerance`.
 
+## Guides parlants
+
+Un personnage qui parle (à taille réelle au bord de la table, ou dans la maquette) : composant `guide`
+(`visible` : montré au départ, `false` par défaut). Son ancrage porte un **haut-parleur** (`IContentSpeaker`) ; avec
+Evabox, `EvaboxContentSpeaker` à côté de l'`EvaboxSpeaker` du personnage (voix + synchro labiale), une réplique =
+le nom d'une piste `EvaboxVisemeTrack` (suffixe `_Visemes` facultatif).
+
+- `say` : `entity` (défaut `$entity`), `line` (une réplique) ou `lines` (« a, b, c » : file, dite dans l'ordre avec
+  la pause du haut-parleur). `stopSay` : se tait, file vidée (à mettre dans l'`exit` du pas).
+- Fin de chaque réplique : déclencheur `lineEnd` (`entity`, `line`, `last` = `true` pour la dernière de la file).
+- Visible quand il parle ; `show` / `hide` l'emportent (caché par `hide` : il se tait). Visibilité = ancrage activé
+  ou désactivé.
+- Clés `xp.speaker`, `xp.line`, `xp.lineq`, `xp.lstart` (début sur l'horloge partagée : un casque qui arrive en cours
+  reprend au bon endroit). Seul le casque qui a la main fait avancer la file.
+- Guide sans haut-parleur ou réplique inconnue : signalé, la réplique compte comme dite (le scénario ne reste pas bloqué).
+
+```json
+{ "id": "claire", "anchor": "Guide_Claire", "guide": {} }
+{ "id": "s01", "enter": [ { "do": "say", "entity": "claire", "lines": "GR_S01_ARC_01, GR_S01_ARC_02" } ],
+  "exit": [ { "do": "stopSay" } ] }
+```
+
+### Essayer un contenu sans casque
+
+`ContentLocalPreview` (sur un objet de la scène de travail, jamais dans la scène d'une XP) : joue un `content.json` en
+Play sans `XpBootstrap`, sur ce poste seul (état en mémoire), avec les guides et les états ; panneau à l'écran :
+pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_Board`) est cherché dans toute la scène.
+
 ## Panneau de contrôle
 
 `controlPanel` (une barre) et / ou `controlPanels` (liste, une barre chacun) : `bar` (chemin d'une barre `MRTabBar` dans la maquette, ou `DataXpContent.m_ControlBar`), `buttons` :
@@ -123,7 +151,7 @@ casque (libellés `btn.mute` / `btn.unmute`). Un `PoiPath` posé dans la maquett
 
 Toute action est une écriture de clés : `xp.step`, `xp.focus`, `xp.zoom`, `xp.panel`, `xp.media`, `xp.mstart` (début
 sur l'horloge partagée, ms), `xp.playing`, `xp.filter`, `xp.quiz`, `xp.mode`, `xp.started`, `xp.last` (dernier pas ouvert), `xp.mpos` (position en pause), `s.<entité>`, `g.<nom>`,
-`v.<entité>` (`show` / `hide`). En **Présentation** (défaut), seul le présentateur (hôte ou seul) joue le scénario et
+`v.<entité>` (`show` / `hide`), `xp.speaker` / `xp.line` / `xp.lineq` / `xp.lstart` (guides). En **Présentation** (défaut), seul le présentateur (hôte ou seul) joue le scénario et
 l'hôte refuse toute clé du contenu venant d'un participant ; en **Libre**, chaque casque a sa vue locale
 (`ContentStateRouter`), rien ne part sur le réseau, et le retour en Présentation la jette. Les actions de départ ne
 sont jouées qu'une fois par session (`xp.started`) : une reprise d'hôte ne les rejoue pas.
@@ -139,20 +167,21 @@ Aucune : le contenu commence au `Begin` du bootstrap.
 ## Services
 
 `ContentRuntime` (enregistré par `DataXpContent` à son `Begin`) : `Document`, `State`, `Changed`, `CanAct`,
-`Anchor(entité)`, et les gestes `Select`, `Button`, `MediaEnded` (ignorés quand ce casque n'a pas la main).
+`Anchor(entité)`, et les gestes `Select`, `Button`, `MediaEnded`, `LineEnded` (ignorés quand ce casque n'a pas la main).
 
 ## Assemblies
 
 | Asmdef | Contenu |
 |---|---|
-| `Evaveo.MRKit.Content` (logique pure, testée) | `ContentDocument`, `ContentLoader`, `ContentVocabulary`, `ContentKeys`, `ContentState` (`IContentState`, `MemoryContentState`, `ContentStateRouter`, `ContentConditions`), `ScenarioRunner`, `ContentAuthority` |
-| `Evaveo.MRKit.Content.Unity` | `ContentConfig`, `ContentModule`, `DataXpContent`, `ContentRuntime`, `XpContextContentState` |
+| `Evaveo.MRKit.Content` (logique pure, testée) | `ContentDocument`, `ContentLoader`, `ContentVocabulary`, `ContentKeys`, `ContentState` (`IContentState`, `MemoryContentState`, `ContentStateRouter`, `ContentConditions`), `ScenarioRunner`, `ContentAuthority`, `GuideSpec` |
+| `Evaveo.MRKit.Content.Unity` | `ContentConfig`, `ContentModule`, `DataXpContent`, `ContentRuntime`, `XpContextContentState`, `ContentGuideView`, `IContentSpeaker`, `ContentLocalPreview` |
+| `Evaveo.MRKit.Content.Evabox` (si Evabox, `MRKIT_EVABOX`) | `EvaboxContentSpeaker` |
 
 Tests : `--filter Evaveo.MRKit.Content`.
 
 ## Paquets requis
 
-Aucun.
+Aucun. `com.evaveo.evabox` (facultatif) : haut-parleur des guides avec synchro labiale.
 
 Version minimale du socle : 0.2.2.
 
