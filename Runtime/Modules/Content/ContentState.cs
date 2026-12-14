@@ -143,6 +143,7 @@ namespace Evaveo.MRKit.Content
             switch (key)
             {
                 case "step": return state.Get(ContentKeys.Step);
+                case "done": return state.Get(ContentKeys.Done);
                 case "focus": return state.Get(ContentKeys.Focus);
                 case "panel": return state.Get(ContentKeys.Panel);
                 case "filter": return state.Get(ContentKeys.Filter);

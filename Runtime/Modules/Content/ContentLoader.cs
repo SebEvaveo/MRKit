@@ -226,7 +226,10 @@ namespace Evaveo.MRKit.Content
                         Enter = Actions(MiniJson.Arr(item, "enter"), $"pas {id}.enter", problems),
                         Exit = Actions(MiniJson.Arr(item, "exit"), $"pas {id}.exit", problems),
                         Auto = Auto(MiniJson.Obj(item, "auto"), id, problems),
+                        Points = StepPoints(MiniJson.Arr(item, "points")),
                     };
+                    foreach (var p in step.Points ?? new List<string>())
+                        if (doc.Find(p) == null) problems.Add($"pas {id}.points : entité « {p} » inconnue.");
                     if (step.Entity != null && doc.Find(step.Entity) == null)
                         problems.Add($"pas {id} : entité « {step.Entity} » inconnue.");
                     if (step.Auto != null)
@@ -385,5 +388,15 @@ namespace Evaveo.MRKit.Content
             double d => d.ToString(CultureInfo.InvariantCulture),
             _ => v.ToString(),
         };
+
+        static List<string> StepPoints(List<object> arr)
+        {
+            if (arr == null) return null;
+            var r = new List<string>();
+            if (arr != null)
+                foreach (var o in arr)
+                    if (o is string p && !string.IsNullOrEmpty(p)) r.Add(p);
+            return r;
+        }
     }
 }

@@ -107,6 +107,12 @@ namespace Evaveo.MRKit.Content
         public IReadOnlyList<ContentAction> Exit { get; internal set; } = new List<ContentAction>();
         /// <summary>Enchaînement autonome (champ <c>auto</c>) ; null = le pas attend qu'on le fasse avancer.</summary>
         public ContentAuto Auto { get; internal set; }
+        /// <summary>
+        /// Points à voir dans ce pas (<c>"points": ["D01"]</c>) : seuls montrés par un module qui sait filtrer ses points
+        /// (<c>IPointFilter</c>), mis en avant tant qu'ils ne sont pas vus, et clé <c>xp.done</c> (condition <c>done</c>)
+        /// à « 1 » quand tous sont vus. Liste vide : aucun point montré (accueil, quiz). N'avance jamais le pas tout seul (c'est <c>auto</c> qui le ferait).
+        /// </summary>
+        public IReadOnlyList<string> Points { get; internal set; }   // null : pas de liste (tous les points) ; vide : aucun
     }
 
     /// <summary>

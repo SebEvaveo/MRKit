@@ -216,6 +216,12 @@ namespace Evaveo.MRKit.Content
         {
             m_AttentionDirty = false;
             var now = ScenarioRunner.AttentionPoints(Runtime.Document, Runtime.State);
+            // Fil rouge : un pas qui a des points à voir ne montre qu'eux (module qui sait filtrer, ex. la visite Plateau 3D).
+            if (m_Ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointFilter>(out var filter))
+            {
+                var step = Runtime.Document.Scenario.FindStep(Runtime.State.Get(ContentKeys.Step));
+                filter.ShowOnly(step?.Points != null ? new List<string>(step.Points) : null);
+            }
             m_Ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointAttention>(out var other);
             foreach (var id in m_Attention)
                 if (!now.Contains(id)) { other?.SetAttention(id, false); m_Points?.SetAttention(id, false); }

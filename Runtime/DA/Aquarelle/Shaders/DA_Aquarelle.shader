@@ -87,6 +87,7 @@ Shader "GodMode/DA/Aquarelle"
         _HatchAngle ("Hachures : angle", Range(0.0, 180.0)) = 45.0
         _HatchThickness ("Hachures : epaisseur", Range(0.05, 0.8)) = 0.32
         _HatchWobble ("Hachures : tremblement", Range(0.0, 1.0)) = 0.35
+        [Toggle] _IgnoreBoardClip ("Hors decoupe du plateau (guides autour de la table)", Float) = 0
         [ToggleUI] _EnableCrossHatch ("Hachures croisees (ombre profonde)", Float) = 0
         _BakedShadowThreshold ("Lightmap sans shadowmask : seuil d'ombre", Range(0.1, 1.5)) = 0.65
 
@@ -163,6 +164,7 @@ Shader "GodMode/DA/Aquarelle"
             float _HatchAngle;
             float _HatchThickness;
             float _HatchWobble;
+            float _IgnoreBoardClip;
             float _EnableCrossHatch;
 
             float4 _LineTex_ST;
@@ -234,7 +236,7 @@ Shader "GodMode/DA/Aquarelle"
         // Hors de la fenetre de la loupe : rien n'est dessine.
         void AquaBoardClip(float3 positionWS)
         {
-            if (_GMBoardClipOn > 0.5)
+            if (_GMBoardClipOn > 0.5 && _IgnoreBoardClip < 0.5)
             {
                 float3 p = mul(_GMBoardClip, float4(positionWS, 1.0)).xyz;
                 clip(1.0 - max(abs(p.x), abs(p.z)));

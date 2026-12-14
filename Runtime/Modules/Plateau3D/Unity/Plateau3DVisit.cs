@@ -26,7 +26,7 @@ namespace Evaveo.MRKit.Plateau3D
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class Plateau3DVisit : MonoBehaviour, Evaveo.MRKit.Core.Modules.IPointSelection, Evaveo.MRKit.Core.Modules.IPointAttention
+    public sealed class Plateau3DVisit : MonoBehaviour, Evaveo.MRKit.Core.Modules.IPointSelection, Evaveo.MRKit.Core.Modules.IPointAttention, Evaveo.MRKit.Core.Modules.IPointFilter
     {
         [Header("Contenu (kit Plateau 3D, copie dans Content/ de l'XP)")]
         [Tooltip("packs/*.json, dans l'ordre du menu (3 au plus sont proposés).")]
@@ -203,6 +203,15 @@ namespace Evaveo.MRKit.Plateau3D
                 if (e.Point != null && e.Point.Id == id && e.Poi != null) e.Poi.Attention = on;
         }
 
+        HashSet<string> m_ShowOnly;
+
+        /// <summary>Ne montre que ces points (null : tous) : les points à voir du pas en cours d'un scénario.</summary>
+        public void ShowOnly(ICollection<string> ids)
+        {
+            m_ShowOnly = ids == null ? null : new HashSet<string>(ids);
+            RefreshPois();
+        }
+
         /// <summary>Id du point ouvert sur ce casque (service <c>IPointSelection</c> : le scénario d'une XP en données y réagit).</summary>
         public event Action<string> PointSelected;
 
@@ -216,6 +225,8 @@ namespace Evaveo.MRKit.Plateau3D
                 ctx.Services.Register<Evaveo.MRKit.Core.Modules.IPointSelection>(this);
             if (ctx?.Services != null && !ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointAttention>(out _))
                 ctx.Services.Register<Evaveo.MRKit.Core.Modules.IPointAttention>(this);
+            if (ctx?.Services != null && !ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointFilter>(out _))
+                ctx.Services.Register<Evaveo.MRKit.Core.Modules.IPointFilter>(this);
             if (m_Board == null)
                 return;
             Parse();
@@ -599,7 +610,7 @@ namespace Evaveo.MRKit.Plateau3D
             foreach (var e in m_Pois)
             {
                 if (e.Poi == null) continue;
-                var shown = epoch != null && e.Point.VisibleAt(epoch);
+                var shown = epoch != null && e.Point.VisibleAt(epoch) && (m_ShowOnly == null || m_ShowOnly.Contains(e.Point.Id));
                 if (e.Poi.gameObject.activeSelf != shown)
                     e.Poi.gameObject.SetActive(shown);
                 if (shown) Place(e);

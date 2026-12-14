@@ -54,6 +54,8 @@ namespace Evaveo.MRKit.Content
 
         /// <summary>Points vus pendant le pas (sélectionnés), séparés par des virgules ; vidé à chaque pas.</summary>
         public const string Seen = "xp.seen";
+        /// <summary>« 1 » quand tous les <c>points</c> du pas en cours sont vus (« 0 » sinon, vide sans points) ; condition <c>done</c>.</summary>
+        public const string Done = "xp.done";
 
         /// <summary>Ce que désigne un guide (entité), vide = rien (action <c>point</c>).</summary>
         public static string Pointing(string guide) => PointPrefix + guide;

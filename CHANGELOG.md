@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-14) : `points` d'un pas (fil rouge, sans avancée automatique) : seuls montrés via `IPointFilter` (socle, implémenté par `Plateau3DVisit`), mis en avant jusqu'à vus, `xp.done` / condition `done` quand tous sont vus ; liste vide = aucun point.
+- DA Aquarelle (2026-12-14) : `_IgnoreBoardClip` : le matériau n'est pas coupé par la loupe du plateau (guides autour de la table).
 - Content (2026-12-14) : `DataXpContent.m_MissingLineClip` : une réplique sans voix (guide sans haut-parleur ou piste absente) joue ce son à l'ancrage du guide, puis le scénario continue (`ContentGuideView.Placeholder`).
 - Content (2026-12-14) : **guides qui désignent** : action `point` (`entity` = guide, `target` = entité, vide = baisse le bras ; clé `p.<guide>`, relâché à chaque pas) ; `GuidePointer` sur l'Animator humanoïde du guide : le corps pivote en partie, le bras du côté de la cible se tend vers elle (IK, visée calculée), la tête la regarde ; sans cible, il regarde le visiteur. `AC_Figurant` : passe IK activée. **Points à voir partagés** (`xp.seen`) et **points qui attirent l'œil** (`ScenarioRunner.AttentionPoints` : à voir dans le pas + désignés).
 - Poi (2026-12-14) : `PoiPoint.Attention` : le point se lève, bat et ses ondes s'accélèrent (réglages « Attention ») ; socle : `IPointAttention`, publié par `Plateau3DVisit`.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Evaveo.MRKit.Core.Modules
 {
@@ -14,8 +15,18 @@ namespace Evaveo.MRKit.Core.Modules
     }
 
     /// <summary>
-    /// Un module qui montre des points peut leur faire « attirer l'œil » à la demande d'un autre (points à voir, point
-    /// désigné par un guide). Enregistré dans <c>XpContext.Services</c> (ex. la visite Plateau 3D).
+    /// Un module qui montre des points peut n'en montrer que certains à la demande d'un autre (les points à voir du pas en
+    /// cours d'un scénario). Enregistré dans <c>XpContext.Services</c> (ex. la visite Plateau 3D).
+    /// </summary>
+    public interface IPointFilter
+    {
+        /// <summary>Ne montre que les points <paramref name="ids"/> (null : tous, comme sans filtre).</summary>
+        void ShowOnly(ICollection<string> ids);
+    }
+
+    /// <summary>
+    /// Un module qui montre des points peut leur faire « attirer l'œil » à la demande d'un autre (voir <see cref="IPointFilter"/>
+    /// pour n'en montrer que certains).
     /// </summary>
     public interface IPointAttention
     {

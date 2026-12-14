@@ -333,6 +333,7 @@ namespace Evaveo.MRKit.Content
                 m_AutoStep = id;
                 m_AutoWaitDone = next?.Auto?.After == null;
                 m_State.Set(ContentKeys.Seen, null);
+                m_State.Set(ContentKeys.Done, next?.Points != null && next.Points.Count > 0 ? "0" : null);
                 foreach (var e in m_Doc.AllEntities)   // les guides baissent le bras
                     if (e.Has(GuideSpec.Component) && !string.IsNullOrEmpty(m_State.Get(ContentKeys.Pointing(e.Id))))
                         m_State.Set(ContentKeys.Pointing(e.Id), null);
@@ -427,6 +428,13 @@ namespace Evaveo.MRKit.Content
             if (seen.Contains(entity)) return;
             var list = new List<string>(seen) { entity };
             m_State.Set(ContentKeys.Seen, GuideSpec.Join(list, 0));
+            var step = m_Doc.Scenario.FindStep(m_State.Get(ContentKeys.Step));
+            if (step?.Points != null && step.Points.Count > 0)
+            {
+                var all = true;
+                foreach (var p in step.Points) if (!list.Contains(p)) all = false;
+                m_State.Set(ContentKeys.Done, all ? "1" : "0");
+            }
         }
 
         /// <summary>
@@ -437,11 +445,15 @@ namespace Evaveo.MRKit.Content
         {
             var set = new HashSet<string>();
             var step = doc.Scenario.FindStep(state.Get(ContentKeys.Step));
-            if (step?.Auto != null)
+            if (step != null)
             {
                 var seen = GuideSpec.Lines(state.Get(ContentKeys.Seen));
-                foreach (var p in step.Auto.Points)
-                    if (!seen.Contains(p)) set.Add(p);
+                if (step.Auto != null)
+                    foreach (var p in step.Auto.Points)
+                        if (!seen.Contains(p)) set.Add(p);
+                if (step.Points != null)
+                    foreach (var p in step.Points)
+                        if (!seen.Contains(p)) set.Add(p);
             }
             foreach (var e in doc.AllEntities)
                 if (e.Has(GuideSpec.Component) && state.Get(ContentKeys.Pointing(e.Id)) is { Length: > 0 } t) set.Add(t);
