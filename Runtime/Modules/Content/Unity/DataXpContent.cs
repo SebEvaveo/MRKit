@@ -51,6 +51,9 @@ namespace Evaveo.MRKit.Content
         [SerializeField] AudioSource m_VideoAudio;
         [Tooltip("Voix off (vide : ajoutée sur un enfant de cet objet).")]
         [SerializeField] AudioSource m_VoiceSource;
+        [Tooltip("Un pas qui liste ses « points » ne montre qu'eux (fil rouge). Décoché : tous les points restent affichés " +
+                 "(les points du pas servent alors seulement à la mise en avant et à « done »).")]
+        [SerializeField] bool m_StepPointsOnly = true;
         [Tooltip("Réplique sans voix enregistrée : ce son est joué à la place, à l'ancrage du guide (ex. « Cette voix off n'est pas " +
                  "disponible »). Vide : la réplique passe en silence.")]
         [SerializeField] AudioClip m_MissingLineClip;
@@ -220,7 +223,7 @@ namespace Evaveo.MRKit.Content
             if (m_Ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointFilter>(out var filter))
             {
                 var step = Runtime.Document.Scenario.FindStep(Runtime.State.Get(ContentKeys.Step));
-                filter.ShowOnly(step?.Points != null ? new List<string>(step.Points) : null);
+                filter.ShowOnly(m_StepPointsOnly && step?.Points != null ? new List<string>(step.Points) : null);
             }
             m_Ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointAttention>(out var other);
             foreach (var id in m_Attention)
