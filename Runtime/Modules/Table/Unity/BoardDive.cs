@@ -26,11 +26,11 @@ namespace Evaveo.MRKit.Table
         [Tooltip("Tourner la maquette pour que l'avant (Z) du repère soit devant le joueur.")]
         [SerializeField] bool m_FaceMarker = true;
 
-        [Tooltip("Sol du joueur. Vide : l'origine du rig XR (XROrigin) s'il y en a un, sinon la hauteur des yeux ci-dessous sous la caméra.")]
+        [Tooltip("Sol du joueur, si on le connaît (transform au sol). Vide : hauteur des yeux ci-dessous sous la caméra.")]
         [SerializeField] Transform m_Floor;
 
-        [Tooltip("Sans sol donné : hauteur des yeux au-dessus du sol (m).")]
-        [SerializeField, Range(0.5f, 2.2f)] float m_EyeHeight = 1.6f;
+        [Tooltip("Hauteur des yeux au-dessus du sol de la scène plongée (m) : un adulte debout ≈ 1,7.")]
+        [SerializeField, Range(0.5f, 2.2f)] float m_EyeHeight = 1.7f;
 
         [Tooltip("Plan lointain de la caméra pendant la plongée (m) ; 0 = inchangé.")]
         [SerializeField, Min(0f)] float m_FarClip = 3000f;
@@ -88,10 +88,9 @@ namespace Evaveo.MRKit.Table
             m_MarkerLocal = c.InverseTransformPoint(marker.position);
             m_MarkerStart = marker.position;
             var cam = m_Camera.transform;
-            var floor = cam.position.y - m_EyeHeight;
-            if (m_Floor != null) floor = m_Floor.position.y;
-            else if (FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>() is { } origin && origin.Origin != null)
-                floor = origin.Origin.transform.position.y;   // origine du rig = sol (suivi au sol)
+            // Les yeux du joueur restent à leur hauteur : le sol de la scène est posé m_EyeHeight plus bas. (L'origine du rig
+            // n'est pas fiable : en suivi « Device » elle est à hauteur de tête, le joueur aurait le visage au ras du sol.)
+            var floor = m_Floor != null ? m_Floor.position.y : cam.position.y - m_EyeHeight;
             m_Target = new Vector3(cam.position.x, floor, cam.position.z);
             m_Yaw = 0f;
             if (m_FaceMarker)

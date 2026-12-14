@@ -24,8 +24,9 @@ Requiert le module `Space`.
 
 Sur la racine du plateau. `DiveAt(repère)` : la maquette (`m_Content`, pas la racine qui porte guides et panneaux)
 grandit de `m_Scale` (le dénominateur de l'échelle : 830 pour 1:830) autour d'un repère posé dans la maquette, en
-`m_Duration` secondes, et le repère vient sous les pieds du joueur (sol : `m_Floor`, sinon l'origine du `XROrigin`, sinon
-`m_EyeHeight` sous la caméra), tourné vers son regard (`m_FaceMarker`). `Surface()` la ramène sur la table. Pendant la
+`m_Duration` secondes, et le repère vient sous les pieds du joueur (les yeux restent à leur hauteur, le sol est `m_EyeHeight` = 1,7 m plus bas, ou `m_Floor` s'il est donné ;
+jamais l'origine du rig, à hauteur de tête en suivi « Device »). Poser le repère **dans une rue dégagée**, au niveau du sol
+de la maquette (pas dans un bâtiment), tourné vers son regard (`m_FaceMarker`). `Surface()` la ramène sur la table. Pendant la
 plongée : `m_HideDuring` cachés, découpe de la table coupée (`_GMBoardClipOn`), plan lointain à `m_FarClip`.
 
 Avec une XP en données : un objet hors de la maquette porte un `StateTarget` (valeurs `off` / `on`, `Entered` →
