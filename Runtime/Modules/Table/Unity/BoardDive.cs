@@ -17,7 +17,8 @@ namespace Evaveo.MRKit.Table
         [Tooltip("Ce qui grandit : la maquette (pas la racine du plateau, qui porte guides et panneaux). Vide : cet objet.")]
         [SerializeField] Transform m_Content;
 
-        [Tooltip("Facteur de plongée : le dénominateur de l'échelle de la maquette (830 pour 1:830) = échelle réelle.")]
+        [Tooltip("Facteur de plongée = 1 / échelle des modèles autour du repère. Maquette 1:830 dont les bâtiments sont grossis " +
+                 "×6,2 à cet endroit : 830 / 6,2 ≈ 134 (830 donnerait des maisons 6 fois trop grandes).")]
         [SerializeField, Min(1f)] float m_Scale = 830f;
 
         [Tooltip("Durée de la descente et de la remontée (s).")]
@@ -38,6 +39,12 @@ namespace Evaveo.MRKit.Table
         [Tooltip("Cachés pendant la plongée (guides à taille réelle, pupitre, panneaux posés sur la table…).")]
         [SerializeField] List<GameObject> m_HideDuring = new();
 
+        [Tooltip("Groupes dont les enfants sont grossis sur la table (personnages) : ramenés à taille réelle pendant la plongée.")]
+        [SerializeField] List<Transform> m_Oversized = new();
+
+        [Tooltip("Facteur appliqué à ces enfants une fois plongé (taille réelle / taille qu'ils auraient sans correction).")]
+        [SerializeField, Range(0.01f, 1f)] float m_OversizedFactor = 1f;
+
         static readonly int k_ClipOn = Shader.PropertyToID("_GMBoardClipOn");
 
         Vector3 m_RestPos;
@@ -52,6 +59,8 @@ namespace Evaveo.MRKit.Table
         float m_T;                // 0 = sur la table, 1 = plongé
         float m_Goal;
         readonly List<GameObject> m_Hidden = new();
+        readonly List<(Transform t, Vector3 scale, bool point)> m_Resized = new();
+        bool m_Entered;
         float m_SavedFar = -1f;
         float m_SavedClip;
         Camera m_Camera;
@@ -123,6 +132,9 @@ namespace Evaveo.MRKit.Table
         {
             var c = Content;
             var s = Mathf.SmoothStep(0f, 1f, t);
+            // Points d'intérêt posés dans la maquette : réduits à rien (ils grossiraient avec elle et barreraient la vue).
+            foreach (var (item, scale, point) in m_Resized)
+                if (item != null) item.localScale = scale * (point ? (1f - s) / Mathf.Pow(m_Scale, s) : Mathf.Pow(m_OversizedFactor, s));
             if (s <= 0f || m_Marker == null)
             {
                 c.localPosition = m_RestPos;
@@ -147,13 +159,19 @@ namespace Evaveo.MRKit.Table
 
         void Enter()
         {
-            if (m_Hidden.Count > 0) return;
+            if (m_Entered) return;
+            m_Entered = true;
             foreach (var go in m_HideDuring)
                 if (go != null && go.activeSelf)
                 {
                     go.SetActive(false);
                     m_Hidden.Add(go);
                 }
+            foreach (var group in m_Oversized)
+                if (group != null)
+                    foreach (Transform item in group) m_Resized.Add((item, item.localScale, false));
+            foreach (var target in Content.GetComponentsInChildren<Evaveo.MRKit.Core.Modules.IPointerTarget>(true))
+                if (target is Component point) m_Resized.Add((point.transform, point.transform.localScale, true));
             m_SavedClip = Shader.GetGlobalFloat(k_ClipOn);
             Shader.SetGlobalFloat(k_ClipOn, 0f);
             if (m_FarClip > 0f && m_Camera != null && m_SavedFar < 0f)
@@ -165,6 +183,9 @@ namespace Evaveo.MRKit.Table
 
         void Leave()
         {
+            if (!m_Entered) return;
+            m_Entered = false;
+            m_Resized.Clear();   // Pose(0) les a déjà remis à leur taille de table
             foreach (var go in m_Hidden)
                 if (go != null) go.SetActive(true);
             m_Hidden.Clear();

@@ -86,6 +86,7 @@ namespace Evaveo.MRKit.Poi
         Vector3 m_BillboardPos, m_TagPos, m_StemTop;
         float m_Height = -1f, m_HeightSpeed, m_PopTime = -10f;
         bool m_Selected;
+        float m_MinDot;   // hauteur minimale du point au repos, unités du prefab (0 = celle du prefab)
         Camera m_Camera;
         CapsuleCollider m_Hit;
         Vector3 m_BillboardRoot;
@@ -181,10 +182,23 @@ namespace Evaveo.MRKit.Poi
             m_Interactable.enabled = was;
         }
 
+        // Rallonge de la tige : le point et l'étiquette montent d'autant, le pied (ondes) reste au sol.
+        float Raise => Mathf.Max(0f, m_MinDot - m_BillboardRoot.y * m_IdleHeight);
+
+        /// <summary>
+        /// Hauteur minimale du point au repos au-dessus de son pied, en mètres monde : la tige s'allonge pour qu'il dépasse
+        /// d'un modèle. 0 ou moins que sa hauteur normale = rien ne change. À appeler une fois l'échelle du point posée.
+        /// </summary>
+        public void SetMinDotHeight(float meters)
+        {
+            m_MinDot = Mathf.Max(0f, meters) / Mathf.Max(1e-6f, Mathf.Abs(transform.lossyScale.y));
+            UpdateHitZone(1f);
+        }
+
         void UpdateHitZone(float height)
         {
             if (m_Hit == null) return;
-            var top = Mathf.Max(m_TagPos.y, m_BillboardRoot.y) * height + m_HitRadius;
+            var top = Mathf.Max(m_TagPos.y, m_BillboardRoot.y) * height + Raise + m_HitRadius;
             m_Hit.radius = m_HitRadius;
             m_Hit.height = Mathf.Max(top, m_HitRadius * 2f);
             m_Hit.center = new Vector3(0f, m_Hit.height * 0.5f, 0f);
@@ -195,7 +209,7 @@ namespace Evaveo.MRKit.Poi
         {
             get
             {
-                var tagY = m_BillboardRoot.y + (m_TagPos.y - m_BillboardRoot.y) * m_HoverScale;
+                var tagY = m_BillboardRoot.y + Raise + (m_TagPos.y - m_BillboardRoot.y) * m_HoverScale;
                 var half = m_TagBackground != null ? Mathf.Abs(m_TagBackground.localScale.y * (m_Tag != null ? m_Tag.localScale.y : 1f)) * 0.5f : 0f;
                 return transform.TransformPoint(new Vector3(0f, tagY + half, 0f));
             }
@@ -411,13 +425,13 @@ namespace Evaveo.MRKit.Poi
             var dt = Mathf.Min(Time.deltaTime, 0.05f);
             m_HeightSpeed += (w * w * (goal - m_Height) - damping * w * m_HeightSpeed) * dt;
             m_Height += m_HeightSpeed * dt;
-            if (m_Billboard != null) m_Billboard.localPosition = new Vector3(m_BillboardPos.x, m_BillboardPos.y * m_Height, m_BillboardPos.z);
+            if (m_Billboard != null) m_Billboard.localPosition = new Vector3(m_BillboardPos.x, m_BillboardPos.y * m_Height + Raise, m_BillboardPos.z);
             // L'étiquette reste au-dessus du point quand il grossit : son écart au point suit la taille du point.
             if (m_Tag != null)
                 m_Tag.position = transform.TransformPoint(new Vector3(m_TagPos.x,
-                    m_BillboardRoot.y * m_Height + (m_TagPos.y - m_BillboardRoot.y) * m_DotK, m_TagPos.z));
+                    m_BillboardRoot.y * m_Height + Raise + (m_TagPos.y - m_BillboardRoot.y) * m_DotK, m_TagPos.z));
             if (m_Stem != null && m_Stem.positionCount > 1)
-                m_Stem.SetPosition(m_Stem.positionCount - 1, new Vector3(m_StemTop.x, m_StemTop.y * m_Height, m_StemTop.z));
+                m_Stem.SetPosition(m_Stem.positionCount - 1, new Vector3(m_StemTop.x, m_StemTop.y * m_Height + Raise, m_StemTop.z));
         }
 
         // La caméra du casque vient du XROrigin : le rig MR ne marque aucune caméra MainCamera (Camera.main nul en casque).

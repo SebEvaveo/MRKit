@@ -116,6 +116,11 @@ namespace Evaveo.MRKit.Plateau3D
         [SerializeField] float m_PoiLift = 0.01f;
         [Tooltip("Coché : le point se pose sur l'ancrage lui-même (au sol). Décoché : au-dessus de ce que l'ancrage montre.")]
         [SerializeField] bool m_PoiOnAnchor;
+        [Tooltip("Points posés au sol qu'un modèle cache : la tige s'allonge pour que le point en dépasse. Un ancrage absent de " +
+                 "la liste garde la hauteur normale.")]
+        [SerializeField] List<RaisedPoi> m_PoiRaised = new();
+        [Tooltip("Point relevé : jamais plus haut que ce que l'ancrage montre à l'époque courante, plus cette marge (mètres).")]
+        [SerializeField, Min(0f)] float m_PoiRaisedMargin = 0.025f;
         [Tooltip("Couleur des points ; transparente = couleur principale de la fiche.")]
         [SerializeField] Color m_PoiColor = Color.clear;
 
@@ -580,6 +585,16 @@ namespace Evaveo.MRKit.Plateau3D
             }
         }
 
+        /// <summary>Un point à relever (<see cref="m_PoiRaised"/>).</summary>
+        [Serializable]
+        public sealed class RaisedPoi
+        {
+            [Tooltip("Identifiant de l'ancrage dans la carte, ex. « temple ».")]
+            public string Anchor;
+            [Tooltip("Hauteur du point au repos au-dessus de l'ancrage, en mètres de maquette.")]
+            [Min(0f)] public float Height;
+        }
+
         /// <summary>Le point sur l'ancrage ou au-dessus de ce qu'il montre à l'époque courante, à taille constante en monde.</summary>
         void Place(PoiEntry e)
         {
@@ -601,6 +616,9 @@ namespace Evaveo.MRKit.Plateau3D
             var s = Mathf.Abs(board.lossyScale.x);
             // l'échelle de la racine du prefab porte sa taille d'origine : on la garde, en annulant celle de la maquette
             t.localScale = m_PoiPrefab.transform.localScale * (m_PoiSize / Mathf.Max(1e-6f, s));
+            var raised = m_PoiOnAnchor && any ? m_PoiRaised.Find(x => x.Anchor == e.Point.Anchor) : null;
+            e.Poi.SetMinDotHeight(raised == null ? 0f
+                : Mathf.Min(raised.Height * s, bounds.max.y - e.Anchor.position.y + m_PoiRaisedMargin) - m_PoiLift);
         }
 
         // ------------------------------------------------------------------ cartel

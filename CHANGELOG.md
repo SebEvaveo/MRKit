@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Table (2026-12-14) : `BoardDive` : `m_Oversized` / `m_OversizedFactor`, personnages grossis sur la table ramenés à taille réelle pendant la plongée ; le facteur de plongée se règle sur l'échelle des modèles autour du repère, pas sur celle du plan.
+- Poi / Plateau3D (2026-12-14) : points au sol cachés par un modèle : liste `m_PoiRaised` de `Plateau3DVisit` (ancrage, hauteur), la tige s'allonge (`PoiPoint.SetMinDotHeight`), plafonnée à ce que l'ancrage montre à l'époque.
 - Table (2026-12-14) : **plongée à l'échelle** `BoardDive` : la maquette grandit autour d'un repère jusqu'à l'échelle réelle (facteur réglable), le repère vient sous les pieds du joueur ; objets cachés, découpe de la table coupée et plan lointain repoussé pendant la plongée ; `DiveAt(repère)` / `Surface()`, à brancher sur un état du contenu (`StateTarget`).
 - Content (2026-12-14) : **déroulé autonome sans présentateur** : `xp.lead` (hôte qui a choisi de présenter, `XpContext.ChosePresenter`) et condition `lead` ; pas `auto` qui avance après une interaction (`after` : un déclencheur, `points` : tous vus) puis silence et délai ; gestes des participants relayés à l'hôte (`ContentGestures`), `"participants": "act"` ; état global ou d'entité changé hors du scénario → `stateChanged` ; `IPointSelection` (socle, publié par `Plateau3DVisit`) → `select` ; vue des guides relue une fois par image.
 - Net (2026-12-14) : `m_SingleRole` actif : un seul bouton à l'accueil, qui rejoint le groupe sans présentateur (`IRoleChoice.SingleRole`, `ISharedSession.ChosePresenter`).

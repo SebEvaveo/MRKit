@@ -76,7 +76,8 @@ carte, des packs et des faits. Tous les réglages sont des champs de l'Inspector
 - **Points** : `PoiPoint` du Kit (thème de la fiche, game feel, zone de touche sur toute la hauteur : voir `UI.md`),
   taille constante en monde (`m_PoiSize`), visibles aux seules époques du point.
   Posés par défaut au-dessus de ce que l'ancrage montre ; `m_PoiOnAnchor` coché : sur l'ancrage lui-même, au sol
-  (2026-12-08). Leurs matériaux sont blancs : la couleur ne vient que du thème (ou de `m_PoiColor`).
+  (2026-12-08) ; `m_PoiRaised` (ancrage, hauteur) : au sol mais tige allongée pour dépasser d'un modèle qui le cache,
+  jamais plus haut que ce que l'époque montre + `m_PoiRaisedMargin` (2026-12-14). Leurs matériaux sont blancs : la couleur ne vient que du thème (ou de `m_PoiColor`).
 - Parcours partagé (`m_PackKey`) ; cartel propre à chaque casque. Sur PC (`DesktopMode`) : panneaux rangés à l'écran.
 
 ## Lumière cuite par époque (2026-12-07)
