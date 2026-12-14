@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-14) : **guides qui désignent** : action `point` (`entity` = guide, `target` = entité, vide = baisse le bras ; clé `p.<guide>`, relâché à chaque pas) ; `GuidePointer` sur l'Animator humanoïde du guide : le corps pivote en partie, le bras du côté de la cible se tend vers elle (IK, visée calculée), la tête la regarde ; sans cible, il regarde le visiteur. `AC_Figurant` : passe IK activée. **Points à voir partagés** (`xp.seen`) et **points qui attirent l'œil** (`ScenarioRunner.AttentionPoints` : à voir dans le pas + désignés).
+- Poi (2026-12-14) : `PoiPoint.Attention` : le point se lève, bat et ses ondes s'accélèrent (réglages « Attention ») ; socle : `IPointAttention`, publié par `Plateau3DVisit`.
 - Content (2026-12-14) : la consigne de la barre est retraduite avec les boutons (elle restait sur sa clé si les textes arrivaient après).
 - Table (2026-12-14) : `BoardDive` journalise chaque plongée (facteur, hauteur caméra, sol de la scène, yeux) pour contrôler la hauteur au casque.
 - Table (2026-12-14) : `BoardDiveMarker` sur un repère de plongée : facteur de plongée et facteur des personnages propres à cet endroit (sinon ceux de `BoardDive`).

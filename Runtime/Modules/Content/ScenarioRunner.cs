@@ -23,7 +23,6 @@ namespace Evaveo.MRKit.Content
         // Pas autonome : pas suivi, et son déclencheur « after » a-t-il eu lieu (mémoire de ce casque).
         string m_AutoStep;
         bool m_AutoWaitDone;
-        readonly HashSet<string> m_AutoSeen = new HashSet<string>();
         // Dernière valeur annoncée par stateChanged, par clé : un changement venu d'ailleurs ne la relance pas.
         readonly Dictionary<string, string> m_Announced = new Dictionary<string, string>();
 
@@ -93,9 +92,9 @@ namespace Evaveo.MRKit.Content
             {
                 var current = SyncAuto();
                 if (current?.Auto?.After == trigger) m_AutoWaitDone = true;
-                if (trigger == ContentVocabulary.Select && current?.Auto != null)
+                if (trigger == ContentVocabulary.Select && current != null)
                     foreach (var (k, v) in args)
-                        if (k == "entity" && v != null) m_AutoSeen.Add(v);
+                        if (k == "entity" && v != null) MarkSeen(v);
                 var map = new Dictionary<string, string>();
                 foreach (var (k, v) in args) map[k] = v;
                 // Les règles qui s'appliquent sont choisies au moment du déclencheur : une règle ne rend pas vraie la
@@ -225,6 +224,22 @@ namespace Evaveo.MRKit.Content
                     StartLine(guide, lines[0], GuideSpec.Join(lines, 1));
                     break;
                 case ContentVocabulary.StopSay: ClearSpeech(); break;
+                case ContentVocabulary.Point:
+                    var pointer = EntityArg();
+                    var pg = m_Doc.Find(pointer);
+                    if (pg == null || !pg.Has(GuideSpec.Component))
+                    {
+                        Problem?.Invoke($"point : « {pointer} » n'est pas un guide (composant guide).");
+                        break;
+                    }
+                    var aimAt = Arg("target");
+                    if (!string.IsNullOrEmpty(aimAt) && m_Doc.Find(aimAt) == null)
+                    {
+                        Problem?.Invoke($"point : cible inconnue « {aimAt} ».");
+                        break;
+                    }
+                    m_State.Set(ContentKeys.Pointing(pointer), string.IsNullOrEmpty(aimAt) ? null : aimAt);
+                    break;
                 case ContentVocabulary.SetMode:
                     var mode = Arg("mode");
                     if (mode != ContentKeys.ModeFree && mode != ContentKeys.ModePresentation)
@@ -317,7 +332,10 @@ namespace Evaveo.MRKit.Content
                 m_State.Set(ContentKeys.AutoNext, null);
                 m_AutoStep = id;
                 m_AutoWaitDone = next?.Auto?.After == null;
-                m_AutoSeen.Clear();
+                m_State.Set(ContentKeys.Seen, null);
+                foreach (var e in m_Doc.AllEntities)   // les guides baissent le bras
+                    if (e.Has(GuideSpec.Component) && !string.IsNullOrEmpty(m_State.Get(ContentKeys.Pointing(e.Id))))
+                        m_State.Set(ContentKeys.Pointing(e.Id), null);
                 if (next == null) return;
                 m_State.Set(ContentKeys.LastStep, id);
                 Run(next.Enter, Vars(next.Entity));
@@ -400,6 +418,36 @@ namespace Evaveo.MRKit.Content
             else Fire(ContentVocabulary.StateChanged, ("entity", entity), ("value", value));
         }
 
+        /// <summary>Points vus pendant le pas en cours (clé partagée <see cref="ContentKeys.Seen"/>).</summary>
+        public IReadOnlyList<string> SeenPoints => GuideSpec.Lines(m_State.Get(ContentKeys.Seen));
+
+        void MarkSeen(string entity)
+        {
+            var seen = GuideSpec.Lines(m_State.Get(ContentKeys.Seen));
+            if (seen.Contains(entity)) return;
+            var list = new List<string>(seen) { entity };
+            m_State.Set(ContentKeys.Seen, GuideSpec.Join(list, 0));
+        }
+
+        /// <summary>
+        /// Points qui doivent attirer l'œil maintenant : ceux du pas (<c>auto.points</c>) pas encore vus, et ceux que
+        /// désigne un guide. Lu par l'affichage sur chaque casque.
+        /// </summary>
+        public static HashSet<string> AttentionPoints(ContentDocument doc, IContentState state)
+        {
+            var set = new HashSet<string>();
+            var step = doc.Scenario.FindStep(state.Get(ContentKeys.Step));
+            if (step?.Auto != null)
+            {
+                var seen = GuideSpec.Lines(state.Get(ContentKeys.Seen));
+                foreach (var p in step.Auto.Points)
+                    if (!seen.Contains(p)) set.Add(p);
+            }
+            foreach (var e in doc.AllEntities)
+                if (e.Has(GuideSpec.Component) && state.Get(ContentKeys.Pointing(e.Id)) is { Length: > 0 } t) set.Add(t);
+            return set;
+        }
+
         // ----------------------------------------------------------------------------------- pas autonomes
         ContentStep SyncAuto()
         {
@@ -409,7 +457,6 @@ namespace Evaveo.MRKit.Content
             {
                 m_AutoStep = id;
                 m_AutoWaitDone = step?.Auto?.After == null;
-                m_AutoSeen.Clear();
             }
             return step;
         }
@@ -426,7 +473,7 @@ namespace Evaveo.MRKit.Content
             var ready = auto != null
                         && (auto.Always || m_State.Get(ContentKeys.Lead) != "1")
                         && m_AutoWaitDone
-                        && auto.Points.All(m_AutoSeen.Contains)
+                        && auto.Points.All(SeenPoints.Contains)
                         && string.IsNullOrEmpty(m_State.Get(ContentKeys.Speaker))
                         && m_State.Get(ContentKeys.Playing) != "1";
             var due = ContentNumbers.Long(m_State.Get(ContentKeys.AutoNext));

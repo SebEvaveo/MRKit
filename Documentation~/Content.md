@@ -161,6 +161,17 @@ pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_
   l'entité du même id quand on ouvre un point (ex. entité `D01`, sans `poi`, pour réagir au point D01 du pack).
 - Les guides se relisent une fois par image (une réplique s'écrit en plusieurs clés).
 
+## Guides qui désignent, points qui attirent l'œil (2026-12-14)
+
+- `point` : `{ "do": "point", "entity": "sextus", "target": "D04" }` (`target` vide = baisse le bras ; `$entity` = le
+  point touché). Clé `p.<guide>`, relâchée à chaque changement de pas. Sur le personnage : `GuidePointer` (sur son
+  Animator humanoïde, couche avec IK Pass ; `AC_Figurant` l'a) : corps qui pivote en partie (`m_BodyTurn`,
+  `m_MaxBodyTurn`), bras du côté de la cible tendu vers elle (`m_ArmWeight`, `m_Reach`), regard ; sans cible, regard
+  vers le visiteur (`m_LookAtViewer`).
+- **Attirer l'œil** : les points du pas (`auto.points`) pas encore vus (clé partagée `xp.seen`) et ceux qu'un guide
+  désigne ont l'effet `PoiPoint.Attention` (se lève, bat, ondes plus vives) — points du contenu et de la visite
+  Plateau 3D (`IPointAttention`).
+
 ## Panneau de contrôle
 
 `controlPanel` (une barre) et / ou `controlPanels` (liste, une barre chacun) : `bar` (chemin d'une barre `MRTabBar` dans la maquette, ou `DataXpContent.m_ControlBar`), `buttons` :

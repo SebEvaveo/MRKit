@@ -17,6 +17,8 @@ namespace Evaveo.MRKit.Content
             public ContentEntity Entity;
             public Transform Anchor;
             public IContentSpeaker Speaker;
+            public GuidePointer Pointer;
+            public string Aimed;
         }
 
         readonly ContentRuntime m_Runtime;
@@ -34,7 +36,7 @@ namespace Evaveo.MRKit.Content
                 if (anchor == null) continue;   // ancrage manquant : déjà signalé au départ
                 var speaker = anchor.GetComponentInChildren<IContentSpeaker>(true);
                 if (speaker == null) problems.Add($"{e.Id} : guide sans IContentSpeaker sur l'ancrage (il ne parlera pas).");
-                m_Guides[e.Id] = new Guide { Entity = e, Anchor = anchor, Speaker = speaker };
+                m_Guides[e.Id] = new Guide { Entity = e, Anchor = anchor, Speaker = speaker, Pointer = anchor.GetComponentInChildren<GuidePointer>(true) };
             }
             if (m_Guides.Count == 0) return;
             Refresh();
@@ -48,7 +50,7 @@ namespace Evaveo.MRKit.Content
         void OnChanged(string key, string value)
         {
             if (key == ContentKeys.Speaker || key == ContentKeys.Line || key == ContentKeys.LineStart ||
-                key.StartsWith(ContentKeys.Visible(string.Empty)))
+                key.StartsWith(ContentKeys.Visible(string.Empty)) || key.StartsWith(ContentKeys.Pointing(string.Empty)))
                 m_Dirty = true;
         }
 
@@ -67,6 +69,13 @@ namespace Evaveo.MRKit.Content
             {
                 var show = GuideSpec.IsVisible(g.Entity, state);
                 if (g.Anchor.gameObject.activeSelf != show) g.Anchor.gameObject.SetActive(show);
+                // Geste : le guide désigne l'ancrage de l'entité visée (action point).
+                var aimed = state.Get(ContentKeys.Pointing(g.Entity.Id));
+                if (g.Pointer != null && (aimed != g.Aimed || (show && aimed != null && g.Pointer.Target == null)))
+                {
+                    g.Aimed = aimed;
+                    g.Pointer.Aim(string.IsNullOrEmpty(aimed) ? null : m_Runtime.Anchor(aimed));
+                }
             }
 
             m_Guides.TryGetValue(state.Get(ContentKeys.Speaker) ?? "", out var speaker);

@@ -57,13 +57,18 @@ namespace Evaveo.MRKit.Content
         public const string Say = "say";
         /// <summary>Le guide qui parle se tait et sa file est vidée.</summary>
         public const string StopSay = "stopSay";
+        /// <summary>
+        /// Un guide désigne un élément du plateau (<c>target</c> = entité ; vide = il baisse le bras) : il se tourne, tend
+        /// le bras et regarde. Relâché à chaque changement de pas. Clé <c>p.&lt;guide&gt;</c>.
+        /// </summary>
+        public const string Point = "point";
         /// <summary>Réservée à l'interpréteur Lua / JS (spec §9) : refusée tant qu'il n'existe pas.</summary>
         public const string Script = "script";
 
         public static readonly IReadOnlyCollection<string> Actions = new HashSet<string>
         {
             GoToStep, Next, Previous, EndTour, OpenPanel, ClosePanel, PlayMedia, PauseMedia, ResumeMedia, TogglePlay, StopMedia, Focus, Unfocus,
-            Zoom, SetState, ToggleState, Show, Hide, SetFilter, OpenQuiz, CloseQuiz, SetMode, OpenCard, CloseCard, ResetTour, Say, StopSay, Script,
+            Zoom, SetState, ToggleState, Show, Hide, SetFilter, OpenQuiz, CloseQuiz, SetMode, OpenCard, CloseCard, ResetTour, Say, StopSay, Point, Script,
         };
 
         public static readonly IReadOnlyCollection<string> Components = new HashSet<string>

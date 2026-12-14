@@ -79,6 +79,17 @@ namespace Evaveo.MRKit.Poi
         [Tooltip("Durée du grossissement à la sélection, en secondes.")]
         [SerializeField, Min(0.05f)] float m_SelectPopTime = 0.35f;
 
+        [Header("Attention (attirer l'œil)")]
+        [Tooltip("Battement du point quand il demande l'attention (fraction de sa taille).")]
+        [SerializeField, Range(0f, 1f)] float m_AttentionPulse = 0.3f;
+        [Tooltip("Période du battement, en secondes.")]
+        [SerializeField, Min(0.2f)] float m_AttentionPeriod = 1.1f;
+        [Tooltip("Ondes au sol plus rapides (facteur de vitesse) et plus vives (facteur d'éclat) quand il demande l'attention.")]
+        [SerializeField, Min(1f)] float m_AttentionRippleSpeed = 1.8f;
+        [SerializeField, Min(1f)] float m_AttentionRippleGlow = 2.2f;
+        [Tooltip("Vitesse d'entrée / sortie de l'effet.")]
+        [SerializeField, Min(0.5f)] float m_AttentionFade = 4f;
+
         static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int k_BaseMap = Shader.PropertyToID("_BaseMap");
 
@@ -94,11 +105,23 @@ namespace Evaveo.MRKit.Poi
         Vector3 m_DotScale, m_HaloScale, m_RingScale;
         bool m_Hover;
         float m_HoverAmount;
+        bool m_Attention;
+        float m_AttentionAmount;
+        float m_RipplePhase;
         bool m_HasColor;
         Color m_Color;
         Color m_RingColor;
 
         public event Action<PoiPoint> Activated;
+
+        /// <summary>
+        /// Le point demande l'attention (à voir, désigné par un guide) : il se lève, bat et ses ondes s'accélèrent.
+        /// </summary>
+        public bool Attention
+        {
+            get => m_Attention;
+            set => m_Attention = value;
+        }
 
         public XRSimpleInteractable Interactable => m_Interactable;
 
@@ -387,12 +410,16 @@ namespace Evaveo.MRKit.Poi
             m_HoverAmount = Mathf.MoveTowards(m_HoverAmount, hover ? 1f : 0f, Time.deltaTime * 6f);
             if (m_HoverChip != null)
                 m_HoverChip.SetActive(m_HoverAmount > 0.05f && m_Tag == null);
+            m_AttentionAmount = Mathf.MoveTowards(m_AttentionAmount, m_Attention ? 1f : 0f, Time.deltaTime * m_AttentionFade);
             var k = Mathf.Lerp(1f, m_HoverScale, Mathf.Max(m_HoverAmount, m_Selected ? 1f : 0f));
+            // Battement : montée rapide, retombée lente (un « cœur » plutôt qu'une sinusoïde).
+            var beat = Mathf.Repeat(Time.time / m_AttentionPeriod, 1f);
+            k *= 1f + m_AttentionAmount * m_AttentionPulse * Mathf.Pow(Mathf.Sin(beat * Mathf.PI), 6f);
             var popT = (Time.time - m_PopTime) / m_SelectPopTime;
             if (popT >= 0f && popT < 1f)
                 k *= 1f + m_SelectPop * Mathf.Sin(popT * Mathf.PI) * (1f - popT);
             m_DotK = k;
-            Rise(hover || m_Selected);
+            Rise(hover || m_Selected || m_AttentionAmount > 0.5f);
             if (m_Dot != null)
                 m_Dot.localScale = m_DotScale * k;
             if (m_Halo != null)
@@ -400,15 +427,16 @@ namespace Evaveo.MRKit.Poi
 
             // Ripples: each ring leaves the centre and fades out, a fraction of a period after the previous one.
             m_Block ??= new MaterialPropertyBlock();
+            m_RipplePhase += Time.deltaTime / m_RipplePeriod * Mathf.Lerp(1f, m_AttentionRippleSpeed, m_AttentionAmount);
             for (var i = 0; i < m_Rings.Length; i++)
             {
                 var r = m_Rings[i];
                 if (r == null)
                     continue;
-                var phase = Mathf.Repeat(Time.time / m_RipplePeriod + i / (float)m_Rings.Length, 1f);
+                var phase = Mathf.Repeat(m_RipplePhase + i / (float)m_Rings.Length, 1f);
                 r.transform.localScale = m_RingScale * Mathf.Lerp(0.4f, m_RippleScale, phase);
                 var c = m_HasColor ? m_RingColor : r.sharedMaterial.GetColor(k_BaseColor);
-                var a = (1f - phase) * (1f - phase) * Mathf.Lerp(1f, 1.8f, m_HoverAmount);
+                var a = (1f - phase) * (1f - phase) * Mathf.Lerp(1f, 1.8f, m_HoverAmount) * Mathf.Lerp(1f, m_AttentionRippleGlow, m_AttentionAmount);
                 m_Block.Clear();
                 m_Block.SetColor(k_BaseColor, new Color(c.r * a, c.g * a, c.b * a, c.a));   // Additive material: the colour is the fade.
                 r.SetPropertyBlock(m_Block);

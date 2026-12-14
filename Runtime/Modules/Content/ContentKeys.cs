@@ -50,6 +50,14 @@ namespace Evaveo.MRKit.Content
         const string StatePrefix = "s.";
         const string GlobalPrefix = "g.";
         const string VisiblePrefix = "v.";
+        const string PointPrefix = "p.";
+
+        /// <summary>Points vus pendant le pas (sélectionnés), séparés par des virgules ; vidé à chaque pas.</summary>
+        public const string Seen = "xp.seen";
+
+        /// <summary>Ce que désigne un guide (entité), vide = rien (action <c>point</c>).</summary>
+        public static string Pointing(string guide) => PointPrefix + guide;
+        internal static bool TryPointingGuide(string key, out string guide) => TryEntityOf(key, PointPrefix, out guide);
 
         /// <summary>État d'une entité (composant <c>states</c>).</summary>
         public static string State(string entity) => StatePrefix + entity;
@@ -62,7 +70,7 @@ namespace Evaveo.MRKit.Content
 
         /// <summary>Clé propre aux XP en données (toutes celles ci-dessus).</summary>
         public static bool IsContentKey(string key) =>
-            key != null && (key.StartsWith("xp.") || key.StartsWith(StatePrefix) || key.StartsWith(GlobalPrefix) || key.StartsWith(VisiblePrefix));
+            key != null && (key.StartsWith("xp.") || key.StartsWith(StatePrefix) || key.StartsWith(GlobalPrefix) || key.StartsWith(VisiblePrefix) || key.StartsWith(PointPrefix));
 
         internal static bool TryEntityOf(string key, string prefix, out string entity)
         {

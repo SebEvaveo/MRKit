@@ -54,6 +54,8 @@ namespace Evaveo.MRKit.Content
             }
             if (ContentKeys.TryVisibleEntity(key, out entity)) return doc.Find(entity) != null && (value == "0" || value == "1");
             if (ContentKeys.TryGlobal(key, out var name)) return doc.Globals.ContainsKey(name);
+            if (ContentKeys.TryPointingGuide(key, out var guide)) return doc.Find(guide) != null && doc.Find(value) != null;
+            if (key == ContentKeys.Seen) return GuideSpec.Lines(value).All(id => doc.Find(id) != null);
             return true;
         }
     }

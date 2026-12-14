@@ -146,6 +146,13 @@ namespace Evaveo.MRKit.Content
             return null;
         }
 
+        /// <summary>Effet « attirer l'œil » sur le point de l'entité (s'il en a un).</summary>
+        public void SetAttention(string entity, bool on)
+        {
+            foreach (var item in m_Items)
+                if (item.Entity.Id == entity && item.Point != null) item.Point.Attention = on;
+        }
+
         public void Dispose()
         {
             if (m_Path != null) m_Path.Hide();

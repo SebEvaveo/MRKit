@@ -26,7 +26,7 @@ namespace Evaveo.MRKit.Plateau3D
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class Plateau3DVisit : MonoBehaviour, Evaveo.MRKit.Core.Modules.IPointSelection
+    public sealed class Plateau3DVisit : MonoBehaviour, Evaveo.MRKit.Core.Modules.IPointSelection, Evaveo.MRKit.Core.Modules.IPointAttention
     {
         [Header("Contenu (kit Plateau 3D, copie dans Content/ de l'XP)")]
         [Tooltip("packs/*.json, dans l'ordre du menu (3 au plus sont proposés).")]
@@ -191,6 +191,18 @@ namespace Evaveo.MRKit.Plateau3D
         /// <summary>Un point a été ouvert dans le cartel (voix off, média… à brancher par l'XP).</summary>
         public event Action<Pack.Point> PointOpened;
 
+        readonly HashSet<string> m_Attention = new HashSet<string>();
+
+        /// <summary>Points qui attirent l'œil (à voir, désignés par un guide) : effet <c>PoiPoint.Attention</c>.</summary>
+        public void SetAttention(string id, bool on)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            if (on) m_Attention.Add(id);
+            else m_Attention.Remove(id);
+            foreach (var e in m_Pois)
+                if (e.Point != null && e.Point.Id == id && e.Poi != null) e.Poi.Attention = on;
+        }
+
         /// <summary>Id du point ouvert sur ce casque (service <c>IPointSelection</c> : le scénario d'une XP en données y réagit).</summary>
         public event Action<string> PointSelected;
 
@@ -202,6 +214,8 @@ namespace Evaveo.MRKit.Plateau3D
             m_Context = ctx;
             if (ctx?.Services != null && !ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointSelection>(out _))
                 ctx.Services.Register<Evaveo.MRKit.Core.Modules.IPointSelection>(this);
+            if (ctx?.Services != null && !ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointAttention>(out _))
+                ctx.Services.Register<Evaveo.MRKit.Core.Modules.IPointAttention>(this);
             if (m_Board == null)
                 return;
             Parse();
@@ -558,6 +572,7 @@ namespace Evaveo.MRKit.Plateau3D
                 var p = point;
                 poi.Activated += _ => Open(p);
                 m_Pois.Add(new PoiEntry { Poi = poi, Point = point, Anchor = anchor });
+                poi.Attention = m_Attention.Contains(point.Id);   // pack rechargé : l'effet suit
             }
             if (missing.Count > 0)
                 Debug.LogWarning($"[Plateau3D] pack {pack.Id} : ancrages absents de la maquette : {string.Join(", ", missing)}", this);

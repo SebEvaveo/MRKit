@@ -75,6 +75,8 @@ namespace Evaveo.MRKit.Content
         ScenarioRunner m_Runner;
         bool m_Begun;
         Evaveo.MRKit.Core.Modules.IPointSelection m_PointSource;
+        readonly HashSet<string> m_Attention = new HashSet<string>();
+        bool m_AttentionDirty = true;
 
         /// <summary>Le contenu en cours ; null avant <see cref="Begin"/> ou si le contenu est illisible.</summary>
         public ContentRuntime Runtime { get; private set; }
@@ -113,6 +115,7 @@ namespace Evaveo.MRKit.Content
                 return true;
             });
             HookPointSource();
+            Runtime.Changed += OnRuntimeChanged;
 
             var texts = new ContentTexts(string.IsNullOrEmpty(doc.Texts) ? ctx.Definition.Id : doc.Texts);
             var viewProblems = new List<string>();
@@ -197,6 +200,30 @@ namespace Evaveo.MRKit.Content
             m_PointSource.PointSelected += OnPointSelected;
         }
 
+        /// <summary>
+        /// Points qui attirent l'œil (à voir dans le pas, désignés par un guide) : effet posé sur les points du contenu
+        /// et sur ceux d'un autre module (<c>IPointAttention</c>, la visite Plateau 3D).
+        /// </summary>
+        void UpdateAttention()
+        {
+            m_AttentionDirty = false;
+            var now = ScenarioRunner.AttentionPoints(Runtime.Document, Runtime.State);
+            m_Ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointAttention>(out var other);
+            foreach (var id in m_Attention)
+                if (!now.Contains(id)) { other?.SetAttention(id, false); m_Points?.SetAttention(id, false); }
+            foreach (var id in now)
+                if (!m_Attention.Contains(id)) { other?.SetAttention(id, true); m_Points?.SetAttention(id, true); }
+            m_Attention.Clear();
+            m_Attention.UnionWith(now);
+            if (other == null) m_AttentionDirty = now.Count > 0;   // la visite n'est pas encore là : réessayer
+        }
+
+        void OnRuntimeChanged(string key, string value)
+        {
+            if (key == ContentKeys.Step || key == ContentKeys.Seen || key.StartsWith(ContentKeys.Pointing(string.Empty)))
+                m_AttentionDirty = true;
+        }
+
         void OnPointSelected(string id)
         {
             if (Runtime != null && Runtime.Has(id)) Runtime.Select(id);
@@ -208,6 +235,7 @@ namespace Evaveo.MRKit.Content
             HookPointSource();
             Runtime.Tick();
             m_GuideView?.Tick();
+            if (m_AttentionDirty) UpdateAttention();
         }
 
         void LateUpdate()

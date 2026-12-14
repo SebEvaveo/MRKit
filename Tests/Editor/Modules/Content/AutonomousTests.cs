@@ -159,6 +159,48 @@ namespace Evaveo.MRKit.Content.Tests
         }
 
         [Test]
+        public void Point_GuideAimsAtAnEntity_ReleasedOnStepChange()
+        {
+            m_Runner.GoToStep("s01");
+            m_Runner.Execute(Action("point", ("entity", "claire"), ("target", "D01")));
+            Assert.AreEqual("D01", m_State.Get(ContentKeys.Pointing("claire")));
+            m_Runner.Execute(Action("point", ("entity", "claire"), ("target", "")));
+            Assert.IsNull(m_State.Get(ContentKeys.Pointing("claire")));
+            m_Runner.Execute(Action("point", ("entity", "claire"), ("target", "D02")));
+            m_Runner.GoToStep("s02");
+            Assert.IsNull(m_State.Get(ContentKeys.Pointing("claire")), "le bras retombe au pas suivant");
+        }
+
+        [Test]
+        public void Point_RejectsUnknownTargetAndNonGuide()
+        {
+            var problems = new List<string>();
+            m_Runner.Problem += problems.Add;
+            m_Runner.Execute(Action("point", ("entity", "claire"), ("target", "nope")));
+            Assert.IsNull(m_State.Get(ContentKeys.Pointing("claire")));
+            Assert.AreEqual(1, problems.Count);
+            var r = ContentLoader.Load(@"{ ""schemaVersion"": 1, ""entities"": [ { ""id"": ""a"" }, { ""id"": ""g"", ""guide"": {} } ],
+                ""scenario"": { ""steps"": [ { ""id"": ""x"", ""enter"": [ { ""do"": ""point"", ""entity"": ""a"", ""target"": ""g"" },
+                { ""do"": ""point"", ""entity"": ""g"", ""target"": ""zz"" } ] } ] } }");
+            Assert.AreEqual(2, r.Problems.FindAll(p => p.Contains("point")).Count, string.Join("\n", r.Problems));
+        }
+
+        [Test]
+        public void Attention_PointsToSeeAndPointedTargets()
+        {
+            m_Runner.GoToStep("s04");
+            CollectionAssert.AreEquivalent(new[] { "D01", "D02" }, ScenarioRunner.AttentionPoints(m_Doc, m_State));
+            m_Runner.Select("D01");
+            Assert.AreEqual("D01", m_State.Get(ContentKeys.Seen));
+            CollectionAssert.AreEquivalent(new[] { "D02" }, ScenarioRunner.AttentionPoints(m_Doc, m_State));
+            m_Runner.Execute(Action("point", ("entity", "claire"), ("target", "D01")));
+            CollectionAssert.AreEquivalent(new[] { "D01", "D02" }, ScenarioRunner.AttentionPoints(m_Doc, m_State));
+            m_Runner.GoToStep("s05");
+            Assert.IsNull(m_State.Get(ContentKeys.Seen));
+            Assert.IsEmpty(ScenarioRunner.AttentionPoints(m_Doc, m_State));
+        }
+
+        [Test]
         public void Auto_CancelsWhenSomeoneSpeaksAgain()
         {
             m_Runner.GoToStep("s01");
