@@ -9,6 +9,8 @@ namespace Evaveo.MRKit.Core.Modules
     {
         string HostLabel { get; }
         string ParticipantLabel { get; }
+        /// <summary>Un seul rôle (fiche, réseau) : pas de présentateur, un seul bouton qui rejoint le groupe.</summary>
+        bool SingleRole { get; }
         void Choose(NetRole role);
     }
 

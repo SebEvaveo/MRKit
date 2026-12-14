@@ -121,6 +121,12 @@ namespace Evaveo.MRKit.Flow
         /// <summary>Ce casque est l'hôte de la session.</summary>
         public bool IsHost => Session != null && Session.IsHost;
 
+        /// <summary>
+        /// Ce casque est l'hôte et a choisi le rôle de présentateur : il mène la séance. Faux seul (sans réseau), pour un
+        /// participant, et pour un participant devenu hôte parce que personne ne présentait.
+        /// </summary>
+        public bool ChosePresenter => Session != null && Session.ChosePresenter;
+
         /// <summary>Ce casque est participant de la session.</summary>
         public bool IsParticipant => Session != null && Session.IsParticipant;
 

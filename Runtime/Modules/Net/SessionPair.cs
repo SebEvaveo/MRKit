@@ -22,6 +22,8 @@ namespace Evaveo.MRKit.Net
 
         public bool IsParticipant => Participant != null;
 
+        public bool ChosePresenter => Host != null && NetToken.IsPresenter(Host.Token);
+
         public ISharedStateView State => (ISharedStateView)Host?.State ?? Participant?.State;
 
         public IEnumerable<int> Peers => Host?.Peers ?? Enumerable.Empty<int>();

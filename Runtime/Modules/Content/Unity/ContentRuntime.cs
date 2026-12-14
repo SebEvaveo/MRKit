@@ -24,8 +24,18 @@ namespace Evaveo.MRKit.Content
             m_Runner = runner;
             m_CanAct = canAct;
             m_Anchors = anchors;
-            state.Changed += (k, v) => Changed?.Invoke(k, v);
+            state.Changed += (k, v) =>
+            {
+                Changed?.Invoke(k, v);
+                if (CanAct) m_Runner.ExternalChange(k, v);   // curseur, autre module, demande d'un participant
+            };
         }
+
+        /// <summary>
+        /// Participant **sans présentateur** : où envoyer ses gestes (ligne <see cref="ContentGestures"/> vers l'hôte).
+        /// Null = gestes ignorés quand ce casque n'a pas la main (session menée par un présentateur).
+        /// </summary>
+        internal Func<string, bool> Forward;
 
         public ContentDocument Document { get; }
         /// <summary>Ce que montre ce casque (vue partagée, ou vue locale en mode Libre).</summary>
@@ -58,17 +68,49 @@ namespace Evaveo.MRKit.Content
         public void Select(string entity)
         {
             if (CanAct) m_Runner.Select(entity);
+            else Forward?.Invoke(ContentGestures.Select(entity));
         }
 
         public void Button(string id, string entity = null)
         {
             if (CanAct) m_Runner.Button(id, entity);
+            else Forward?.Invoke(ContentGestures.Button(id, entity));
         }
 
         /// <summary>Réponse au quiz de ce casque : déclencheur <c>quizAnswered</c> (si ce casque a la main).</summary>
         public void QuizAnswered(string entity, bool right)
         {
             if (CanAct) m_Runner.Fire(ContentVocabulary.QuizAnswered, ("entity", entity), ("right", right ? "true" : "false"));
+            else Forward?.Invoke(ContentGestures.Quiz(entity, right));
+        }
+
+        /// <summary>Hôte : joue le geste d'un participant (ligne <see cref="ContentGestures"/>). Vrai si la ligne en était un.</summary>
+        public bool ApplyGesture(string line)
+        {
+            if (!ContentGestures.TryDecode(line, out var kind, out var a, out var b)) return false;
+            if (!CanAct) return true;
+            switch (kind)
+            {
+                case ContentGestures.KindSelect:
+                    if (Document.Find(a) != null) m_Runner.Select(a);
+                    break;
+                case ContentGestures.KindButton:
+                    if (!string.IsNullOrEmpty(a)) m_Runner.Button(a, b);
+                    break;
+                case ContentGestures.KindQuiz:
+                    if (Document.Find(a) != null) m_Runner.Fire(ContentVocabulary.QuizAnswered, ("entity", a), ("right", b == "true" ? "true" : "false"));
+                    break;
+            }
+            return true;
+        }
+
+        /// <summary>Une entité du contenu porte cet id (pour relayer un toucher venu d'un autre module).</summary>
+        public bool Has(string entity) => entity != null && Document.Find(entity) != null;
+
+        /// <summary>À chaque image : pas autonomes (<see cref="ScenarioRunner.Tick"/>), si ce casque a la main.</summary>
+        public void Tick()
+        {
+            if (CanAct) m_Runner.Tick();
         }
 
         public void MediaEnded(string entity, string kind)

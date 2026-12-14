@@ -26,7 +26,7 @@ namespace Evaveo.MRKit.Plateau3D
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class Plateau3DVisit : MonoBehaviour
+    public sealed class Plateau3DVisit : MonoBehaviour, Evaveo.MRKit.Core.Modules.IPointSelection
     {
         [Header("Contenu (kit Plateau 3D, copie dans Content/ de l'XP)")]
         [Tooltip("packs/*.json, dans l'ordre du menu (3 au plus sont proposés).")]
@@ -182,12 +182,17 @@ namespace Evaveo.MRKit.Plateau3D
         /// <summary>Un point a été ouvert dans le cartel (voix off, média… à brancher par l'XP).</summary>
         public event Action<Pack.Point> PointOpened;
 
+        /// <summary>Id du point ouvert sur ce casque (service <c>IPointSelection</c> : le scénario d'une XP en données y réagit).</summary>
+        public event Action<string> PointSelected;
+
         /// <summary>Monte l'interface sur la maquette <paramref name="board"/> ; <paramref name="ctx"/> (facultatif) partage le parcours.</summary>
         public void Begin(CarteBoard board, XpContext ctx)
         {
             End();
             m_Board = board;
             m_Context = ctx;
+            if (ctx?.Services != null && !ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointSelection>(out _))
+                ctx.Services.Register<Evaveo.MRKit.Core.Modules.IPointSelection>(this);
             if (m_Board == null)
                 return;
             Parse();
@@ -631,6 +636,7 @@ namespace Evaveo.MRKit.Plateau3D
             Select(m_Pois.Find(e => e.Point == point));
             ShowCartel(true);
             PointOpened?.Invoke(point);
+            PointSelected?.Invoke(point.Id);
         }
 
         /// <summary>Ferme le cartel (croix) : retour à la vue d'ensemble de la maquette.</summary>

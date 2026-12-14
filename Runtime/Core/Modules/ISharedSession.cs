@@ -23,6 +23,12 @@ namespace Evaveo.MRKit.Core.Modules
 
         bool IsParticipant { get; }
 
+        /// <summary>
+        /// Ce casque est l'hôte **et** a choisi le rôle de présentateur (pas un participant devenu hôte par élection) :
+        /// c'est lui qui mène la séance.
+        /// </summary>
+        bool ChosePresenter { get; }
+
         /// <summary>État partagé de la session courante ; null quand ce casque n'est ni hôte ni participant.</summary>
         ISharedStateView State { get; }
 

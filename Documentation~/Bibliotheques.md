@@ -39,6 +39,7 @@ Panneaux, touches 3D, thèmes : voir [UI](UI.md). Ajouts du 2026-12-08, tirés d
 toute la hauteur ; couleur du thème (`MRThemePalette`) ou de `SetColor`. Ses matériaux sont **blancs** : la couleur ne
 vient que de la teinte (2026-12-08). `PoiSequence` (quels points d'une visite sont montrés), `PoiPath` (pointillés entre
 deux points).
+`PoiRoute` (2026-12-14) : trajet fixe en tirets entre des points donnés, montré tant que son objet est actif (trajet de l'eau, d'une marchandise).
 
 ## Table (`Runtime/Modules/Table`)
 

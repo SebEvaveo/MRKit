@@ -16,6 +16,12 @@ namespace Evaveo.MRKit.Content
         public string Board { get; internal set; }
         /// <summary>Table de textes (module Localization) où vivent les clés du contenu ; défaut : l'id de l'XP.</summary>
         public string Texts { get; internal set; }
+        /// <summary>
+        /// <c>"participants": "act"</c> : même quand un présentateur mène, les gestes des participants (toucher un point,
+        /// boutons <c>actors</c>, réponse au quiz, curseur) passent à l'hôte et comptent dans le scénario. Défaut
+        /// (<c>"watch"</c>) : avec un présentateur, les participants regardent. Sans présentateur, ils agissent toujours.
+        /// </summary>
+        public bool ParticipantsAct { get; internal set; }
         public IReadOnlyList<string> Tags { get; internal set; } = new List<string>();
         /// <summary>États globaux et leur valeur de départ.</summary>
         public IReadOnlyDictionary<string, string> Globals { get; internal set; } = new Dictionary<string, string>();
@@ -99,6 +105,29 @@ namespace Evaveo.MRKit.Content
         public string Entity { get; internal set; }
         public IReadOnlyList<ContentAction> Enter { get; internal set; } = new List<ContentAction>();
         public IReadOnlyList<ContentAction> Exit { get; internal set; } = new List<ContentAction>();
+        /// <summary>Enchaînement autonome (champ <c>auto</c>) ; null = le pas attend qu'on le fasse avancer.</summary>
+        public ContentAuto Auto { get; internal set; }
+    }
+
+    /// <summary>
+    /// Enchaînement autonome d'un pas (<c>"auto": { "delay": 2, "after": "quizAnswered", "when": "unled" }</c>) : quand
+    /// plus aucun guide ne parle, qu'aucun média ne joue et que le déclencheur <see cref="After"/> (facultatif) a eu lieu
+    /// pendant le pas, on passe au pas suivant après <see cref="Delay"/> secondes. Par défaut seulement **sans présentateur**
+    /// (<c>xp.lead</c> ≠ « 1 ») : avec un présentateur, c'est lui qui fait avancer.
+    /// </summary>
+    public sealed class ContentAuto
+    {
+        public const float DefaultDelay = 1.5f;
+        public float Delay { get; internal set; } = DefaultDelay;
+        /// <summary>Déclencheur à attendre pendant le pas (ex. <c>quizAnswered</c>, <c>select</c>) ; null = aucun.</summary>
+        public string After { get; internal set; }
+        /// <summary>
+        /// Points à voir pendant le pas avant de passer au suivant (<c>"points": ["D02", "D03"]</c>) : chacun doit avoir été
+        /// sélectionné (touché, ou ouvert dans la visite). Vide = aucun.
+        /// </summary>
+        public IReadOnlyList<string> Points { get; internal set; } = new List<string>();
+        /// <summary>Vrai : aussi quand un présentateur mène (<c>"when": "always"</c>).</summary>
+        public bool Always { get; internal set; }
     }
 
     /// <summary>

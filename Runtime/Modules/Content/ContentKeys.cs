@@ -36,6 +36,14 @@ namespace Evaveo.MRKit.Content
         /// <summary>Début de la réplique sur l'horloge partagée (ms) : un casque qui arrive en cours la reprend au bon endroit.</summary>
         public const string LineStart = "xp.lstart";
 
+        /// <summary>
+        /// « 1 » quand un présentateur mène la session (il a choisi ce rôle et il est l'hôte), « 0 » sinon : casque seul
+        /// sans présentateur, groupe de participants, rôle unique. Écrite par l'hôte ; condition <c>lead</c>.
+        /// </summary>
+        public const string Lead = "xp.lead";
+        /// <summary>Pas autonome : instant (horloge partagée, ms) où le pas suivant part ; vide = rien de prévu.</summary>
+        public const string AutoNext = "xp.anext";
+
         public const string ModePresentation = "presentation";
         public const string ModeFree = "free";
 

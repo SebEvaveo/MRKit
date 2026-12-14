@@ -57,6 +57,7 @@ namespace Evaveo.MRKit.Content
                 SchemaVersion = ContentDocument.CurrentSchemaVersion,
                 Board = MiniJson.Str(obj, "board"),
                 Texts = MiniJson.Str(obj, "texts"),
+                ParticipantsAct = MiniJson.Str(obj, "participants") == "act",
                 Tags = Strings(MiniJson.Arr(obj, "tags")),
             };
             if (string.IsNullOrEmpty(doc.Board)) r.Problems.Add("board : maquette manquante.");
@@ -91,6 +92,30 @@ namespace Evaveo.MRKit.Content
             doc.ControlPanels = panels;
             r.Document = doc;
             return r;
+        }
+
+        static ContentAuto Auto(Dictionary<string, object> o, string step, List<string> problems)
+        {
+            if (o == null) return null;
+            var auto = new ContentAuto
+            {
+                Delay = (float)(MiniJson.Num(o, "delay") ?? ContentAuto.DefaultDelay),
+                After = MiniJson.Str(o, "after"),
+            };
+            if (auto.Delay < 0f) { problems.Add($"pas {step}.auto : delay négatif."); auto.Delay = 0f; }
+            var points = new List<string>();
+            var arr = MiniJson.Arr(o, "points");
+            if (arr != null)
+                foreach (var p in arr)
+                    if (p is string id && id.Length > 0) points.Add(id);
+                    else problems.Add($"pas {step}.auto : points attend des ids d'entités.");
+            auto.Points = points;
+            var when = MiniJson.Str(o, "when");
+            if (when == "always") auto.Always = true;
+            else if (when != null && when != "unled") problems.Add($"pas {step}.auto : when « {when} » inconnu (unled, always).");
+            if (auto.After != null && !ContentVocabulary.Triggers.Contains(auto.After))
+                problems.Add($"pas {step}.auto : after « {auto.After} » n'est pas un déclencheur connu.");
+            return auto;
         }
 
         /// <summary>« chateau_eau » → « ChateauEau » (convention d'ancrage Plateau3D).</summary>
@@ -200,9 +225,13 @@ namespace Evaveo.MRKit.Content
                         Entity = MiniJson.Str(item, "entity"),
                         Enter = Actions(MiniJson.Arr(item, "enter"), $"pas {id}.enter", problems),
                         Exit = Actions(MiniJson.Arr(item, "exit"), $"pas {id}.exit", problems),
+                        Auto = Auto(MiniJson.Obj(item, "auto"), id, problems),
                     };
                     if (step.Entity != null && doc.Find(step.Entity) == null)
                         problems.Add($"pas {id} : entité « {step.Entity} » inconnue.");
+                    if (step.Auto != null)
+                        foreach (var p in step.Auto.Points)
+                            if (doc.Find(p) == null) problems.Add($"pas {id}.auto : point « {p} » inconnu (aucune entité).");
                     steps.Add(step);
                 }
             s.Steps = steps;

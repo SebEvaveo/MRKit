@@ -125,6 +125,8 @@ namespace Evaveo.MRKit.Content
 
         static ContentAction Action(string name) => new ContentAction { Do = name };
 
+        void Update() => m_Guides?.Tick();
+
         void OnDestroy()
         {
             m_Guides?.Dispose();

@@ -20,6 +20,12 @@ namespace Evaveo.MRKit.Content
         readonly IContentState m_State;
         readonly Func<string> m_Role;
         int m_Depth;
+        // Pas autonome : pas suivi, et son déclencheur « after » a-t-il eu lieu (mémoire de ce casque).
+        string m_AutoStep;
+        bool m_AutoWaitDone;
+        readonly HashSet<string> m_AutoSeen = new HashSet<string>();
+        // Dernière valeur annoncée par stateChanged, par clé : un changement venu d'ailleurs ne la relance pas.
+        readonly Dictionary<string, string> m_Announced = new Dictionary<string, string>();
 
         public ScenarioRunner(ContentDocument doc, IContentState state, Func<string> role = null)
         {
@@ -42,10 +48,16 @@ namespace Evaveo.MRKit.Content
         {
             foreach (var kv in m_Doc.Globals)
                 if (string.IsNullOrEmpty(m_State.Get(ContentKeys.Global(kv.Key))))
+                {
+                    m_Announced[ContentKeys.Global(kv.Key)] = kv.Value;
                     m_State.Set(ContentKeys.Global(kv.Key), kv.Value);
+                }
             foreach (var e in m_Doc.AllEntities)
                 if (e.InitialState != null && string.IsNullOrEmpty(m_State.Get(ContentKeys.State(e.Id))))
+                {
+                    m_Announced[ContentKeys.State(e.Id)] = e.InitialState;
                     m_State.Set(ContentKeys.State(e.Id), e.InitialState);
+                }
             if (m_State.Get(ContentKeys.Started) == "1") return;
             m_State.Set(ContentKeys.Started, "1");
             Run(m_Doc.Scenario.Start, Vars());
@@ -79,6 +91,11 @@ namespace Evaveo.MRKit.Content
             if (!Enter($"déclencheur {trigger}")) return;
             try
             {
+                var current = SyncAuto();
+                if (current?.Auto?.After == trigger) m_AutoWaitDone = true;
+                if (trigger == ContentVocabulary.Select && current?.Auto != null)
+                    foreach (var (k, v) in args)
+                        if (k == "entity" && v != null) m_AutoSeen.Add(v);
                 var map = new Dictionary<string, string>();
                 foreach (var (k, v) in args) map[k] = v;
                 // Les règles qui s'appliquent sont choisies au moment du déclencheur : une règle ne rend pas vraie la
@@ -297,6 +314,10 @@ namespace Evaveo.MRKit.Content
                     Fire(ContentVocabulary.StepExit, ("step", current.Id), ("entity", current.Entity));
                 }
                 m_State.Set(ContentKeys.Step, id);
+                m_State.Set(ContentKeys.AutoNext, null);
+                m_AutoStep = id;
+                m_AutoWaitDone = next?.Auto?.After == null;
+                m_AutoSeen.Clear();
                 if (next == null) return;
                 m_State.Set(ContentKeys.LastStep, id);
                 Run(next.Enter, Vars(next.Entity));
@@ -332,6 +353,7 @@ namespace Evaveo.MRKit.Content
             }
             var key = ContentKeys.State(e.Id);
             if (m_State.Get(key) == value) return;
+            m_Announced[key] = value;
             m_State.Set(key, value);
             Fire(ContentVocabulary.StateChanged, ("entity", e.Id), ("value", value));
         }
@@ -356,8 +378,73 @@ namespace Evaveo.MRKit.Content
             if (string.IsNullOrEmpty(name)) return;
             var key = ContentKeys.Global(name);
             if (m_State.Get(key) == (string.IsNullOrEmpty(value) ? null : value)) return;
+            m_Announced[key] = string.IsNullOrEmpty(value) ? null : value;
             m_State.Set(key, value);
             Fire(ContentVocabulary.StateChanged, ("global", name), ("value", value));
+        }
+
+        /// <summary>
+        /// Une clé d'état a changé hors du scénario (curseur d'époques, autre module, demande d'un participant) : un état
+        /// global ou d'entité lève <c>stateChanged</c> comme s'il venait d'une action. Une valeur déjà annoncée est ignorée
+        /// (l'écho de ce que le scénario vient d'écrire).
+        /// </summary>
+        public void ExternalChange(string key, string value)
+        {
+            if (string.IsNullOrEmpty(value)) value = null;
+            var global = ContentKeys.TryGlobal(key, out var name);
+            var entity = !global && ContentKeys.TryStateEntity(key, out var id) ? id : null;
+            if (!global && entity == null) return;
+            if (m_Announced.TryGetValue(key, out var last) && last == value) return;
+            m_Announced[key] = value;
+            if (global) Fire(ContentVocabulary.StateChanged, ("global", name), ("value", value));
+            else Fire(ContentVocabulary.StateChanged, ("entity", entity), ("value", value));
+        }
+
+        // ----------------------------------------------------------------------------------- pas autonomes
+        ContentStep SyncAuto()
+        {
+            var step = m_Doc.Scenario.FindStep(m_State.Get(ContentKeys.Step));
+            var id = step?.Id;
+            if (m_AutoStep != id)   // reprise d'hôte, état posé d'ailleurs : on suit ce pas depuis maintenant
+            {
+                m_AutoStep = id;
+                m_AutoWaitDone = step?.Auto?.After == null;
+                m_AutoSeen.Clear();
+            }
+            return step;
+        }
+
+        /// <summary>
+        /// À appeler à chaque image sur le casque qui a la main : un pas <c>auto</c> prêt (guides muets, pas de média en
+        /// lecture, déclencheur « after » vu, pas de présentateur ou <c>when: always</c>) programme le suivant
+        /// (<see cref="ContentKeys.AutoNext"/>, horloge partagée) puis y passe. Vrai si le pas a changé.
+        /// </summary>
+        public bool Tick()
+        {
+            var step = SyncAuto();
+            var auto = step?.Auto;
+            var ready = auto != null
+                        && (auto.Always || m_State.Get(ContentKeys.Lead) != "1")
+                        && m_AutoWaitDone
+                        && auto.Points.All(m_AutoSeen.Contains)
+                        && string.IsNullOrEmpty(m_State.Get(ContentKeys.Speaker))
+                        && m_State.Get(ContentKeys.Playing) != "1";
+            var due = ContentNumbers.Long(m_State.Get(ContentKeys.AutoNext));
+            if (!ready)
+            {
+                if (due > 0) m_State.Set(ContentKeys.AutoNext, null);
+                return false;
+            }
+            var now = m_State.NowMs;
+            if (due <= 0)
+            {
+                m_State.Set(ContentKeys.AutoNext, (now + (long)(auto.Delay * 1000f)).ToString(CultureInfo.InvariantCulture));
+                return false;
+            }
+            if (now < due) return false;
+            m_State.Set(ContentKeys.AutoNext, null);
+            Move(+1);
+            return true;
         }
 
         // ---------------------------------------------------------------------------------------------- outils

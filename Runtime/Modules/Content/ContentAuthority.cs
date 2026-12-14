@@ -18,6 +18,14 @@ namespace Evaveo.MRKit.Content
         /// </summary>
         public static bool AcceptFromParticipant(string key) => !ContentKeys.IsContentKey(key);
 
+        /// <summary>
+        /// Idem, session menée ou non : **sans présentateur** (<paramref name="led"/> faux), un participant peut aussi
+        /// changer un état global ou d'entité (curseur d'époques, interrupteur) ; ses gestes (toucher, bouton, réponse)
+        /// passent par une ligne à l'hôte, qui joue le scénario.
+        /// </summary>
+        public static bool AcceptFromParticipant(string key, bool led) =>
+            AcceptFromParticipant(key) || (!led && (ContentKeys.TryGlobal(key, out _) || ContentKeys.TryStateEntity(key, out _)));
+
         /// <summary>La valeur est-elle possible pour ce contenu (pas, entité, état connus) ? Vide est toujours possible.</summary>
         public static bool IsValid(ContentDocument doc, string key, string value)
         {

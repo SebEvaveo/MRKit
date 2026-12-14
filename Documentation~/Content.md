@@ -49,7 +49,7 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
   (refusée tant qu'il n'y a pas d'interpréteur). Sans `entity`, une action vise l'entité du pas ou du déclencheur.
 - **Variables** : `$entity`, `$step`, `$focus`, `$panel`.
 - **Conditions** (`if`, sur une règle ou une action ; `"!x"` = différent de x, `"!"` = non vide) : égalités sur `step`, `focus`, `panel`, `media`, `playing`, `zoom`, `mode`,
-  `filter`, `quiz`, `role` (`presenter` / `guest`), `state.<entité>`, `global.<nom>`. Vide = « rien ».
+  `filter`, `quiz`, `role` (`presenter` / `guest`), `lead` (`1` / `0`), `state.<entité>`, `global.<nom>`. Vide = « rien ».
 
 ## Points, fiche, quiz
 
@@ -139,6 +139,28 @@ le nom d'une piste `EvaboxVisemeTrack` (suffixe `_Visemes` facultatif).
 Play sans `XpBootstrap`, sur ce poste seul (état en mémoire), avec les guides et les états ; panneau à l'écran :
 pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_Board`) est cherché dans toute la scène.
 
+## Séance sans présentateur : déroulé autonome (2026-12-14)
+
+- **Qui mène** : clé `xp.lead`, écrite par l'hôte (ou le casque seul) : « 1 » si l'hôte a **choisi** le rôle de
+  présentateur (`XpContext.ChosePresenter`), « 0 » sinon — casque seul, groupe de participants (l'hôte est élu parmi
+  eux), fiche réseau en **rôle unique** (`NetConfig.m_SingleRole` : un seul bouton à l'accueil, qui rejoint le groupe).
+  Si le présentateur part, l'hôte repris publie « 0 » et le déroulé continue seul ; à son retour il reprend la main.
+  Condition `lead` (`"if": { "lead": "0" }`) pour écrire ce qui ne se fait que sans présentateur.
+- **Pas autonome** : `"auto": { "points": ["D02", "D03"], "after": "select", "delay": 2, "when": "unled" }` sur un
+  pas. Le pas avance **après une interaction** (sans `after` ni `points`, il avance dès le silence) : `after` = un déclencheur pendant le pas (`select` : un point touché,
+  `quizAnswered` : une réponse), `points` = chacun de ces points vu (sélectionné) pendant le pas ; puis, quand plus aucun
+  guide ne parle et qu'aucun média ne joue, le pas suivant part après `delay` secondes (clé `xp.anext`, horloge partagée ; une nouvelle réplique annule). `when` :
+  `unled` (défaut, seulement sans présentateur) ou `always`. Un présentateur fait toujours avancer à la main.
+- **Gestes des participants** : sans présentateur, toucher un point, un bouton ou une réponse au quiz part en ligne
+  `XG|…` vers l'hôte (`ContentGestures`), qui le joue ; ils peuvent aussi changer un état global ou d'entité (curseur
+  d'époques). `"participants": "act"` en tête du contenu : pareil même quand un présentateur mène (sinon ils regardent).
+  Sans présentateur, chaque casque a le rôle `presenter` pour les conditions et les boutons.
+- **États changés d'ailleurs** : un état global ou d'entité écrit hors du scénario (frise Plateau 3D, autre module,
+  participant) lève `stateChanged` comme une action (une valeur déjà annoncée n'est pas relancée).
+- **Points d'un autre module** : un module qui publie `IPointSelection` (la visite Plateau 3D) fait un `select` de
+  l'entité du même id quand on ouvre un point (ex. entité `D01`, sans `poi`, pour réagir au point D01 du pack).
+- Les guides se relisent une fois par image (une réplique s'écrit en plusieurs clés).
+
 ## Panneau de contrôle
 
 `controlPanel` (une barre) et / ou `controlPanels` (liste, une barre chacun) : `bar` (chemin d'une barre `MRTabBar` dans la maquette, ou `DataXpContent.m_ControlBar`), `buttons` :
@@ -177,7 +199,7 @@ Aucune : le contenu commence au `Begin` du bootstrap.
 | `Evaveo.MRKit.Content.Unity` | `ContentConfig`, `ContentModule`, `DataXpContent`, `ContentRuntime`, `XpContextContentState`, `ContentGuideView`, `IContentSpeaker`, `ContentLocalPreview` |
 | `Evaveo.MRKit.Content.Evabox` (si Evabox, `MRKIT_EVABOX`) | `EvaboxContentSpeaker` |
 
-Tests : `--filter Evaveo.MRKit.Content`.
+Tests : `--filter Evaveo.MRKit.Content` (dont `AutonomousTests`).
 
 ## Paquets requis
 

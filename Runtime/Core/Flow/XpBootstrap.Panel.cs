@@ -113,8 +113,18 @@ namespace Evaveo.MRKit.Flow
 
         void BindWelcome(VisualElement root)
         {
-            Bind(root, "role-admin", m_Roles?.HostLabel, () => m_Roles?.Choose(NetRole.Host));
-            Bind(root, "role-participant", m_Roles?.ParticipantLabel, () => m_Roles?.Choose(NetRole.Participant));
+            if (m_Roles != null && m_Roles.SingleRole)
+            {
+                // Sans présentateur : un seul bouton (libellé du premier rôle) qui rejoint le groupe ; l'hôte est élu
+                // parmi les participants et ne mène pas la séance (XpContext.ChosePresenter faux).
+                if (root.Q<Button>("role-admin") is { } admin) admin.style.display = DisplayStyle.None;
+                Bind(root, "role-participant", m_Roles.HostLabel, () => m_Roles?.Choose(NetRole.Participant));
+            }
+            else
+            {
+                Bind(root, "role-admin", m_Roles?.HostLabel, () => m_Roles?.Choose(NetRole.Host));
+                Bind(root, "role-participant", m_Roles?.ParticipantLabel, () => m_Roles?.Choose(NetRole.Participant));
+            }
             Bind(root, "corners-restart", null, () => m_Coloc?.RestartCorners());
             if (root.Q<Label>("title") is { } title)
                 title.text = m_Definition.DisplayName;

@@ -41,11 +41,23 @@ namespace Evaveo.MRKit.Content
             m_Runtime.Changed += OnChanged;
         }
 
+        bool m_Dirty;
+
+        // Une réplique s'écrit en plusieurs clés (guide, réplique, file, début) : lue au milieu, elle mélange l'ancien et le
+        // nouveau guide. On note le changement et on relit une fois par image (Tick), quand l'état est complet.
         void OnChanged(string key, string value)
         {
             if (key == ContentKeys.Speaker || key == ContentKeys.Line || key == ContentKeys.LineStart ||
                 key.StartsWith(ContentKeys.Visible(string.Empty)))
-                Refresh();
+                m_Dirty = true;
+        }
+
+        /// <summary>Une fois par image (<c>DataXpContent</c>) : applique ce qui a changé.</summary>
+        public void Tick()
+        {
+            if (!m_Dirty) return;
+            m_Dirty = false;
+            Refresh();
         }
 
         void Refresh()

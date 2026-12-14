@@ -74,6 +74,7 @@ namespace Evaveo.MRKit.Content
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
         bool m_Begun;
+        Evaveo.MRKit.Core.Modules.IPointSelection m_PointSource;
 
         /// <summary>Le contenu en cours ; null avant <see cref="Begin"/> ou si le contenu est illisible.</summary>
         public ContentRuntime Runtime { get; private set; }
@@ -103,6 +104,15 @@ namespace Evaveo.MRKit.Content
             m_Runner.Problem += p => MRKitLog.Warn("Content : " + p);
             Runtime = new ContentRuntime(doc, router, m_Runner, () => ContentAuthority.CanAct(IsPresenter, router.IsFree), anchors);
             if (ctx.Services != null && !ctx.Services.TryGet<ContentRuntime>(out _)) ctx.Services.Register(Runtime);
+            // Sans présentateur (ou participants qui agissent) : les gestes d'un participant partent à l'hôte.
+            Runtime.Forward = line => ParticipantsAct && m_Ctx != null && m_Ctx.SendLine(line);
+            ctx.RouteExtra((peer, line) =>
+            {
+                if (Runtime == null || !ContentGestures.TryDecode(line, out _, out _, out _)) return false;
+                if (ParticipantsAct) Runtime.ApplyGesture(line);   // sinon : présentateur, le participant regarde
+                return true;
+            });
+            HookPointSource();
 
             var texts = new ContentTexts(string.IsNullOrEmpty(doc.Texts) ? ctx.Definition.Id : doc.Texts);
             var viewProblems = new List<string>();
@@ -132,7 +142,7 @@ namespace Evaveo.MRKit.Content
                     if (bar == null) viewProblems.Add($"controlPanel : barre « {controls.Bar} » introuvable dans la maquette.");
                 }
                 if (bar != null && theme != null) MRThemes.Apply(bar.gameObject, theme);
-                m_ControlViews.Add(new ContentControlView(Runtime, controls, bar, texts, () => IsPresenter, Role));
+                m_ControlViews.Add(new ContentControlView(Runtime, controls, bar, texts, () => IsPresenter || !Led, Role));
             }
             foreach (var p in viewProblems) MRKitLog.Warn("Content : " + p);
             var zoom = ctx.Board != null ? ctx.Board.GetComponentInChildren<IBoardFocus>(true) : null;
@@ -159,7 +169,46 @@ namespace Evaveo.MRKit.Content
             StartIfPresenter();
         }
 
-        string Role() => IsPresenter ? "presenter" : "guest";
+        /// <summary>
+        /// Rôle pour les conditions (<c>role</c>) et les boutons : sans présentateur, chaque casque est traité comme
+        /// présentateur (boutons, points) ; ses gestes passent par l'hôte quand il n'a pas la main.
+        /// </summary>
+        string Role() => IsPresenter || !Led ? "presenter" : "guest";
+
+        /// <summary>Un présentateur mène la séance (clé <see cref="ContentKeys.Lead"/>, écrite par l'hôte).</summary>
+        bool Led => m_Shared != null && m_Shared.Get(ContentKeys.Lead) == "1";
+
+        /// <summary>Les gestes des participants comptent : sans présentateur, ou contenu <c>"participants": "act"</c>.</summary>
+        bool ParticipantsAct => !Led || (Runtime != null && Runtime.Document.ParticipantsAct);
+
+        /// <summary>Hôte ou seul : publie si un présentateur mène (il a choisi ce rôle).</summary>
+        void PublishLead()
+        {
+            if (m_Shared == null || m_Ctx == null || m_Ctx.IsParticipant) return;
+            var lead = m_Ctx.ChosePresenter ? "1" : "0";
+            if (m_Shared.Get(ContentKeys.Lead) != lead) m_Shared.Set(ContentKeys.Lead, lead);
+        }
+
+        /// <summary>Points d'un autre module (visite Plateau 3D) : un point ouvert = <c>select</c> de l'entité du même id.</summary>
+        void HookPointSource()
+        {
+            if (m_PointSource != null || m_Ctx?.Services == null) return;
+            if (!m_Ctx.Services.TryGet(out m_PointSource)) return;
+            m_PointSource.PointSelected += OnPointSelected;
+        }
+
+        void OnPointSelected(string id)
+        {
+            if (Runtime != null && Runtime.Has(id)) Runtime.Select(id);
+        }
+
+        void Update()
+        {
+            if (Runtime == null) return;
+            HookPointSource();
+            Runtime.Tick();
+            m_GuideView?.Tick();
+        }
 
         void LateUpdate()
         {
@@ -184,6 +233,7 @@ namespace Evaveo.MRKit.Content
 
         void OnRoleChanged(NetRole role)
         {
+            PublishLead();
             StartIfPresenter();
             m_Points?.Refresh();
             foreach (var v in m_ControlViews) v.Refresh();
@@ -193,15 +243,19 @@ namespace Evaveo.MRKit.Content
         void StartIfPresenter()
         {
             if (m_Begun || !IsPresenter) return;
+            PublishLead();
             m_Begun = true;
             m_Runner.Begin();
         }
 
-        public bool Validate(string key, string value) => ContentAuthority.AcceptFromParticipant(key);
+        public bool Validate(string key, string value) => ContentAuthority.AcceptFromParticipant(key, !ParticipantsAct);
 
         public void End()
         {
             if (m_Ctx != null) m_Ctx.RoleChanged -= OnRoleChanged;
+            if (m_PointSource != null) m_PointSource.PointSelected -= OnPointSelected;
+            m_PointSource = null;
+            m_Ctx?.RouteExtra(null);
             foreach (var v in m_ControlViews) v.Dispose();
             m_ControlViews.Clear();
             m_StateView?.Dispose();

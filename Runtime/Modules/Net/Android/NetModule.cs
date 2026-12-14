@@ -85,6 +85,7 @@ namespace Evaveo.MRKit.Net
 
         public string HostLabel => m_Config?.AdminRole.Label;
         public string ParticipantLabel => m_Config?.ParticipantRole.Label;
+        public bool SingleRole => m_Config != null && m_Config.SingleRole;
         public void Choose(NetRole role) => m_Step.Choose(role);
     }
 }
