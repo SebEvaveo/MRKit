@@ -19,3 +19,15 @@ Pose le plateau de l'XP sur la table scannée (mis à la taille du dessus), sino
 ## Paquets requis
 
 Requiert le module `Space`.
+
+## Plongée à l'échelle : `BoardDive` (2026-12-14)
+
+Sur la racine du plateau. `DiveAt(repère)` : la maquette (`m_Content`, pas la racine qui porte guides et panneaux)
+grandit de `m_Scale` (le dénominateur de l'échelle : 830 pour 1:830) autour d'un repère posé dans la maquette, en
+`m_Duration` secondes, et le repère vient sous les pieds du joueur (sol : `m_Floor`, sinon l'origine du `XROrigin`, sinon
+`m_EyeHeight` sous la caméra), tourné vers son regard (`m_FaceMarker`). `Surface()` la ramène sur la table. Pendant la
+plongée : `m_HideDuring` cachés, découpe de la table coupée (`_GMBoardClipOn`), plan lointain à `m_FarClip`.
+
+Avec une XP en données : un objet hors de la maquette porte un `StateTarget` (valeurs `off` / `on`, `Entered` →
+`Surface` / `DiveAt(repère)`), ancrage d'une entité à états avec `selectToggles` et un `poi` : toucher le point plonge,
+le retoucher remonte, pour tout le groupe (état partagé ; chacun plonge à sa place). Exemple : GalloRomaine, `d01_plongee`.
