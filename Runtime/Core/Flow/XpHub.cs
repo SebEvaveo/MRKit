@@ -27,6 +27,12 @@ namespace Evaveo.MRKit.Flow
 
         public static bool CanReturn => !string.IsNullOrEmpty(HubScene);
 
+        /// <summary>
+        /// Une barre de l'XP porte déjà le retour au Hub (bouton <c>hub</c> du <c>controlPanel</c>) : pas de panneau
+        /// séparé au coin du plateau. Posé par la barre, retiré quand elle disparaît.
+        /// </summary>
+        public static bool InBar;
+
         static AsyncOperationHandle s_XpScene;
 
         /// <summary>La bibliothèque va ouvrir une XP : elle note sa scène (et la poignée de la scène chargée, libérée au retour).</summary>
@@ -61,7 +67,7 @@ namespace Evaveo.MRKit.Flow
         /// </summary>
         public static MRButtonPanel SpawnButton(Transform board)
         {
-            if (!CanReturn) return null;
+            if (!CanReturn || InBar) return null;
             var prefab = Resources.Load<GameObject>(ButtonResource);
             var panel = XrUiSetup.SpawnPanel(prefab, PanelName, 0.45f, 0.3f, "hub");
             if (panel == null) return null;

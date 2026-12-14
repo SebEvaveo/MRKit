@@ -383,6 +383,15 @@
     -unity-font-style: bold;
 }
 
+/* Consigne au-dessus des onglets (MRTabBar.SetHint) */
+.mr-tabbar-hint {
+    font-size: 28px;
+    color: var(--mr-text);
+    -unity-text-align: middle-center;
+    padding: 6px 16px 10px 16px;
+    margin: 0;
+}
+
 /* Boussole et soleil (MRCompass) */
 .mr-compass {
     flex-grow: 1;

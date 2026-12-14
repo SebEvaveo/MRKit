@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Evaveo.MRKit.Core.Modules;
+using Evaveo.MRKit.Flow;
 using Evaveo.MRKit.UI;
 
 namespace Evaveo.MRKit.Content
@@ -23,6 +24,8 @@ namespace Evaveo.MRKit.Content
         public Action<bool> SetMuted;
         List<ContentControls.Button> m_Shown = new List<ContentControls.Button>();
         string m_Signature;
+        string m_Hint;
+        bool m_HubInBar;
 
         public ContentControlView(ContentRuntime runtime, ContentControls controls, MRTabBar bar, ContentTexts texts,
             Func<bool> presenter, Func<string> role)
@@ -35,6 +38,8 @@ namespace Evaveo.MRKit.Content
             m_Role = role;
             if (m_Bar == null || m_Controls == null) return;
             m_Bar.TabSelected += OnTab;
+            m_HubInBar = m_Controls.Has(ContentControls.HubId) && XpHub.CanReturn;
+            if (m_HubInBar) XpHub.InBar = true;   // pas de panneau « Retour au Hub » séparé
             m_Runtime.Changed += OnChanged;
             TextSources.Changed += Rebuild;
             Refresh();
@@ -51,7 +56,14 @@ namespace Evaveo.MRKit.Content
                 Dispose();
                 return;
             }
+            var hint = m_Controls.HintFor(m_Runtime.State, m_Role());
+            if (hint != m_Hint)
+            {
+                m_Hint = hint;
+                m_Bar.SetHint(string.IsNullOrEmpty(hint) ? null : m_Texts.Get(hint, hint));
+            }
             var shown = m_Controls.Visible(m_Runtime.State, m_Presenter(), m_Runtime.CanAct, m_Role());
+            shown.RemoveAll(b => b.Id == ContentControls.HubId && !XpHub.CanReturn);
             var active = -1;
             for (var i = 0; i < shown.Count; i++)
                 if (shown[i].Active != null && ContentConditions.Holds(shown[i].Active, m_Runtime.State, m_Role()))
@@ -78,10 +90,12 @@ namespace Evaveo.MRKit.Content
             var tabs = new List<MRTabBar.Tab>();
             foreach (var b in m_Shown)
             {
-                var label = b.Id == "mute" && Muted != null && Muted() ? m_Texts.Get("btn.unmute", "Son") : m_Texts.Get(b.Label, b.Id);
+                var label = b.Id == ContentControls.MuteId && Muted != null && Muted() ? m_Texts.Get("btn.unmute", "Son")
+                    : b.Id == ContentControls.HubId ? m_Texts.Get(b.Label, XpHub.ReturnLabel)
+                    : m_Texts.Get(b.Label, b.Id);
                 tabs.Add(new MRTabBar.Tab { Label = label, Class = b.Class });
             }
-            var show = tabs.Count > 0;
+            var show = tabs.Count > 0 || !string.IsNullOrEmpty(m_Hint);
             if (m_Bar.gameObject.activeSelf != show) m_Bar.gameObject.SetActive(show);
             if (show) m_Bar.SetTabs(tabs, active);
         }
@@ -90,7 +104,12 @@ namespace Evaveo.MRKit.Content
         {
             if (index < 0 || index >= m_Shown.Count) return;
             var id = m_Shown[index].Id;
-            if (id == "mute" && SetMuted != null && Muted != null)
+            if (id == ContentControls.HubId)
+            {
+                XpHub.Return();   // ce casque seul : chacun rentre quand il veut
+                return;
+            }
+            if (id == ContentControls.MuteId && SetMuted != null && Muted != null)
             {
                 SetMuted(!Muted());
                 m_Signature = null;
@@ -104,6 +123,11 @@ namespace Evaveo.MRKit.Content
 
         public void Dispose()
         {
+            if (m_HubInBar)
+            {
+                XpHub.InBar = false;
+                m_HubInBar = false;
+            }
             TextSources.Changed -= Rebuild;
             m_Runtime.Changed -= OnChanged;
             if ((object)m_Bar == null || m_Controls == null) return;

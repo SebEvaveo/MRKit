@@ -164,10 +164,15 @@ pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_
 ## Panneau de contrôle
 
 `controlPanel` (une barre) et / ou `controlPanels` (liste, une barre chacun) : `bar` (chemin d'une barre `MRTabBar` dans la maquette, ou `DataXpContent.m_ControlBar`), `buttons` :
+
 `id`, `label` (clé, défaut `btn.<id>`), `for` (`presenter` par défaut, ou `actors` = qui peut agir), `when` (condition :
 montré), `active` (condition : allumé), `class` (style du thème). Un appui = déclencheur `button`. Barre cachée sans
 bouton ; panneaux (barre, fiche) au thème de la fiche. Bouton réservé `mute` : local, coupe / remet le son sur ce
 casque (libellés `btn.mute` / `btn.unmute`). Un `PoiPath` posé dans la maquette relie les points des pas visibles.
+
+- `hints` : `[{ "when": {condition}, "text": "clé" }]` — ligne de consigne au-dessus des boutons, la première dont la condition tient (aucune = cachée).
+- Ids réservés : `mute` (son de ce casque) et `hub` (retour au Hub, ce casque seul ; montré seulement pour une XP ouverte depuis le Hub, et le panneau « Retour au Hub » séparé n'est alors plus posé).
+- Une époque, un chapitre : un bouton par valeur, `active: {"global.<clé>": "<valeur>"}`, et une règle `button` qui fait `goToStep`.
 
 ## État
 

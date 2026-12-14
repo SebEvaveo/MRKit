@@ -39,6 +39,10 @@ namespace Evaveo.MRKit.Plateau3D
         [SerializeField] GameObject m_PanelPrefab;
         [Tooltip("Point d'intérêt du Kit (Kit/Poi/Prefabs/PF_PoiPoint).")]
         [SerializeField] PoiPoint m_PoiPrefab;
+        [Tooltip("Montrer le menu des parcours (packs). Décoché : le premier pack s'applique, sans panneau (une barre de l'XP mène).")]
+        [SerializeField] bool m_ShowMenu = true;
+        [Tooltip("Montrer la frise des époques. Décoché : l'XP met les époques ailleurs (ex. sa barre de contrôle).")]
+        [SerializeField] bool m_ShowTimeline = true;
         [SerializeField] VisualTreeAsset m_MenuScreen;
         [SerializeField] VisualTreeAsset m_TimelineScreen;
         [SerializeField] VisualTreeAsset m_CartelScreen;
@@ -218,8 +222,10 @@ namespace Evaveo.MRKit.Plateau3D
                 m_WindowHalf = frame.HalfSize;
             }
             var theme = m_Theme != null ? m_Theme : ctx?.Definition != null ? ctx.Definition.Theme : null;
-            m_Menu = Spawn("Plateau3D Menu", m_MenuScreen, m_MenuDistance, m_MenuSide, m_MenuEyeOffset, theme, out m_MenuRoot);
-            m_Timeline = Spawn("Plateau3D Frise", m_TimelineScreen, m_TimelineDistance, m_TimelineSide, m_TimelineEyeOffset, theme, out m_TimelineRoot);
+            m_MenuRoot = null;
+            m_Menu = !m_ShowMenu ? null : Spawn("Plateau3D Menu", m_MenuScreen, m_MenuDistance, m_MenuSide, m_MenuEyeOffset, theme, out m_MenuRoot);
+            m_TimelineRoot = null;
+            m_Timeline = !m_ShowTimeline ? null : Spawn("Plateau3D Frise", m_TimelineScreen, m_TimelineDistance, m_TimelineSide, m_TimelineEyeOffset, theme, out m_TimelineRoot);
             m_Cartel = Spawn("Plateau3D Cartel", m_CartelScreen, m_CartelDistance, m_CartelSide, m_CartelEyeOffset, theme, out m_CartelRoot);
             if (m_Timeline != null && !DesktopMode.FlatScreen)
                 MRGrabbablePanel.RootOf(m_Timeline).localScale *= m_TimelineScale;

@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Table (2026-12-14) : `BoardDiveMarker` sur un repère de plongée : facteur de plongée et facteur des personnages propres à cet endroit (sinon ceux de `BoardDive`).
+- Plateau3D (2026-12-14) : `Plateau3DVisit.m_ShowMenu` / `m_ShowTimeline` : menu des parcours et frise désactivables (l'XP les met dans sa barre ; le premier pack s'applique).
+- Content / UI (2026-12-14) : **barre contextuelle unique** : `controlPanel.hints` (consigne selon une condition, `MRTabBar.SetHint`, classe `mr-tabbar-hint`) ; bouton réservé `hub` (retour au Hub sur ce casque, montré seulement si l'XP vient du Hub, remplace le panneau séparé : `XpHub.InBar`).
 - Table (2026-12-14) : `BoardDive` : `m_Oversized` / `m_OversizedFactor`, personnages grossis sur la table ramenés à taille réelle pendant la plongée ; le facteur de plongée se règle sur l'échelle des modèles autour du repère, pas sur celle du plan.
 - Poi / Plateau3D (2026-12-14) : points au sol cachés par un modèle : liste `m_PoiRaised` de `Plateau3DVisit` (ancrage, hauteur), la tige s'allonge (`PoiPoint.SetMinDotHeight`), plafonnée à ce que l'ancrage montre à l'époque.
 - Table (2026-12-14) : **plongée à l'échelle** `BoardDive` : la maquette grandit autour d'un repère jusqu'à l'échelle réelle (facteur réglable), le repère vient sous les pieds du joueur ; objets cachés, découpe de la table coupée et plan lointain repoussé pendant la plongée ; `DiveAt(repère)` / `Surface()`, à brancher sur un état du contenu (`StateTarget`).

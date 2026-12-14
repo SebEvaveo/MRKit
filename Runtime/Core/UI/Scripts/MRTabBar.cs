@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -74,7 +74,12 @@ namespace Evaveo.MRKit.UI
             }
         }
 
+        [Header("Consigne")]
+        [Tooltip("Ligne de consigne au-dessus des onglets (vide = cachée). Remplie par le code (SetHint) ou ici.")]
+        [SerializeField] string m_Hint = "";
+
         UIDocument m_Document;
+        Label m_HintLabel;
         readonly List<Button> m_Buttons = new();
         Button m_Toggle;
         VisualElement m_Panel;
@@ -131,6 +136,20 @@ namespace Evaveo.MRKit.UI
             Build();
         }
 
+        /// <summary>Ligne de consigne au-dessus des onglets (classe <c>mr-tabbar-hint</c>) ; vide ou null = cachée.</summary>
+        public void SetHint(string hint)
+        {
+            m_Hint = hint ?? "";
+            ApplyHint();
+        }
+
+        void ApplyHint()
+        {
+            if (m_HintLabel == null) return;
+            m_HintLabel.text = m_Hint;
+            m_HintLabel.style.display = string.IsNullOrEmpty(m_Hint) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
         /// <summary>Change l'onglet actif ; <paramref name="notify"/> lève aussi <see cref="TabSelected"/>.</summary>
         public void SetActive(int index, bool notify = false)
         {
@@ -150,6 +169,16 @@ namespace Evaveo.MRKit.UI
             row.Clear();
             m_Buttons.Clear();
             m_Panel = root.Q<VisualElement>("panel");
+            m_HintLabel = root.Q<Label>("hint");
+            if (m_HintLabel == null && m_Panel != null)
+            {
+                m_HintLabel = new Label { name = "hint", pickingMode = PickingMode.Ignore };
+                m_HintLabel.AddToClassList("mr-tabbar-hint");
+                m_HintLabel.style.whiteSpace = WhiteSpace.Normal;
+                m_HintLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+                m_Panel.Insert(0, m_HintLabel);
+            }
+            ApplyHint();
             m_Toggle = new Button(() => SetExpanded(!m_Expanded)) { text = "" };
             m_Toggle.AddToClassList("mr-tab");
             m_Toggle.AddToClassList("mr-tab--toggle");

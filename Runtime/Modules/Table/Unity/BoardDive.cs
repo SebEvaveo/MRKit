@@ -52,6 +52,8 @@ namespace Evaveo.MRKit.Table
         Vector3 m_RestScale;
         bool m_HasRest;
         Transform m_Marker;
+        float m_DiveScale = 830f;       // facteur de la plongée en cours (repère, sinon m_Scale)
+        float m_DiveOversized = 1f;
         Vector3 m_MarkerLocal;    // repère dans l'espace de la maquette au repos
         Vector3 m_MarkerStart;    // repère en monde au départ
         Vector3 m_Target;         // sous les pieds du joueur
@@ -94,6 +96,9 @@ namespace Evaveo.MRKit.Table
             }
             Pose(0f);   // mesures sur la maquette au repos
             m_Marker = marker;
+            var settings = marker.GetComponent<BoardDiveMarker>();
+            m_DiveScale = settings != null && settings.Scale >= 1f ? settings.Scale : m_Scale;
+            m_DiveOversized = settings != null && settings.OversizedFactor > 0f ? settings.OversizedFactor : m_OversizedFactor;
             m_MarkerLocal = c.InverseTransformPoint(marker.position);
             m_MarkerStart = marker.position;
             var cam = m_Camera.transform;
@@ -134,7 +139,7 @@ namespace Evaveo.MRKit.Table
             var s = Mathf.SmoothStep(0f, 1f, t);
             // Points d'intérêt posés dans la maquette : réduits à rien (ils grossiraient avec elle et barreraient la vue).
             foreach (var (item, scale, point) in m_Resized)
-                if (item != null) item.localScale = scale * (point ? (1f - s) / Mathf.Pow(m_Scale, s) : Mathf.Pow(m_OversizedFactor, s));
+                if (item != null) item.localScale = scale * (point ? (1f - s) / Mathf.Pow(m_DiveScale, s) : Mathf.Pow(m_DiveOversized, s));
             if (s <= 0f || m_Marker == null)
             {
                 c.localPosition = m_RestPos;
@@ -143,7 +148,7 @@ namespace Evaveo.MRKit.Table
                 return;
             }
             // Échelle en progression géométrique (la descente paraît régulière), le repère glisse de sa place vers les pieds.
-            var k = Mathf.Pow(m_Scale, s);
+            var k = Mathf.Pow(m_DiveScale, s);
             var parent = c.parent;
             var parentRot = parent != null ? parent.rotation : Quaternion.identity;
             var worldRest = parentRot * m_RestRot;
