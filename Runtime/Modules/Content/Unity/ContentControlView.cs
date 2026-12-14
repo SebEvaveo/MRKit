@@ -87,6 +87,7 @@ namespace Evaveo.MRKit.Content
                 Dispose();   // barre détruite (sortie du Play) : plus rien à remplir
                 return;
             }
+            m_Bar.SetHint(string.IsNullOrEmpty(m_Hint) ? null : m_Texts.Get(m_Hint, m_Hint));   // retraduite avec les boutons
             var tabs = new List<MRTabBar.Tab>();
             foreach (var b in m_Shown)
             {

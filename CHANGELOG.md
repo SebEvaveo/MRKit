@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-14) : la consigne de la barre est retraduite avec les boutons (elle restait sur sa clé si les textes arrivaient après).
 - Table (2026-12-14) : `BoardDive` journalise chaque plongée (facteur, hauteur caméra, sol de la scène, yeux) pour contrôler la hauteur au casque.
 - Table (2026-12-14) : `BoardDiveMarker` sur un repère de plongée : facteur de plongée et facteur des personnages propres à cet endroit (sinon ceux de `BoardDive`).
 - Plateau3D (2026-12-14) : `Plateau3DVisit.m_ShowMenu` / `m_ShowTimeline` : menu des parcours et frise désactivables (l'XP les met dans sa barre ; le premier pack s'applique).
