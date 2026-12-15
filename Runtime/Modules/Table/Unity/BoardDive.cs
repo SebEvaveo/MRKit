@@ -129,7 +129,13 @@ namespace Evaveo.MRKit.Table
 
         void Update()
         {
-            if (m_Marker == null || Mathf.Approximately(m_T, m_Goal)) return;
+            if (m_Marker == null) return;
+            if (Mathf.Approximately(m_T, m_Goal))
+            {
+                // Remonté avant même d'avoir commencé à descendre : ce que la plongée cachait revient quand même.
+                if (m_T <= 0f && m_Entered) Leave();
+                return;
+            }
             m_T = Mathf.MoveTowards(m_T, m_Goal, Time.deltaTime / m_Duration);
             Pose(m_T);
             if (m_T <= 0f && m_Goal <= 0f) Leave();

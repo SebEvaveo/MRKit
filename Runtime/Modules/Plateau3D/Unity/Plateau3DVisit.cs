@@ -212,6 +212,11 @@ namespace Evaveo.MRKit.Plateau3D
             RefreshPois();
         }
 
+        public void CloseOpen()
+        {
+            if (m_Open != null || m_Selected != null) CloseCartel();
+        }
+
         /// <summary>Id du point ouvert sur ce casque (service <c>IPointSelection</c> : le scénario d'une XP en données y réagit).</summary>
         public event Action<string> PointSelected;
 

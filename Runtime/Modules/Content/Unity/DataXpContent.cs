@@ -239,6 +239,10 @@ namespace Evaveo.MRKit.Content
         {
             if (key == ContentKeys.Step || key == ContentKeys.Seen || key.StartsWith(ContentKeys.Pointing(string.Empty)))
                 m_AttentionDirty = true;
+            // Nouveau pas : le point resté ouvert (fenêtre, zoom) se ferme, on repart de la vue d'ensemble.
+            if (key == ContentKeys.Step && m_Ctx?.Services != null
+                && m_Ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointFilter>(out var points))
+                points.CloseOpen();
         }
 
         void OnPointSelected(string id)

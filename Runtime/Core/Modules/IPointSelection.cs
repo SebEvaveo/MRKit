@@ -22,6 +22,9 @@ namespace Evaveo.MRKit.Core.Modules
     {
         /// <summary>Ne montre que les points <paramref name="ids"/> (null : tous, comme sans filtre).</summary>
         void ShowOnly(ICollection<string> ids);
+
+        /// <summary>Ferme le point ouvert (fenêtre, zoom) : vue d'ensemble, ex. en entrant dans un autre pas.</summary>
+        void CloseOpen();
     }
 
     /// <summary>

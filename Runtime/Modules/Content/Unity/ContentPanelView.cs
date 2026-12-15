@@ -90,6 +90,18 @@ namespace Evaveo.MRKit.Content
             var entity = m_Runtime.State.Get(ContentKeys.Panel);
             var e = m_Runtime.Document.Find(entity);
             var spec = PanelSpec.Read(e);
+            // Quiz ouvert seul (openQuiz d'une entité sans fiche) : la fiche le montre, question et réponses.
+            if (spec == null)
+            {
+                var quizId = m_Runtime.State.Get(ContentKeys.Quiz);
+                var q = m_Runtime.Document.Find(quizId);
+                if (q != null && QuizSpec.Read(q) != null)
+                {
+                    entity = quizId;
+                    e = q;
+                    spec = PanelSpec.Read(q) ?? new PanelSpec { Title = "" };
+                }
+            }
             // Pendant une vidéo 360, la fiche s'efface (on est dans la vidéo).
             var media = MediaSpec.Read(m_Runtime.Document.Find(m_Runtime.State.Get(ContentKeys.Media)));
             if (spec == null || (media != null && media.Is360))

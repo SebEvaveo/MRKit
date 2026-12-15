@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-15) : un quiz ouvert seul (`openQuiz` d'une entité sans fiche) s'affiche dans la fiche ; nouveau pas = point ouvert fermé (`IPointFilter.CloseOpen`, implémenté par `Plateau3DVisit`).
+- Table (2026-12-15) : `BoardDive` remet ce que la plongée cachait même si on remonte avant le début de la descente (guides restés cachés).
 - Content (2026-12-14) : `DataXpContent.m_StepPointsOnly` (décoché : tous les points restent affichés, les `points` du pas ne servent qu'à la mise en avant et à `done`).
 - Content (2026-12-14) : `points` d'un pas (fil rouge, sans avancée automatique) : seuls montrés via `IPointFilter` (socle, implémenté par `Plateau3DVisit`), mis en avant jusqu'à vus, `xp.done` / condition `done` quand tous sont vus ; liste vide = aucun point.
 - DA Aquarelle (2026-12-14) : `_IgnoreBoardClip` : le matériau n'est pas coupé par la loupe du plateau (guides autour de la table).
