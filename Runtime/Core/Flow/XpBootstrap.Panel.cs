@@ -130,6 +130,11 @@ namespace Evaveo.MRKit.Flow
                 title.text = m_Definition.DisplayName;
         }
 
+        static void SetText(VisualElement root, string name, string text)
+        {
+            if (text != null && root.Q<Button>(name) is { } b && b.text != text) b.text = text;
+        }
+
         static void Bind(VisualElement root, string name, string label, System.Action click)
         {
             var button = root.Q<Button>(name);
@@ -148,9 +153,49 @@ namespace Evaveo.MRKit.Flow
             var direction = TextSources.Current.IsRtl ? LanguageDirection.RTL : LanguageDirection.LTR;
             if (root.languageDirection != direction)
                 root.languageDirection = direction;
-            Show(root, "roles", CurrentStepId == StartupStepIds.Role);
+            var atRole = CurrentStepId == StartupStepIds.Role;
+            // Libellés des rôles dans la langue choisie (posés une fois au premier dessin, avant le choix de langue).
+            if (atRole && m_Roles != null)
+            {
+                if (m_Roles.SingleRole) SetText(root, "role-participant", m_Roles.HostLabel);
+                else
+                {
+                    SetText(root, "role-admin", m_Roles.HostLabel);
+                    SetText(root, "role-participant", m_Roles.ParticipantLabel);
+                }
+            }
+            var choice = TextSources.Current as ILanguageChoice;
+            var askLanguage = atRole && m_ChooseLanguage && !m_LanguageChosen && choice != null && choice.CanChoose;
+            BuildLanguages(root, choice, askLanguage);
+            Show(root, "languages", askLanguage);
+            Show(root, "roles", atRole && !askLanguage);
             RefreshExits(root);
             Show(root, "corner-actions", NeedsCorners);
+        }
+
+        bool m_LanguageChosen;
+        bool m_LanguagesBuilt;
+
+        // Langues : un bouton par langue offerte, son nom écrit dans sa langue ; le choix fait apparaître les rôles.
+        void BuildLanguages(VisualElement root, ILanguageChoice choice, bool show)
+        {
+            var row = root.Q<VisualElement>("languages");
+            if (row == null)
+            {
+                if (show) m_LanguageChosen = true;   // panneau sans rangée de langues : rôles directement
+                return;
+            }
+            if (!show || (m_LanguagesBuilt && row.childCount > 0)) return;
+            m_LanguagesBuilt = true;
+            row.Clear();
+            foreach (var code in choice.Languages)
+            {
+                var c = code;
+                var button = new Button(() => { choice.Choose(c); m_LanguageChosen = true; m_Pipeline?.Relabel(); }) { text = choice.NativeName(c) };
+                button.AddToClassList("mr-button");
+                button.style.unityTextGenerator = TextGeneratorType.Advanced;
+                row.Add(button);
+            }
         }
 
         string m_ExitsShown;   // Exits last drawn on the welcome panel (ids), to rebuild only on change.
@@ -203,6 +248,12 @@ namespace Evaveo.MRKit.Flow
             var id = CurrentStepId;
             if (Running || id == "coloc")
                 return CornerMessage();
+            if (id == StartupStepIds.Role && m_ChooseLanguage && !m_LanguageChosen
+                && TextSources.Current is ILanguageChoice { CanChoose: true })
+                return L("kit.welcome.language");
+            // Rôle à choisir : la consigne dans la langue choisie (le texte de l'étape a été écrit avant le choix).
+            if (id == StartupStepIds.Role && m_Pipeline != null && m_Pipeline.CurrentState == StepState.Running)
+                return L("kit.welcome.role");
             return m_Pipeline != null ? m_Pipeline.StatusText : string.Empty;
         }
 

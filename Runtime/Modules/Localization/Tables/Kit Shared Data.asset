@@ -167,6 +167,18 @@ MonoBehaviour:
     m_Key: phone.corner2
     m_Metadata:
       m_Items: []
+  - m_Id: 10579326305599488
+    m_Key: kit.welcome.language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10579326334959616
+    m_Key: kit.role.presenter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10579326334959617
+    m_Key: kit.role.participant
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

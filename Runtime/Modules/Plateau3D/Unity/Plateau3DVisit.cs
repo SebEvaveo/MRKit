@@ -273,6 +273,7 @@ namespace Evaveo.MRKit.Plateau3D
             m_Board.EpochChanged += OnEpoch;
             if (m_Context != null)
                 m_Context.StateChanged += OnState;
+            Evaveo.MRKit.Core.Modules.TextSources.Changed += OnLanguage;
             var state = m_Context?.SharedState;
             if (state != null && state.TryGet(m_PackKey, out var shared) && IndexOf(shared) >= 0)
                 ApplyPack(IndexOf(shared));
@@ -281,8 +282,20 @@ namespace Evaveo.MRKit.Plateau3D
             RefreshTimeline();
         }
 
+        // Langue changée : les packs de cette langue, même parcours.
+        void OnLanguage()
+        {
+            if (m_Board == null) return;
+            var id = CurrentPack?.Id;
+            var before = m_PackData.Count > 0 ? string.Join("|", m_PackData.ConvertAll(p => p.Language)) : "";
+            Parse();
+            if (string.Join("|", m_PackData.ConvertAll(p => p.Language)) == before) return;
+            ApplyPack(id != null && IndexOf(id) >= 0 ? IndexOf(id) : (m_PackData.Count > 0 ? 0 : -1));
+        }
+
         public void End()
         {
+            Evaveo.MRKit.Core.Modules.TextSources.Changed -= OnLanguage;
             if (m_Board != null)
                 m_Board.EpochChanged -= OnEpoch;
             if (m_Context != null)
@@ -323,11 +336,17 @@ namespace Evaveo.MRKit.Plateau3D
         void Parse()
         {
             m_PackData.Clear();
+            // Un pack par parcours : celui de la langue courante (champ « langue ») s'il existe, sinon le premier lu.
+            var lang = Evaveo.MRKit.Core.Modules.TextSources.Language;
             foreach (var asset in m_Packs)
             {
                 if (asset == null) continue;
-                try { m_PackData.Add(Pack.Parse(asset.text)); }
-                catch (FormatException e) { Debug.LogError($"[Plateau3D] pack {asset.name} illisible : {e.Message}", this); }
+                Pack pack;
+                try { pack = Pack.Parse(asset.text); }
+                catch (FormatException e) { Debug.LogError($"[Plateau3D] pack {asset.name} illisible : {e.Message}", this); continue; }
+                var same = m_PackData.FindIndex(p => p.Id == pack.Id);
+                if (same < 0) m_PackData.Add(pack);
+                else if (!string.IsNullOrEmpty(lang) && pack.Language == lang && m_PackData[same].Language != lang) m_PackData[same] = pack;
             }
             m_FactsData = null;
             if (m_Facts != null)

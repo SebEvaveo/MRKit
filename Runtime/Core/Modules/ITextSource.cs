@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 
 namespace Evaveo.MRKit.Core.Modules
@@ -29,6 +30,20 @@ namespace Evaveo.MRKit.Core.Modules
     public interface ILanguageSource
     {
         string Language { get; }
+    }
+
+    /// <summary>
+    /// Choix de la langue par le visiteur (posé par le module de langues sur sa source de textes) : langues offertes,
+    /// nom de chacune dans sa propre langue, choix retenu. Lu par l'accueil pour proposer la langue avant le rôle.
+    /// </summary>
+    public interface ILanguageChoice
+    {
+        /// <summary>Plus d'une langue offerte et la fiche ne l'impose pas.</summary>
+        bool CanChoose { get; }
+        IReadOnlyList<string> Languages { get; }
+        /// <summary>Nom de la langue écrit dans cette langue (Français, English…).</summary>
+        string NativeName(string code);
+        void Choose(string code);
     }
 
     /// <summary>Sans module de langues : texte de repli, gauche à droite, rien à transformer.</summary>

@@ -4,6 +4,7 @@
     "references": [
         "Evaveo.MRKit.Content",
         "Evaveo.MRKit.Content.Unity",
+        "Evaveo.MRKit.Core",
         "Evabox.Runtime"
     ],
     "includePlatforms": [],

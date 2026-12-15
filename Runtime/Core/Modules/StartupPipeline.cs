@@ -131,6 +131,14 @@ namespace Evaveo.MRKit.Core.Modules
                 reason => OnFail(index, reason)));
         }
 
+        /// <summary>Langue changée : les sorties proposées reprennent leurs libellés (relus sur l'étape).</summary>
+        public void Relabel()
+        {
+            if (CurrentState != StepState.Failed || Current == null) return;
+            m_Offered = AllowedExits(Current);
+            Raise();
+        }
+
         void OnStatus(int index, string text)
         {
             if (index != m_Index) return;

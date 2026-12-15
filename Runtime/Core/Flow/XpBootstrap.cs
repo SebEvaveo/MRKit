@@ -30,6 +30,12 @@ namespace Evaveo.MRKit.Flow
         [SerializeField, Tooltip("Barre d'état du casque (PF_MRStatusBar) : messages et sorties du démarrage. Vide = pas de barre.")]
         Evaveo.MRKit.UI.MRStatusBar m_StatusBar;
 
+        [SerializeField, Tooltip("Plateau caché tant que le visiteur n'a pas choisi son rôle (le panneau d'accueil reste seul).")]
+        bool m_HideBoardUntilRole = true;
+
+        [SerializeField, Tooltip("Proposer la langue (s'il y en a plusieurs) sur le panneau d'accueil, avant le rôle.")]
+        bool m_ChooseLanguage = true;
+
         [SerializeField, Min(1f), Tooltip("Secondes sans fin ni échec d'une étape de démarrage avant d'en proposer les sorties.")]
         float m_StepStallSeconds = 20f;
 
@@ -237,6 +243,7 @@ namespace Evaveo.MRKit.Flow
 
         void OnDestroy()
         {
+            Evaveo.MRKit.Core.Modules.BoardVisibility.Hold(false);
             m_Started?.End();
             if (m_Definition != null && MRThemePalette.Current is { } p && p.Primary == m_Definition.Primary && p.Background == m_Definition.Background)
                 MRThemePalette.Clear();
@@ -282,12 +289,26 @@ namespace Evaveo.MRKit.Flow
             }
 
             m_Pipeline.Tick(Time.deltaTime);
+            UpdateBoardHold();
             if (m_Session != null)
                 m_Context.Role = m_Session.Role;   // Takeover / step-down: the election's role, as before.
             if (m_PendingContent != null)
                 StartContent();
 
             UpdatePanel();
+        }
+
+        bool m_RoleDone;
+
+        // Plateau retenu caché jusqu'au choix du rôle : relâché dès qu'une étape d'après la session tourne, ou à la fin.
+        void UpdateBoardHold()
+        {
+            if (!m_RoleDone)
+            {
+                var current = m_Pipeline.Current;
+                m_RoleDone = !m_HideBoardUntilRole || Running || (current != null && current.Phase > StartupPhase.Session);
+            }
+            Evaveo.MRKit.Core.Modules.BoardVisibility.Hold(!m_RoleDone);
         }
 
         // -------------------------------------------------------------------------- content

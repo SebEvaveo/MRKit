@@ -78,6 +78,18 @@ namespace Evaveo.MRKit.Table
 
         RoomScan m_Room;
 
+        // Caché par la commande (m_Hidden) ou retenu par le démarrage (rôle pas encore choisi).
+        bool BoardShown => !m_Hidden && !Evaveo.MRKit.Core.Modules.BoardVisibility.Held;
+
+        void OnBoardHold()
+        {
+            if (m_Board != null) m_Board.gameObject.SetActive(BoardShown);
+        }
+
+        void OnEnable() => Evaveo.MRKit.Core.Modules.BoardVisibility.Changed += OnBoardHold;
+
+        void OnDisable() => Evaveo.MRKit.Core.Modules.BoardVisibility.Changed -= OnBoardHold;
+
         void Start()
         {
             if (Evaveo.MRKit.Phone.PhoneMode.Active)
@@ -216,7 +228,7 @@ namespace Evaveo.MRKit.Table
         {
             m_Hidden = !m_Hidden;
             if (m_Board != null)
-                m_Board.gameObject.SetActive(!m_Hidden);
+                m_Board.gameObject.SetActive(BoardShown);
             MRKitLog.Info($"table: board {(m_Hidden ? "hidden" : "shown")}");
         }
 
@@ -345,7 +357,7 @@ namespace Evaveo.MRKit.Table
             if (Evaveo.MRKit.VR.VrMode.Active)
             {
                 // Virtual room, fixed in the world: no anchor (no anchor subsystem is started either).
-                m_Board.gameObject.SetActive(!m_Hidden);
+                m_Board.gameObject.SetActive(BoardShown);
                 m_Board.SetPositionAndRotation(centre.position - centre.rotation * m_BoardCentreLocal, centre.rotation);
                 Current = source;
                 return;
@@ -358,7 +370,7 @@ namespace Evaveo.MRKit.Table
             go.transform.SetPositionAndRotation(centre.position, centre.rotation);
             m_Anchor = go.AddComponent<ARAnchor>();
 
-            m_Board.gameObject.SetActive(!m_Hidden);
+            m_Board.gameObject.SetActive(BoardShown);
 
             // Straight there now; LateUpdate takes over once the anchor tracks.
             m_Board.SetPositionAndRotation(centre.position - centre.rotation * m_BoardCentreLocal, centre.rotation);
@@ -374,7 +386,7 @@ namespace Evaveo.MRKit.Table
 
             m_Board = Instantiate(m_Prefab).transform;
             m_Board.name = m_Prefab.name;
-            m_Board.gameObject.SetActive(!m_Hidden);
+            m_Board.gameObject.SetActive(BoardShown);
             m_BoardCentreLocal = MeasureCentre(m_Board);
             MRKitLog.Info($"table: board spawned, visible centre offset {m_BoardCentreLocal}, visible bottom {MeasureBottom(m_Board):+0.000;-0.000} m from its pivot (the pivot sits on the table top)");
             BoardSpawned?.Invoke(m_Board);

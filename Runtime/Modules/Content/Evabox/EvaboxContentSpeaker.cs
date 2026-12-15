@@ -93,9 +93,17 @@ namespace Evaveo.MRKit.Content
             if (token == m_Token) ended();
         }
 
+        // Piste de la langue courante d'abord (<réplique>_<code>, ex. GR_S01_ARC_01_en), sinon celle de la réplique.
         EvaboxVisemeTrack Find(string line)
         {
             if (string.IsNullOrEmpty(line)) return null;
+            var lang = Evaveo.MRKit.Core.Modules.TextSources.Language;
+            if (!string.IsNullOrEmpty(lang) && FindExact(line + "_" + lang) is { } localized) return localized;
+            return FindExact(line);
+        }
+
+        EvaboxVisemeTrack FindExact(string line)
+        {
             var list = m_Lines != null && m_Lines.Length > 0 ? m_Lines : Speaker.lines;
             foreach (var t in list)
                 if (t != null && (t.name == line || t.name == line + "_Visemes")) return t;

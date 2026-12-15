@@ -5,9 +5,14 @@ using UnityEngine;
 namespace Evaveo.MRKit.Localization
 {
     /// <summary><see cref="ITextSource"/> du module de langues : <see cref="KitLoc"/> et <see cref="ArabicShaper"/>.</summary>
-    public sealed class KitTextSource : ITextSource, ILanguageSource
+    public sealed class KitTextSource : ITextSource, ILanguageSource, ILanguageChoice
     {
         public string Language => KitLoc.Current;
+
+        public bool CanChoose => KitLoc.CanChoose;
+        public System.Collections.Generic.IReadOnlyList<string> Languages => KitLoc.Available;
+        public string NativeName(string code) => LocRules.NativeName(code);
+        public void Choose(string code) => KitLoc.Set(code);
 
         public bool IsRtl => KitLoc.IsRtl;
 

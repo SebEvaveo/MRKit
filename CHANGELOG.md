@@ -4,6 +4,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Flow (2026-12-15) : choix de la langue sur le panneau d'accueil avant le rôle (`XpBootstrap.m_ChooseLanguage`, interface socle `ILanguageChoice` posée par le module de langues) ; consigne et sorties redites dans la langue choisie (`StartupPipeline.Relabel`).
+- Flow (2026-12-15) : plateau caché tant que le rôle n'est pas choisi (`XpBootstrap.m_HideBoardUntilRole`, `BoardVisibility`, respecté par `TablePlacement`).
+- Net (2026-12-15) : libellés des rôles de la fiche traduits par la table du Kit (`kit.role.presenter`, `kit.role.participant`).
+- Plateau3D (2026-12-15) : un pack par langue (même `id`, champ `langue`), changé avec la langue.
+- Content (2026-12-15) : `EvaboxContentSpeaker` joue la piste de la langue courante (`<réplique>_<code>`) si elle existe.
 - DA Aquarelle (2026-12-15) : objet sans lightmap et sans soleil temps réel (lumière toute cuite) : l'ombre vient des light probes, au seuil `_BakedShadowThreshold` (avant : soleil temps réel seul, donc aucune lumière) ; avec un soleil temps réel, rien ne change.
 - Lighting (2026-12-15) : **light probes qui suivent le plateau** : la cuisson par variante relève les probes de la scène dans l'espace du plateau (`PrefabLightmaps.Variant.Probes`, une série par époque) et pose `BoardLightProbes` sur la racine ; en jeu, chaque objet mobile sous le plateau (Blend Probes, hors lightmaps) reçoit les probes voisines de sa position sur le plateau, tournées de la rotation du plateau (`BoardProbeMath`, `LightProbeUsage.CustomProvided`), recalculées seulement quand le plateau ou l'objet bouge ou que l'époque change.
 - Content (2026-12-15) : fondu d'apparition / d'effacement des guides (`DataXpContent.m_GuideFadeSeconds`, propriété `_Fade` du shader Aquarelle, tramage écran) ; une réplique lancée pendant que son guide est caché (plongée) part, de son début, quand il revient.

@@ -2,6 +2,7 @@
     <ui:VisualElement name="panel" class="mr-panel mr-welcome">
         <ui:Label name="title" class="mr-title" />
         <ui:Label name="step" class="mr-body" />
+        <ui:VisualElement name="languages" class="mr-actions" />
         <ui:VisualElement name="roles" class="mr-actions">
             <ui:Button name="role-admin" class="mr-button mr-button--primary" />
             <ui:Button name="role-participant" class="mr-button" />

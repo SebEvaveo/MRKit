@@ -83,8 +83,10 @@ namespace Evaveo.MRKit.Net
             m_Config = config;
         }
 
-        public string HostLabel => m_Config?.AdminRole.Label;
-        public string ParticipantLabel => m_Config?.ParticipantRole.Label;
+        // Libellé de la fiche : une clé de la table du Kit (kit.role.presenter…) est traduite, un texte reste tel quel.
+        public string HostLabel => Tr(m_Config?.AdminRole.Label);
+        public string ParticipantLabel => Tr(m_Config?.ParticipantRole.Label);
+        static string Tr(string label) => string.IsNullOrEmpty(label) ? label : TextSources.Current.Get("Kit", label, label);
         public bool SingleRole => m_Config != null && m_Config.SingleRole;
         public void Choose(NetRole role) => m_Step.Choose(role);
     }

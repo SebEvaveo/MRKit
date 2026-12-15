@@ -178,6 +178,18 @@ MonoBehaviour:
     m_Localized: "Touche maintenant l'autre coin du m\xEAme bord"
     m_Metadata:
       m_Items: []
+  - m_Id: 10579326305599488
+    m_Localized: Choisis ta langue.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10579326334959616
+    m_Localized: "Pr\xE9sentateur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10579326334959617
+    m_Localized: Participant
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

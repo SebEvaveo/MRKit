@@ -176,6 +176,18 @@ MonoBehaviour:
     m_Localized: Now tap the other corner of the same edge
     m_Metadata:
       m_Items: []
+  - m_Id: 10579326305599488
+    m_Localized: Choose your language.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10579326334959616
+    m_Localized: Presenter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10579326334959617
+    m_Localized: Participant
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
