@@ -131,6 +131,13 @@ namespace Evaveo.MRKit.UI
 
         public void SetTabs(IList<Tab> tabs, int active = 0)
         {
+            // Mêmes onglets : on ne reconstruit pas les boutons (un bouton recréé entre l'appui et le relâchement perd
+            // le clic) ; seul l'onglet allumé suit.
+            if (m_Buttons.Count == tabs.Count && SameTabs(tabs))
+            {
+                SetActive(active);
+                return;
+            }
             m_Tabs = new List<Tab>(tabs).ToArray();
             m_Active = active;
             Build();
@@ -148,6 +155,15 @@ namespace Evaveo.MRKit.UI
             if (m_HintLabel == null) return;
             m_HintLabel.text = m_Hint;
             m_HintLabel.style.display = string.IsNullOrEmpty(m_Hint) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        bool SameTabs(IList<Tab> tabs)
+        {
+            if (m_Tabs.Length != tabs.Count) return false;
+            for (var i = 0; i < tabs.Count; i++)
+                if (m_Tabs[i].Label != tabs[i].Label || m_Tabs[i].Icon != tabs[i].Icon || m_Tabs[i].Class != tabs[i].Class)
+                    return false;
+            return true;
         }
 
         /// <summary>Change l'onglet actif ; <paramref name="notify"/> lève aussi <see cref="TabSelected"/>.</summary>

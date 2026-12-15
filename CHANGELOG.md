@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- UI (2026-12-15) : `MRTabBar.SetTabs` ne reconstruit plus des onglets identiques (un bouton recréé entre l'appui et le relâchement perdait le clic).
 - Content (2026-12-15) : un quiz ouvert seul (`openQuiz` d'une entité sans fiche) s'affiche dans la fiche ; nouveau pas = point ouvert fermé (`IPointFilter.CloseOpen`, implémenté par `Plateau3DVisit`).
 - Table (2026-12-15) : `BoardDive` remet ce que la plongée cachait même si on remonte avant le début de la descente (guides restés cachés).
 - Content (2026-12-14) : `DataXpContent.m_StepPointsOnly` (décoché : tous les points restent affichés, les `points` du pas ne servent qu'à la mise en avant et à `done`).
