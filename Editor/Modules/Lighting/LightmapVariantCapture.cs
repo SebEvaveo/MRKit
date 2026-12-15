@@ -69,12 +69,40 @@ namespace Evaveo.MRKit.Lighting.Editor
                 store = Undo.AddComponent<PrefabLightmaps>(root.gameObject);
             Undo.RecordObject(store, "Variante de lightmaps");
             var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-            store.SetVariant(key, maps, slots.ToArray(), lights.ToArray(), LightmapSettings.lightmapsMode, now);
+            var probes = CaptureProbes(root);
+            store.SetVariant(key, maps, slots.ToArray(), lights.ToArray(), LightmapSettings.lightmapsMode, now, probes);
+            if (probes.Count > 0 && !root.TryGetComponent<BoardLightProbes>(out _))
+                Undo.AddComponent<BoardLightProbes>(root.gameObject);
             store.SetBakeStamp(now, PrefabLightmapBaker.Fingerprint(root.gameObject));
             EditorUtility.SetDirty(store);
             PrefabUtility.RecordPrefabInstancePropertyModifications(store);
             EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
-            return $"OK variante « {key} » : {slots.Count} renderers, {maps.Length} lightmap(s) dans {outFolder} ; {store.Variants.Count} variante(s), {store.MapCount} lightmap(s) en tout";
+            return $"OK variante « {key} » : {slots.Count} renderers, {maps.Length} lightmap(s) dans {outFolder}, {probes.Count} light probe(s) ; {store.Variants.Count} variante(s), {store.MapCount} lightmap(s) en tout";
+        }
+
+        /// <summary>
+        /// Les light probes cuites de la scène, ramenées dans l'espace de <paramref name="root"/> (positions locales,
+        /// éclairage tourné de l'inverse de sa rotation) : <see cref="BoardLightProbes"/> les relit où que soit le plateau.
+        /// </summary>
+        public static PrefabLightmaps.ProbeSet CaptureProbes(Transform root)
+        {
+            var lp = LightmapSettings.lightProbes;
+            var positions = lp != null ? lp.positions : null;
+            var baked = lp != null ? lp.bakedProbes : null;
+            if (positions == null || baked == null || positions.Length == 0 || baked.Length != positions.Length)
+                return default;
+            var inverse = Quaternion.Inverse(root.rotation);
+            var set = new PrefabLightmaps.ProbeSet
+            {
+                Positions = new Vector3[positions.Length],
+                Coefficients = new float[positions.Length * BoardProbeMath.Stride],
+            };
+            for (var i = 0; i < positions.Length; i++)
+            {
+                set.Positions[i] = root.InverseTransformPoint(positions[i]);
+                BoardProbeMath.Write(BoardProbeMath.Rotate(baked[i], inverse), set.Coefficients, i);
+            }
+            return set;
         }
 
         static Texture2D Copy(Texture2D source, string folder, string key, int androidMaxSize, TextureImporterFormat format)

@@ -90,7 +90,7 @@ Shader "GodMode/DA/Aquarelle"
         [Toggle] _IgnoreBoardClip ("Hors decoupe du plateau (guides autour de la table)", Float) = 0
         _Fade ("Fondu (1 = visible, 0 = efface ; tramage ecran, pilote par le code)", Range(0.0, 1.0)) = 1.0
         [ToggleUI] _EnableCrossHatch ("Hachures croisees (ombre profonde)", Float) = 0
-        _BakedShadowThreshold ("Lightmap sans shadowmask : seuil d'ombre", Range(0.1, 1.5)) = 0.65
+        _BakedShadowThreshold ("Lumière cuite (lightmap sans shadowmask, light probes) : seuil d'ombre", Range(0.1, 1.5)) = 0.65
 
         // Occlusion (lightmap)
         _AOWashColor ("Lavis d'occlusion : teinte", Color) = (0.62, 0.50, 0.46, 1)
@@ -559,7 +559,13 @@ Shader "GodMode/DA/Aquarelle"
                         float bakedFactor = saturate(bakedLum / max(0.05, _BakedShadowThreshold));
                         float lightFactor = min(bakedFactor, (mainLight.shadowAttenuation < 0.99) ? directLit : bakedFactor);
                     #else
-                        float lightFactor = directLit;
+                        // Objet sans lightmap (personnage, animal…). Avec un soleil temps réel : son éclairage, comme
+                        // avant. Sans (lumière toute cuite, le soleil n'est pas envoyé) : l'ombre vient des light
+                        // probes, avec le même seuil que la lightmap — sous un arbre, le personnage passe à l'ombre.
+                        float3 probeGI = SampleSHPixel(input.vertexSH, normalWS);
+                        float probeFactor = saturate(dot(probeGI, float3(0.2126, 0.7152, 0.0722)) / max(0.05, _BakedShadowThreshold));
+                        float sunOn = step(1e-4, dot(mainLight.color, float3(1.0, 1.0, 1.0)));
+                        float lightFactor = lerp(probeFactor, directLit, sunOn);
                     #endif
 
                     #ifdef _ADDITIONAL_LIGHTS

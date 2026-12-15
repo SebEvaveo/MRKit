@@ -213,6 +213,9 @@ namespace Evaveo.MRKit.Lighting.Editor
                 var prefab = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(store);
                 if (PrefabUtility.IsAddedComponentOverride(store)) PrefabUtility.ApplyAddedComponent(store, prefab, InteractionMode.AutomatedAction);
                 else PrefabUtility.ApplyObjectOverride(store, prefab, InteractionMode.AutomatedAction);
+                // posé par la capture quand la scène a des light probes : il doit vivre dans le prefab, comme elles
+                if (store.TryGetComponent<BoardLightProbes>(out var probes) && PrefabUtility.IsAddedComponentOverride(probes))
+                    PrefabUtility.ApplyAddedComponent(probes, prefab, InteractionMode.AutomatedAction);
                 s_Log.Add("variantes reportées dans " + prefab);
             }
 

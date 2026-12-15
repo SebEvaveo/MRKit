@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- DA Aquarelle (2026-12-15) : objet sans lightmap et sans soleil temps réel (lumière toute cuite) : l'ombre vient des light probes, au seuil `_BakedShadowThreshold` (avant : soleil temps réel seul, donc aucune lumière) ; avec un soleil temps réel, rien ne change.
+- Lighting (2026-12-15) : **light probes qui suivent le plateau** : la cuisson par variante relève les probes de la scène dans l'espace du plateau (`PrefabLightmaps.Variant.Probes`, une série par époque) et pose `BoardLightProbes` sur la racine ; en jeu, chaque objet mobile sous le plateau (Blend Probes, hors lightmaps) reçoit les probes voisines de sa position sur le plateau, tournées de la rotation du plateau (`BoardProbeMath`, `LightProbeUsage.CustomProvided`), recalculées seulement quand le plateau ou l'objet bouge ou que l'époque change.
 - Content (2026-12-15) : fondu d'apparition / d'effacement des guides (`DataXpContent.m_GuideFadeSeconds`, propriété `_Fade` du shader Aquarelle, tramage écran) ; une réplique lancée pendant que son guide est caché (plongée) part, de son début, quand il revient.
 - Content (2026-12-15) : `GuidePointer` pointe du doigt (index tendu, autres doigts repliés, muscles humanoïdes).
 - Content (2026-12-15) : global `points` (`ContentKeys.ShownPoints`) : les points montrés et à voir maintenant à la place de ceux du pas, pour les dévoiler un par un.

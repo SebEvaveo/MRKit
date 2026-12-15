@@ -52,6 +52,21 @@ namespace Evaveo.MRKit.Lighting
             public Slot[] Slots;
             [Tooltip("When this variant was baked (editor info).")]
             public string BakedAt;
+            [Tooltip("The scene's light probes at this bake, in the board's space (BoardLightProbes).")]
+            public ProbeSet Probes;
+        }
+
+        /// <summary>
+        /// Light probes baked with the board, in its own space: positions local to the board, lighting turned by the
+        /// inverse of its rotation at the bake (<see cref="BoardProbeMath.Stride"/> coefficients per probe). The
+        /// board moves on the table: <see cref="BoardLightProbes"/> reads them where the moving objects are.
+        /// </summary>
+        [Serializable]
+        public struct ProbeSet
+        {
+            public Vector3[] Positions;
+            public float[] Coefficients;
+            public int Count => Positions?.Length ?? 0;
         }
 
         [SerializeField] Map[] m_Maps = Array.Empty<Map>();
@@ -88,6 +103,19 @@ namespace Evaveo.MRKit.Lighting
         public string CurrentVariant => m_Current;
         /// <summary>Variante montrée au départ (vide = la première).</summary>
         public string DefaultVariant => m_DefaultVariant;
+
+        /// <summary>The variant shown changed (its key).</summary>
+        public event Action<string> VariantChanged;
+
+        /// <summary>Light probes of the variant shown (empty if none were baked).</summary>
+        public ProbeSet CurrentProbes
+        {
+            get
+            {
+                var v = IndexOfVariant(m_Current);
+                return v >= 0 ? m_Variants[v].Probes : default;
+            }
+        }
 
         /// <summary>The variant is baked.</summary>
         public bool HasVariant(string key) => IndexOfVariant(key) >= 0;
@@ -132,6 +160,7 @@ namespace Evaveo.MRKit.Lighting
             foreach (var slot in m_Variants[v].Slots)
                 Point(slot);
             m_Current = key;
+            VariantChanged?.Invoke(key);
             return true;
         }
 
@@ -246,7 +275,8 @@ namespace Evaveo.MRKit.Lighting
         /// Editor baker only: stores (or replaces) the variant <paramref name="key"/>; <paramref name="slots"/> index
         /// <paramref name="maps"/>. Maps no longer used by any slot are dropped, the others renumbered.
         /// </summary>
-        public void SetVariant(string key, Map[] maps, Slot[] slots, BakedLight[] lights, LightmapsMode mode, string bakedAt = null)
+        public void SetVariant(string key, Map[] maps, Slot[] slots, BakedLight[] lights, LightmapsMode mode, string bakedAt = null,
+            ProbeSet probes = default)
         {
             var all = new List<Map>(m_Maps);
             var remapped = new Slot[slots?.Length ?? 0];
@@ -263,8 +293,9 @@ namespace Evaveo.MRKit.Lighting
             }
             var variants = new List<Variant>(m_Variants);
             var v = variants.FindIndex(x => x.Key == key);
-            if (v >= 0) variants[v] = new Variant { Key = key, Slots = remapped, BakedAt = bakedAt };
-            else variants.Add(new Variant { Key = key, Slots = remapped, BakedAt = bakedAt });
+            var made = new Variant { Key = key, Slots = remapped, BakedAt = bakedAt, Probes = probes };
+            if (v >= 0) variants[v] = made;
+            else variants.Add(made);
 
             // drop the maps nobody points at any more (a variant baked again)
             var used = new bool[all.Count];
@@ -281,7 +312,11 @@ namespace Evaveo.MRKit.Lighting
             }
             m_Slots = Renumber(m_Slots);
             for (var i = 0; i < variants.Count; i++)
-                variants[i] = new Variant { Key = variants[i].Key, Slots = Renumber(variants[i].Slots), BakedAt = variants[i].BakedAt };
+            {
+                var x = variants[i];
+                x.Slots = Renumber(x.Slots);
+                variants[i] = x;
+            }
             m_Maps = kept.ToArray();
             m_Variants = variants.ToArray();
             if (lights != null) m_Lights = lights;

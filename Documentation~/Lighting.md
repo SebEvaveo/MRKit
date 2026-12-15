@@ -42,6 +42,24 @@ Aucun.
 - Lightmaps : `<prefab>_Lightmap-<clé>-<i>_light|shadowmask` dans le dossier de cuisson, réglage Android de la fiche appliqué.
 - `Options.ByVariant = false` pour forcer un seul jeu. `LightmapVariantCapture` (scène ouverte, à la main) reste disponible.
 
+## Light probes qui suivent le plateau (2026-12-15)
+
+Les probes de Unity sont figées dans le monde, à la pose de la cuisson ; le plateau est posé et tourné sur la table
+au runtime, donc les objets mobiles (personnages, animaux, bateaux) ne les trouvaient plus. Et la cuisson par variante
+retire les données d'éclairage de la scène, probes comprises.
+
+- **Cuisson** : placer des `Light Probe Group` dans la scène de travail (au-dessus du plateau, plus serrés là où la
+  lumière change : sous les arbres, au bord des bâtiments), puis cuire avec les boutons de `LightmapVariantDriver`
+  (`VariantSceneBake` / `LightmapVariantCapture`). Chaque variante relève les probes dans l'espace du plateau
+  (`PrefabLightmaps.Variant.Probes`) et `BoardLightProbes` est posé sur la racine du prefab. Le baker en scène
+  temporaire (`PrefabLightmapBaker`) ne relève pas de probes : la scène temporaire n'en a pas.
+- **En jeu** : `BoardLightProbes` éclaire les renderers sous le plateau qui lisent les probes (*Light Probes* = Blend
+  Probes) et ne sont pas dans les lightmaps : mélange des probes voisines de leur position sur le plateau, rotation du
+  plateau appliquée (`BoardProbeMath.Rotate`, exacte), donné par `LightProbeUsage.CustomProvided`. Recalcul seulement
+  quand le plateau bouge, qu'un objet se déplace de plus de `m_MoveThreshold` sur le plateau ou que la variante change ;
+  objets apparus repérés toutes les `m_RescanInterval` s. Local à chaque casque, rien sur le réseau.
+- Un objet mobile **hors** du plateau (pas enfant) n'est pas suivi.
+
 ## Aperçu hors Play
 
 `LightmapVariantDriver` implémente `ILightmapPreview` (socle) : un outil Editor montre la cuisson d'une clé hors Play
