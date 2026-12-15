@@ -30,6 +30,12 @@ namespace Evaveo.MRKit.Content
         /// <summary>Durée du fondu d'apparition / d'effacement d'un guide (secondes, 0 = immédiat).</summary>
         public float FadeSeconds = 0.6f;
 
+        /// <summary>Un casque à moins de cette distance (m, au sol) du guide le rend légèrement transparent (0 = jamais).</summary>
+        public float NearDistance = 0.7f;
+
+        /// <summary>Opacité du guide quand un casque est trop près (il ne se fait pas traverser).</summary>
+        public float NearFade = 0.45f;
+
         readonly ContentRuntime m_Runtime;
 
         /// <summary>
@@ -85,10 +91,20 @@ namespace Evaveo.MRKit.Content
             foreach (var g in m_Guides.Values) StepFade(g);
         }
 
+        bool Near(Guide g)
+        {
+            if (NearDistance <= 0f || !g.Anchor.gameObject.activeInHierarchy) return false;
+            var cam = Camera.main;
+            if (cam == null) return false;
+            var d = cam.transform.position - g.Anchor.position;
+            d.y = 0f;
+            return d.sqrMagnitude < NearDistance * NearDistance;
+        }
+
         // Fondu : le guide apparaît et s'efface (propriété _Fade du shader, tramage), puis l'objet est éteint.
         void StepFade(Guide g)
         {
-            var goal = g.Shown ? 1f : 0f;
+            var goal = g.Shown ? (Near(g) ? NearFade : 1f) : 0f;
             if (g.Fade == goal) return;
             if (g.Fade < 0f) g.Fade = goal;   // premier passage : état posé sans fondu
             else g.Fade = FadeSeconds <= 0f ? goal : Mathf.MoveTowards(g.Fade, goal, Time.deltaTime / FadeSeconds);

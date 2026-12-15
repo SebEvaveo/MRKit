@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-15) : un guide devient transparent quand un casque entre à moins de 70 cm (`ContentGuideView.NearDistance`, `NearFade`), sans se faire traverser.
 - Flow (2026-12-15) : choix de la langue sur le panneau d'accueil avant le rôle (`XpBootstrap.m_ChooseLanguage`, interface socle `ILanguageChoice` posée par le module de langues) ; consigne et sorties redites dans la langue choisie (`StartupPipeline.Relabel`).
 - Flow (2026-12-15) : plateau caché tant que le rôle n'est pas choisi (`XpBootstrap.m_HideBoardUntilRole`, `BoardVisibility`, respecté par `TablePlacement`).
 - Net (2026-12-15) : libellés des rôles de la fiche traduits par la table du Kit (`kit.role.presenter`, `kit.role.participant`).
