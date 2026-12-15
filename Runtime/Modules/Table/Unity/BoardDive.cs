@@ -45,6 +45,9 @@ namespace Evaveo.MRKit.Table
         [Tooltip("Facteur appliqué à ces enfants une fois plongé (taille réelle / taille qu'ils auraient sans correction).")]
         [SerializeField, Range(0.01f, 1f)] float m_OversizedFactor = 1f;
 
+        [Tooltip("Ciel pendant la plongée (matériau Skybox) : cache la pièce réelle (passthrough). Vide = pas de ciel.")]
+        [SerializeField] Material m_Sky;
+
         static readonly int k_ClipOn = Shader.PropertyToID("_GMBoardClipOn");
 
         Vector3 m_RestPos;
@@ -66,6 +69,10 @@ namespace Evaveo.MRKit.Table
         float m_SavedFar = -1f;
         float m_SavedClip;
         Camera m_Camera;
+        bool m_SkySaved;
+        CameraClearFlags m_SavedClear;
+        Color m_SavedBackground;
+        Material m_SavedSky;
 
         Transform Content => m_Content != null ? m_Content : transform;
 
@@ -192,6 +199,15 @@ namespace Evaveo.MRKit.Table
                 m_SavedFar = m_Camera.farClipPlane;
                 m_Camera.farClipPlane = Mathf.Max(m_SavedFar, m_FarClip);
             }
+            if (m_Sky != null && m_Camera != null && !m_SkySaved)
+            {
+                m_SkySaved = true;
+                m_SavedClear = m_Camera.clearFlags;
+                m_SavedBackground = m_Camera.backgroundColor;
+                m_SavedSky = RenderSettings.skybox;
+                RenderSettings.skybox = m_Sky;
+                m_Camera.clearFlags = CameraClearFlags.Skybox;   // fond opaque : la pièce réelle ne transparaît plus
+            }
         }
 
         void Leave()
@@ -205,6 +221,16 @@ namespace Evaveo.MRKit.Table
             Shader.SetGlobalFloat(k_ClipOn, m_SavedClip);
             if (m_SavedFar >= 0f && m_Camera != null) m_Camera.farClipPlane = m_SavedFar;
             m_SavedFar = -1f;
+            if (m_SkySaved)
+            {
+                m_SkySaved = false;
+                RenderSettings.skybox = m_SavedSky;
+                if (m_Camera != null)
+                {
+                    m_Camera.clearFlags = m_SavedClear;
+                    m_Camera.backgroundColor = m_SavedBackground;
+                }
+            }
         }
 
         void OnDisable()

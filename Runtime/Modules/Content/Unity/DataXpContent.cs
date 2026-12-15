@@ -57,6 +57,8 @@ namespace Evaveo.MRKit.Content
         [Tooltip("Réplique sans voix enregistrée : ce son est joué à la place, à l'ancrage du guide (ex. « Cette voix off n'est pas " +
                  "disponible »). Vide : la réplique passe en silence.")]
         [SerializeField] AudioClip m_MissingLineClip;
+        [Tooltip("Fondu d'apparition / d'effacement des guides (secondes, 0 = immédiat). Leurs matériaux doivent avoir _Fade (shader Aquarelle).")]
+        [SerializeField, Min(0f)] float m_GuideFadeSeconds = 0.6f;
         [Tooltip("Lecteur 360 du Kit (objet « Video 360 » de la scène). Vide : pas de vidéo 360.")]
         [SerializeField] Evaveo.MRKit.Video360.MRVideo360Player m_Video360;
         [Tooltip("Cacher la maquette pendant une vidéo 360.")]
@@ -134,7 +136,7 @@ namespace Evaveo.MRKit.Content
                     });
             m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
             m_TouchView = new ContentTouchView(Runtime);
-            m_GuideView = new ContentGuideView(Runtime, viewProblems);
+            m_GuideView = new ContentGuideView(Runtime, viewProblems) { FadeSeconds = m_GuideFadeSeconds };
             if (m_MissingLineClip != null)
             {
                 m_GuideView.Placeholder = PlayMissingLine;
@@ -223,7 +225,9 @@ namespace Evaveo.MRKit.Content
             if (m_Ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointFilter>(out var filter))
             {
                 var step = Runtime.Document.Scenario.FindStep(Runtime.State.Get(ContentKeys.Step));
-                filter.ShowOnly(m_StepPointsOnly && step?.Points != null ? new List<string>(step.Points) : null);
+                var shown = ContentKeys.PointsNow(step, Runtime.State);
+                var revealed = !string.IsNullOrWhiteSpace(Runtime.State.Get(ContentKeys.ShownPoints));
+                filter.ShowOnly((m_StepPointsOnly || revealed) && shown != null ? new List<string>(shown) : null);
             }
             m_Ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IPointAttention>(out var other);
             foreach (var id in m_Attention)
@@ -237,7 +241,7 @@ namespace Evaveo.MRKit.Content
 
         void OnRuntimeChanged(string key, string value)
         {
-            if (key == ContentKeys.Step || key == ContentKeys.Seen || key.StartsWith(ContentKeys.Pointing(string.Empty)))
+            if (key == ContentKeys.Step || key == ContentKeys.Seen || key == ContentKeys.ShownPoints || key.StartsWith(ContentKeys.Pointing(string.Empty)))
                 m_AttentionDirty = true;
             // Nouveau pas : le point resté ouvert (fenêtre, zoom) se ferme, on repart de la vue d'ensemble.
             if (key == ContentKeys.Step && m_Ctx?.Services != null

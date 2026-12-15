@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 namespace Evaveo.MRKit.Content
 {
     /// <summary>
@@ -66,6 +67,21 @@ namespace Evaveo.MRKit.Content
 
         /// <summary>État global.</summary>
         public static string Global(string name) => GlobalPrefix + name;
+
+        /// <summary>
+        /// Global <c>points</c> (liste « D02, D03 ») : quand il est posé, ce sont les points montrés et à voir maintenant, à la
+        /// place des <c>points</c> du pas — le contenu les dévoile un par un (ex. à la fin de la voix off du précédent).
+        /// Vide = ceux du pas. À remettre à vide en entrant dans un pas.
+        /// </summary>
+        public static readonly string ShownPoints = Global("points");
+
+        /// <summary>Points du pas montrés maintenant : le global <see cref="ShownPoints"/> s'il est posé, sinon ceux du pas.</summary>
+        public static IReadOnlyList<string> PointsNow(ContentStep step, IContentState state)
+        {
+            var over = state.Get(ShownPoints);
+            if (!string.IsNullOrWhiteSpace(over)) return GuideSpec.Lines(over);
+            return step?.Points;
+        }
 
         /// <summary>Visibilité forcée d'une entité (<c>show</c> / <c>hide</c>) : « 1 », « 0 », vide = règle du composant.</summary>
         public static string Visible(string entity) => VisiblePrefix + entity;

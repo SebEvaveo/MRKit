@@ -19,7 +19,16 @@ namespace Evaveo.MRKit.Content
             public IContentSpeaker Speaker;
             public GuidePointer Pointer;
             public string Aimed;
+            public bool Shown;          // voulu visible (l'objet reste actif pendant le fondu de sortie)
+            public float Fade = -1f;    // 0 = effacé, 1 = visible ; -1 = pas encore posé
+            public Renderer[] Renderers;
         }
+
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
+        readonly MaterialPropertyBlock m_Block = new MaterialPropertyBlock();
+
+        /// <summary>Durée du fondu d'apparition / d'effacement d'un guide (secondes, 0 = immédiat).</summary>
+        public float FadeSeconds = 0.6f;
 
         readonly ContentRuntime m_Runtime;
 
@@ -50,7 +59,7 @@ namespace Evaveo.MRKit.Content
             m_Runtime.Changed += OnChanged;
         }
 
-        bool m_Dirty;
+        bool m_Dirty, m_FromStart;
 
         // Une réplique s'écrit en plusieurs clés (guide, réplique, file, début) : lue au milieu, elle mélange l'ancien et le
         // nouveau guide. On note le changement et on relit une fois par image (Tick), quand l'état est complet.
@@ -64,9 +73,35 @@ namespace Evaveo.MRKit.Content
         /// <summary>Une fois par image (<c>DataXpContent</c>) : applique ce qui a changé.</summary>
         public void Tick()
         {
-            if (!m_Dirty) return;
-            m_Dirty = false;
-            Refresh();
+            // Une réplique demandée pendant que son guide était caché par autre chose (plongée) : elle part quand il revient.
+            if (!m_Dirty && m_Playing == null && m_Guides.TryGetValue(m_Runtime.State.Get(ContentKeys.Speaker) ?? "", out var waiting)
+                && waiting.Shown && waiting.Anchor.gameObject.activeInHierarchy && !string.IsNullOrEmpty(m_Runtime.State.Get(ContentKeys.Line)))
+                m_Dirty = m_FromStart = true;   // de son début : personne ne l'a entendue
+            if (m_Dirty)
+            {
+                m_Dirty = false;
+                Refresh();
+            }
+            foreach (var g in m_Guides.Values) StepFade(g);
+        }
+
+        // Fondu : le guide apparaît et s'efface (propriété _Fade du shader, tramage), puis l'objet est éteint.
+        void StepFade(Guide g)
+        {
+            var goal = g.Shown ? 1f : 0f;
+            if (g.Fade == goal) return;
+            if (g.Fade < 0f) g.Fade = goal;   // premier passage : état posé sans fondu
+            else g.Fade = FadeSeconds <= 0f ? goal : Mathf.MoveTowards(g.Fade, goal, Time.deltaTime / FadeSeconds);
+            if (g.Shown && !g.Anchor.gameObject.activeSelf) g.Anchor.gameObject.SetActive(true);
+            g.Renderers ??= g.Anchor.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in g.Renderers)
+            {
+                if (r == null) continue;
+                r.GetPropertyBlock(m_Block);
+                m_Block.SetFloat(FadeId, g.Fade);
+                r.SetPropertyBlock(m_Block);
+            }
+            if (!g.Shown && g.Fade <= 0f && g.Anchor.gameObject.activeSelf) g.Anchor.gameObject.SetActive(false);
         }
 
         void Refresh()
@@ -75,7 +110,9 @@ namespace Evaveo.MRKit.Content
             foreach (var g in m_Guides.Values)
             {
                 var show = GuideSpec.IsVisible(g.Entity, state);
-                if (g.Anchor.gameObject.activeSelf != show) g.Anchor.gameObject.SetActive(show);
+                g.Shown = show;
+                if (show && !g.Anchor.gameObject.activeSelf) g.Anchor.gameObject.SetActive(true);
+                if (g.Fade < 0f) StepFade(g);
                 // Geste : le guide désigne l'ancrage de l'entité visée (action point).
                 var aimed = state.Get(ContentKeys.Pointing(g.Entity.Id));
                 if (g.Pointer != null && (aimed != g.Aimed || (show && aimed != null && g.Pointer.Target == null)))
@@ -88,7 +125,7 @@ namespace Evaveo.MRKit.Content
             m_Guides.TryGetValue(state.Get(ContentKeys.Speaker) ?? "", out var speaker);
             var line = state.Get(ContentKeys.Line);
             var start = state.Get(ContentKeys.LineStart);
-            if (speaker != null && !speaker.Anchor.gameObject.activeInHierarchy) speaker = null;   // caché par hide : se tait
+            if (speaker != null && (!speaker.Shown || !speaker.Anchor.gameObject.activeInHierarchy)) speaker = null;   // caché par hide : se tait
             if (speaker == null || string.IsNullOrEmpty(line) || string.IsNullOrEmpty(start))
             {
                 StopPlaying();
@@ -109,7 +146,8 @@ namespace Evaveo.MRKit.Content
                 else Ended();   // rien à dire : le scénario passe à la suite
                 return;
             }
-            var offset = Math.Max(0, state.NowMs - ContentNumbers.Long(start)) / 1000f;
+            var offset = m_FromStart ? 0f : Math.Max(0, state.NowMs - ContentNumbers.Long(start)) / 1000f;
+            m_FromStart = false;
             speaker.Speaker.Play(line, offset < 0.25f ? 0f : offset, Ended);
         }
 

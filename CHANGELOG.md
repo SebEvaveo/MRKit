@@ -4,6 +4,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-15) : fondu d'apparition / d'effacement des guides (`DataXpContent.m_GuideFadeSeconds`, propriété `_Fade` du shader Aquarelle, tramage écran) ; une réplique lancée pendant que son guide est caché (plongée) part, de son début, quand il revient.
+- Content (2026-12-15) : `GuidePointer` pointe du doigt (index tendu, autres doigts repliés, muscles humanoïdes).
+- Content (2026-12-15) : global `points` (`ContentKeys.ShownPoints`) : les points montrés et à voir maintenant à la place de ceux du pas, pour les dévoiler un par un.
+- Table (2026-12-15) : `BoardDive.m_Sky` : ciel opaque pendant la plongée (cache le passthrough), restauré à la remontée.
+- DA (2026-12-15) : Aquarelle : propriété `_Fade` (fondu par tramage, reste opaque).
 - Content (2026-12-15) : voix des guides (`EvaboxContentSpeaker`) et voix manquante sans effet Doppler : un mouvement de tête ou un guide qui apparaît accélérait ou ralentissait la réplique au casque.
 - UI (2026-12-15) : `MRTabBar` : une reconstruction demandée pendant un clic est reportée à l'image suivante (le bouton détruit gardait la capture du pointeur : plus aucun clic ne passait).
 - UI (2026-12-15) : `MRPokeClick` inactif sur écran plat (navigateur, PC, téléphone) : il avalait les clics de souris après un faux appui du rig XR.

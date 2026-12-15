@@ -88,6 +88,7 @@ Shader "GodMode/DA/Aquarelle"
         _HatchThickness ("Hachures : epaisseur", Range(0.05, 0.8)) = 0.32
         _HatchWobble ("Hachures : tremblement", Range(0.0, 1.0)) = 0.35
         [Toggle] _IgnoreBoardClip ("Hors decoupe du plateau (guides autour de la table)", Float) = 0
+        _Fade ("Fondu (1 = visible, 0 = efface ; tramage ecran, pilote par le code)", Range(0.0, 1.0)) = 1.0
         [ToggleUI] _EnableCrossHatch ("Hachures croisees (ombre profonde)", Float) = 0
         _BakedShadowThreshold ("Lightmap sans shadowmask : seuil d'ombre", Range(0.1, 1.5)) = 0.65
 
@@ -165,6 +166,7 @@ Shader "GodMode/DA/Aquarelle"
             float _HatchThickness;
             float _HatchWobble;
             float _IgnoreBoardClip;
+            float _Fade;
             float _EnableCrossHatch;
 
             float4 _LineTex_ST;
@@ -231,6 +233,17 @@ Shader "GodMode/DA/Aquarelle"
         {
             float3 n = float3(0.0, 1.0, 0.0);
             AquaFlap(p, n);
+        }
+
+        // Fondu par tramage ecran (matrice de Bayer 4x4) : reste opaque (ZWrite, pas de tri), cout negligeable.
+        void AquaFade(float4 positionCS)
+        {
+            if (_Fade < 0.999)
+            {
+                const float bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+                uint2 px = (uint2)positionCS.xy % 4u;
+                clip(_Fade - (bayer[px.y * 4u + px.x] + 0.5) / 16.0);
+            }
         }
 
         // Hors de la fenetre de la loupe : rien n'est dessine.
@@ -440,6 +453,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
+                AquaFade(input.positionCS);
 
                 #if defined(_DEBUG_RAW_VERTEX_COLOR)
                     return half4(input.color.rgb, 1.0);
@@ -671,6 +685,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
+                AquaFade(input.positionCS);
                 return half4(lerp(_PaperColor.rgb, _LineColor.rgb, _LineStrength), 1.0);
             }
             ENDHLSL
@@ -790,6 +805,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
+                AquaFade(input.positionCS);
                 return 0;
             }
             ENDHLSL

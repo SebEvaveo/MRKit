@@ -451,8 +451,9 @@ namespace Evaveo.MRKit.Content
                 if (step.Auto != null)
                     foreach (var p in step.Auto.Points)
                         if (!seen.Contains(p)) set.Add(p);
-                if (step.Points != null)
-                    foreach (var p in step.Points)
+                var now = ContentKeys.PointsNow(step, state);
+                if (now != null)
+                    foreach (var p in now)
                         if (!seen.Contains(p)) set.Add(p);
             }
             foreach (var e in doc.AllEntities)

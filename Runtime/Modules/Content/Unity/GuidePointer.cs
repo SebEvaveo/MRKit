@@ -31,6 +31,10 @@ namespace Evaveo.MRKit.Content
         [SerializeField, Range(0f, 1f)] float m_LookHead = 0.8f;
         [Tooltip("Sans cible, regarder le visiteur (caméra de ce casque).")]
         [SerializeField] bool m_LookAtViewer = true;
+        [Tooltip("Pointer du doigt : index tendu, autres doigts repliés (muscles humanoïdes, tout rig).")]
+        [SerializeField] bool m_PointFinger = true;
+        [Tooltip("Repli des autres doigts quand il pointe (0 = ouverts, 1 = poing serré).")]
+        [SerializeField, Range(0f, 1f)] float m_FingerCurl = 0.9f;
 
         Animator m_Animator;
         Transform m_Target;
@@ -38,6 +42,10 @@ namespace Evaveo.MRKit.Content
         Quaternion m_RestRotation;
         bool m_HasRest;
         float m_ArmLength = -1f;
+        HumanPoseHandler m_Pose;
+        HumanPose m_HumanPose;
+        bool m_PointRight;
+        static int[] s_Right, s_Left;   // muscles : index (3 phalanges) puis majeur, annulaire, auriculaire, pouce
 
         Transform Body => m_Body != null ? m_Body : transform;
 
@@ -86,6 +94,44 @@ namespace Evaveo.MRKit.Content
                     yaw = Mathf.Clamp(Vector3.SignedAngle(fwd, to, Vector3.up) * m_BodyTurn, -m_MaxBodyTurn, m_MaxBodyTurn);
             }
             Body.rotation = Quaternion.Euler(0f, yaw * Smooth(m_Weight), 0f) * rest;
+            ApplyFinger();
+        }
+
+        // Après l'animation et l'IK : la main qui désigne tend l'index et replie les autres doigts.
+        void ApplyFinger()
+        {
+            if (!m_PointFinger || m_Animator == null || !m_Animator.isHuman || m_Target == null) return;
+            var w = Smooth(m_Weight);
+            if (w <= 0f) return;
+            s_Right ??= Muscles("Right");
+            s_Left ??= Muscles("Left");
+            m_Pose ??= new HumanPoseHandler(m_Animator.avatar, m_Animator.transform);
+            m_Pose.GetHumanPose(ref m_HumanPose);
+            var ids = m_PointRight ? s_Right : s_Left;
+            for (var i = 0; i < ids.Length; i++)
+            {
+                if (ids[i] < 0) continue;
+                var goal = i < 3 ? 1f : -m_FingerCurl;   // index tendu, autres repliés
+                m_HumanPose.muscles[ids[i]] = Mathf.Lerp(m_HumanPose.muscles[ids[i]], goal, w);
+            }
+            m_Pose.SetHumanPose(ref m_HumanPose);
+        }
+
+        static int[] Muscles(string side)
+        {
+            var names = new[]
+            {
+                "Index 1 Stretched", "Index 2 Stretched", "Index 3 Stretched",
+                "Middle 1 Stretched", "Middle 2 Stretched", "Middle 3 Stretched",
+                "Ring 1 Stretched", "Ring 2 Stretched", "Ring 3 Stretched",
+                "Little 1 Stretched", "Little 2 Stretched", "Little 3 Stretched",
+                "Thumb 2 Stretched", "Thumb 3 Stretched",
+            };
+            var all = HumanTrait.MuscleName;
+            var ids = new int[names.Length];
+            for (var i = 0; i < names.Length; i++)
+                ids[i] = System.Array.IndexOf(all, side + " " + names[i]);
+            return ids;
         }
 
         static float Smooth(float t) => t * t * (3f - 2f * t);
@@ -100,6 +146,7 @@ namespace Evaveo.MRKit.Content
                 var aim = m_Target.position + Vector3.up * m_AimLift;
                 // Main du côté de la cible.
                 var right = Vector3.Dot(aim - transform.position, transform.right) >= 0f;
+                m_PointRight = right;
                 var goal = right ? AvatarIKGoal.RightHand : AvatarIKGoal.LeftHand;
                 var shoulder = m_Animator.GetBoneTransform(right ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
                 var hand = m_Animator.GetBoneTransform(right ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
