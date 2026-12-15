@@ -79,6 +79,7 @@ namespace Evaveo.MRKit.UI
         [SerializeField] string m_Hint = "";
 
         bool m_InClick;
+        bool m_Traced;
         List<Tab> m_Pending;
         int m_PendingActive;
         UIDocument m_Document;
@@ -200,6 +201,13 @@ namespace Evaveo.MRKit.UI
             var row = root?.Q<VisualElement>("tabs");
             if (row == null)
                 return;
+            if (Application.isPlaying && !m_Traced)
+            {
+                // DIAG temporaire (Pupitre WebGL) : qui reçoit l'appui, qui tient le pointeur.
+                m_Traced = true;
+                root.RegisterCallback<PointerDownEvent>(e => Debug.Log($"[MRTabBar] down {name} target={(e.target as VisualElement)?.name}/{(e.target as VisualElement)?.GetType().Name} '{(e.target as Button)?.text}' capture={root.panel?.GetCapturingElement(e.pointerId)} pid={e.pointerId}"), TrickleDown.TrickleDown);
+                root.RegisterCallback<PointerUpEvent>(e => Debug.Log($"[MRTabBar] up {name} target={(e.target as VisualElement)?.GetType().Name} '{(e.target as Button)?.text}' capture={root.panel?.GetCapturingElement(e.pointerId)}"), TrickleDown.TrickleDown);
+            }
             row.Clear();
             m_Buttons.Clear();
             m_Panel = root.Q<VisualElement>("panel");
@@ -261,6 +269,7 @@ namespace Evaveo.MRKit.UI
         void OnClicked(int index)
         {
             m_LastUse = Time.unscaledTime;
+            Debug.Log($"[MRTabBar] click {name} #{index}");
             m_InClick = true;
             try { SetActive(m_AllowNone && index == m_Active ? -1 : index, true); }
             finally { m_InClick = false; }
