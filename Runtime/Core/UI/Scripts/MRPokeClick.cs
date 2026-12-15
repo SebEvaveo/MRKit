@@ -46,6 +46,8 @@ namespace Evaveo.MRKit.UI
 
         void OnSelect(SelectEnterEventArgs args)
         {
+            if (Evaveo.MRKit.Desktop.DesktopMode.FlatScreen)
+                return;   // écran plat (navigateur, PC, téléphone) : la souris ou le doigt cliquent eux-mêmes, aucun poke XR
             if (args.interactorObject is not XRPokeInteractor poke || m_Document.runtimePanel == null)
                 return;
             // A panel with 3D keys: the keys are the buttons (pressed to the bottom of their travel), never this.
@@ -65,6 +67,8 @@ namespace Evaveo.MRKit.UI
 
         void OnPointerUp(PointerUpEvent evt)
         {
+            if (Evaveo.MRKit.Desktop.DesktopMode.FlatScreen)
+                return;   // jamais avaler un clic de souris
             if (Time.unscaledTime - m_LastClick < m_Debounce)
                 evt.StopImmediatePropagation();
         }
