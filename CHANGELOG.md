@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- UI (2026-12-15) : `MRTabBar` : une reconstruction demandée pendant un clic est reportée à l'image suivante (le bouton détruit gardait la capture du pointeur : plus aucun clic ne passait).
 - UI (2026-12-15) : `MRPokeClick` inactif sur écran plat (navigateur, PC, téléphone) : il avalait les clics de souris après un faux appui du rig XR.
 - UI (2026-12-15) : `MRTabBar.SetTabs` ne reconstruit plus des onglets identiques (un bouton recréé entre l'appui et le relâchement perdait le clic).
 - Content (2026-12-15) : un quiz ouvert seul (`openQuiz` d'une entité sans fiche) s'affiche dans la fiche ; nouveau pas = point ouvert fermé (`IPointFilter.CloseOpen`, implémenté par `Plateau3DVisit`).

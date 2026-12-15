@@ -78,6 +78,9 @@ namespace Evaveo.MRKit.UI
         [Tooltip("Ligne de consigne au-dessus des onglets (vide = cachée). Remplie par le code (SetHint) ou ici.")]
         [SerializeField] string m_Hint = "";
 
+        bool m_InClick;
+        List<Tab> m_Pending;
+        int m_PendingActive;
         UIDocument m_Document;
         Label m_HintLabel;
         readonly List<Button> m_Buttons = new();
@@ -94,6 +97,12 @@ namespace Evaveo.MRKit.UI
 
         void Update()
         {
+            if (m_Pending != null && !m_InClick)
+            {
+                var pending = m_Pending;
+                m_Pending = null;
+                SetTabs(pending, m_PendingActive);
+            }
             if (Application.isPlaying && m_Collapsible && m_Expanded && m_AutoCollapse > 0f
                 && Time.unscaledTime - m_LastUse > m_AutoCollapse)
                 SetExpanded(false);
@@ -131,6 +140,15 @@ namespace Evaveo.MRKit.UI
 
         public void SetTabs(IList<Tab> tabs, int active = 0)
         {
+            // Pendant un clic (le contenu change la barre en réponse) : reconstruire maintenant détruirait le bouton qui
+            // tient encore le pointeur, et UI Toolkit garderait la capture sur un bouton disparu (plus aucun clic ne
+            // passe). On reconstruit à l'image suivante.
+            if (m_InClick)
+            {
+                m_Pending = new List<Tab>(tabs);
+                m_PendingActive = active;
+                return;
+            }
             // Mêmes onglets : on ne reconstruit pas les boutons (un bouton recréé entre l'appui et le relâchement perd
             // le clic) ; seul l'onglet allumé suit.
             if (m_Buttons.Count == tabs.Count && SameTabs(tabs))
@@ -243,7 +261,9 @@ namespace Evaveo.MRKit.UI
         void OnClicked(int index)
         {
             m_LastUse = Time.unscaledTime;
-            SetActive(m_AllowNone && index == m_Active ? -1 : index, true);
+            m_InClick = true;
+            try { SetActive(m_AllowNone && index == m_Active ? -1 : index, true); }
+            finally { m_InClick = false; }
         }
     }
 }
