@@ -36,7 +36,14 @@ namespace Evaveo.MRKit.Content
             }
         }
 
-        void Awake() => _ = Speaker;
+        void Awake()
+        {
+            _ = Speaker;
+            // Une voix ne doit jamais changer de hauteur : avec l'effet Doppler, un mouvement de tête ou un guide qui
+            // apparaît à sa place accélère ou ralentit la réplique (GalloRomaine au casque, 2026-12-15).
+            foreach (var source in GetComponentsInChildren<AudioSource>(true))
+                source.dopplerLevel = 0f;
+        }
 
         void OnDestroy()
         {

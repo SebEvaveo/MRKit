@@ -262,6 +262,7 @@ namespace Evaveo.MRKit.Content
                 m_MissingSource = holder.AddComponent<AudioSource>();
                 m_MissingSource.playOnAwake = false;
                 m_MissingSource.spatialBlend = 1f;
+                m_MissingSource.dopplerLevel = 0f;
                 m_MissingSource.minDistance = 0.5f;
             }
             m_MissingSource.transform.position = at != null ? at.position : transform.position;
