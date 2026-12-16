@@ -20,6 +20,7 @@ namespace Evaveo.MRKit.Poi
 
         PoiPath m_Path;
         readonly List<bool> m_Visible = new();
+        readonly List<bool> m_Clear = new();
 
         PoiPath Path => m_Path != null ? m_Path : m_Path = GetComponent<PoiPath>();
 
@@ -39,8 +40,15 @@ namespace Evaveo.MRKit.Poi
         public void Draw()
         {
             m_Visible.Clear();
-            foreach (var _ in m_Points) m_Visible.Add(true);
-            Path.Show(m_Points, m_Visible);
+            m_Clear.Clear();
+            for (var i = 0; i < m_Points.Count; i++)
+            {
+                m_Visible.Add(true);
+                // Garde autour des bouts et des points d'intérêt ; un simple repère de virage est traversé.
+                var p = m_Points[i];
+                m_Clear.Add(i == 0 || i == m_Points.Count - 1 || (p != null && p.GetComponentInChildren<PoiPoint>(true) != null));
+            }
+            Path.Show(m_Points, m_Visible, m_Clear);
         }
     }
 }

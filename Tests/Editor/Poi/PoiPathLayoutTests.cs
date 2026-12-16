@@ -42,6 +42,16 @@ namespace Evaveo.MRKit.Poi.Tests
         }
 
         [Test]
+        public void NoGapAtABendEnd()
+        {
+            // Gap only at the start: the last dash reaches the end of the segment (a bend the route goes through).
+            PoiPathLayout.Dashes(Vector3.zero, new Vector3(1f, 0f, 0f), 0.1f, 0.05f, 0.2f, 0f, m_Dashes);
+            Assert.That(m_Dashes.Count, Is.GreaterThan(0));
+            Assert.That(m_Dashes[0].Center.x, Is.GreaterThanOrEqualTo(0.2f + 0.025f - 1e-4f));
+            Assert.That(m_Dashes[m_Dashes.Count - 1].Center.x, Is.GreaterThan(0.9f));
+        }
+
+        [Test]
         public void TooShortSegmentHasNoDash()
         {
             PoiPathLayout.Dashes(Vector3.zero, new Vector3(0.1f, 0f, 0f), 0.1f, 0.05f, 0.04f, m_Dashes);

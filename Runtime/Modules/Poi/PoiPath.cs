@@ -47,9 +47,11 @@ namespace Evaveo.MRKit.Poi
 
         /// <summary>
         /// Dashes between point i and i + 1 when both are visible. <paramref name="points"/> are the points' bases
-        /// (on the ground), in the tour's order; a null point breaks the path there.
+        /// (on the ground), in the tour's order; a null point breaks the path there. <paramref name="clear"/> (optional)
+        /// says which points keep the end gap around them: a point of interest does, a bend of a route (a plain
+        /// marker the path only goes through) does not, so the dashes run on through the bend. Null: every point.
         /// </summary>
-        public void Show(IList<Transform> points, IList<bool> visible)
+        public void Show(IList<Transform> points, IList<bool> visible, IList<bool> clear = null)
         {
             m_Used = 0;
             if (m_Dash != null && points != null && visible != null)
@@ -60,7 +62,9 @@ namespace Evaveo.MRKit.Poi
                         continue;
                     var a = transform.InverseTransformPoint(points[i].position);
                     var b = transform.InverseTransformPoint(points[i + 1].position);
-                    PoiPathLayout.Dashes(a, b, m_Spacing, m_DashLength, m_EndGap, m_Layout);
+                    var gapA = clear == null || i >= clear.Count || clear[i] ? m_EndGap : 0f;
+                    var gapB = clear == null || i + 1 >= clear.Count || clear[i + 1] ? m_EndGap : 0f;
+                    PoiPathLayout.Dashes(a, b, m_Spacing, m_DashLength, gapA, gapB, m_Layout);
                     foreach (var dash in m_Layout)
                         Place(dash);
                 }
@@ -139,7 +143,11 @@ namespace Evaveo.MRKit.Poi
         /// one every <paramref name="spacing"/>, none within <paramref name="endGap"/> of either end, the leftover space
         /// split evenly between both ends. Too short a segment gets none.
         /// </summary>
-        public static void Dashes(Vector3 a, Vector3 b, float spacing, float dashLength, float endGap, List<Dash> into)
+        public static void Dashes(Vector3 a, Vector3 b, float spacing, float dashLength, float endGap, List<Dash> into) =>
+            Dashes(a, b, spacing, dashLength, endGap, endGap, into);
+
+        /// <summary>Same, with a different gap at each end (<paramref name="gapA"/> at <paramref name="a"/>).</summary>
+        public static void Dashes(Vector3 a, Vector3 b, float spacing, float dashLength, float gapA, float gapB, List<Dash> into)
         {
             into.Clear();
             var flat = b - a;
@@ -147,12 +155,12 @@ namespace Evaveo.MRKit.Poi
             var length = flat.magnitude;
             if (length < 1e-5f || spacing <= 0f || dashLength <= 0f)
                 return;
-            var usable = length - 2f * endGap;
+            var usable = length - gapA - gapB;
             if (usable < dashLength)
                 return;
             var count = 1 + Mathf.FloorToInt((usable - dashLength) / spacing);
             var span = (count - 1) * spacing + dashLength;
-            var start = endGap + (usable - span) * 0.5f + dashLength * 0.5f;
+            var start = gapA + (usable - span) * 0.5f + dashLength * 0.5f;
             var direction = flat / length;
             for (var i = 0; i < count; i++)
             {
