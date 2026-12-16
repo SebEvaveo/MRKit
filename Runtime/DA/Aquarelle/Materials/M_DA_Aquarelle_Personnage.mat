@@ -16,7 +16,8 @@ Material:
   - _HULL_EXTRA
   - _MASK_MODE_BASECOLOR
   - _OUTLINE_AUCUN
-  - _TRI_SPACE_MONDE
+  - _TRI_REST
+  - _TRI_SPACE_OBJET
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -113,10 +114,11 @@ Material:
     - _ShadowThreshold: 0.498
     - _ShadowWashStrength: 0.85
     - _StainThreshold: 0.217
-    - _TRI_SPACE: 2
+    - _TRI_SPACE: 1
     - _TestFalloff: 3.09
     - _TestRadius: 4.63
     - _TexScale: 8
+    - _TriRest: 1
     - _UseHatchTexture: 0
     - _WingHalfSpan: 0.5
     m_Colors:

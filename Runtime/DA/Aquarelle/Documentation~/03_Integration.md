@@ -34,6 +34,14 @@ orange, cheveux noirs).
 (perso : largeur ~0,0001, tremblement 0,12), sinon silhouette épaisse et hérissée. Pas de coque sur un objet à normales
 à plat (bâtiments) : elle s'ouvre aux angles.
 
+### Personnages animés : espace Objet + pose de repos
+
+Un maillage skinné en espace **Objet** voit ses textures triplanar (pinceau, grain, hachures) glisser sur le corps :
+la position lue est celle d'après le skinning. Cocher **« Pose de repos »** : le shader lit alors la position et la
+normale de repos dans **UV2 / UV3** du maillage. Les personnages de Tripo Forge (Evabox ≥ 0.34.4) les ont déjà ;
+sinon, les écrire sur le maillage (UV2 = sommets, UV3 = normales, en pose de liaison). `M_DA_Aquarelle_Personnage`
+est réglé ainsi.
+
 ## Lumière
 
 - Réglages de la scène de référence (`DA_Aquarelle_Reference_Lighting.lighting`) : Progressive GPU, **Shadowmask**,
