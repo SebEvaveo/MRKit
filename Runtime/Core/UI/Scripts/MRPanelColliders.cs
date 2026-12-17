@@ -42,6 +42,9 @@ namespace Evaveo.MRKit.UI
         [SerializeField]
         string m_CardName = "panel";
 
+        /// <summary>Classe d'une carte qui prend la hauteur de son contenu, même sous la hauteur d'origine (fiche texte seule).</summary>
+        public const string FitClass = "mr-panel--fit";
+
         [Tooltip("Name of the grab row in the layout (Kit layouts: « grab-row »).")]
         [SerializeField]
         string m_HandleRowName = "grab-row";
@@ -196,7 +199,8 @@ namespace Evaveo.MRKit.UI
             if (float.IsNaN(needed) || float.IsNaN(others))
                 return;
 
-            var minCard = Mathf.Max(0f, m_AuthoredHeight - others);
+            var fit = card.ClassListContains(FitClass);
+            var minCard = fit ? 0f : Mathf.Max(0f, m_AuthoredHeight - others);
             if (Mathf.Abs(card.resolvedStyle.minHeight.value - minCard) > 0.5f ||
                 card.style.minHeight.keyword != StyleKeyword.Undefined)
                 card.style.minHeight = minCard;
@@ -238,7 +242,7 @@ namespace Evaveo.MRKit.UI
                 m_StuckOverflow = overflow;
                 overflow = 0f;
             }
-            var target = Mathf.Max(m_AuthoredHeight, Mathf.Ceil(needed + overflow));
+            var target = Mathf.Max(fit ? 0f : m_AuthoredHeight, Mathf.Ceil(needed + overflow));
             m_Grew = target > size.y + 0.5f;
             m_GrewFor = overflow;
             if (Mathf.Abs(target - size.y) < 1f)

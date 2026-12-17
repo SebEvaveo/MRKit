@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- UI (2026-12-17) : fiche d'étape (`MRStepPanel`) texte seule (ni image, ni chiffres, ni quiz) = classe `mr-panel--fit` : `MRPanelColliders` la met à la hauteur de son texte au lieu de garder la hauteur d'origine (1270 px à moitié vides).
 - UI (2026-12-17) : `Theme.uss` par défaut = le verre d'Experis / Egypte / GalloRomaine (verre sombre, liseré fin de 2 px tout autour, accent or) ; plus aucun bord inférieur épais (« galet », faux relief) sur panneaux, boutons, outils, barres, boussole, infobulle, bibliothèque, ni d'outil actif soulevé. Une XP importée du storyboard (thème = couleurs seules) n'a plus le galet.
 - Content (2026-12-17) : un média fini passe en pause à sa fin (`xp.playing` ≠ 1) ; avant, il restait « en lecture » et un pas `auto` qui le suivait (réaction du quiz jouée en média) n'avançait jamais.
 - Content (2026-12-17) : média voix seule (`kind: audio`, sans vidéo) joué et sa fin levée (`mediaEnd`) ; avant, il attendait une vidéo et ne jouait jamais. `{ kind: audio, clip: VO_… }` (paquet du storyboard) est lu comme une voix ; voix introuvable = comptée comme dite.

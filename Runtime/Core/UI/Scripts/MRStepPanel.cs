@@ -34,7 +34,7 @@ namespace Evaveo.MRKit.UI
         string m_SubtitleText = "";
         Label m_Title, m_Body, m_Caption, m_Result, m_NoteTitle, m_NoteText;
         Image m_Picture;
-        VisualElement m_Main, m_Frame, m_Figures, m_Quiz, m_Answers, m_Actions, m_Note;
+        VisualElement m_Card, m_Main, m_Frame, m_Figures, m_Quiz, m_Answers, m_Actions, m_Note;
         readonly List<Button> m_ActionButtons = new();
         List<MRPanel.Entry> m_Entries = new();
         IList<Figure> m_FigureData = Array.Empty<Figure>();
@@ -59,6 +59,7 @@ namespace Evaveo.MRKit.UI
             m_Picture = root.Q<Image>("picture");
             if (m_Picture != null)
                 m_Picture.scaleMode = ScaleMode.ScaleToFit;
+            m_Card = root.Q<VisualElement>("panel");
             m_Main = root.Q<VisualElement>("main");
             m_Frame = root.Q<VisualElement>("frame");
             m_Figures = root.Q<VisualElement>("figures");
@@ -184,6 +185,9 @@ namespace Evaveo.MRKit.UI
             if (m_Main == null) return;
             var hasContent = m_PictureTexture != null || (m_Figures != null && m_Figures.childCount > 0);
             m_Main.style.display = !m_QuizShown && hasContent ? DisplayStyle.Flex : DisplayStyle.None;
+            // Texte seul (ni image, ni chiffres, ni quiz) : la fiche prend la hauteur de son texte (MRPanelColliders),
+            // au lieu de garder la place vide d'une image absente.
+            m_Card?.EnableInClassList(MRPanelColliders.FitClass, !m_QuizShown && !hasContent);
         }
 
         void BuildFigures()
