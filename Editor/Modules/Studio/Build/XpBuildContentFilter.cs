@@ -33,10 +33,12 @@ namespace Evaveo.MRKit.Editor
         /// données lisent leurs fichiers StreamingAssets, ex. vidéos des pôles d'Experis).</param>
         public XpBuildContentFilter(string id, ICollection<string> keepStreamingAssets = null)
         {
-            var others = OtherXpIds(id);
-            if (others.Count == 0) return;
-
             var settings = AddressableAssetSettingsDefaultObject.Settings;
+            if (settings != null) EmbedOwnTables(settings, id);
+
+            var others = OtherXpIds(id);
+            if (others.Count == 0) { LogReport(id); return; }
+
             if (settings != null)
             {
                 foreach (var group in settings.groups)
@@ -49,7 +51,7 @@ namespace Evaveo.MRKit.Editor
                     Report.Add($"Addressables « {group.Name} » écarté");
                 }
                 // Sans ça, les bundles déjà construits des autres XP restent dans Library et partent dans l'APK.
-                if (m_Excluded.Count > 0) AddressableAssetSettings.CleanPlayerContent(settings.ActivePlayerDataBuilder);
+                if (m_Excluded.Count > 0 || m_TempGroup != null) AddressableAssetSettings.CleanPlayerContent(settings.ActivePlayerDataBuilder);
             }
 
             if (Directory.Exists(k_StreamingAssets))
@@ -67,11 +69,60 @@ namespace Evaveo.MRKit.Editor
                     Report.Add($"StreamingAssets/{name} écarté");
                 }
             }
+            LogReport(id);
+        }
+
+        void LogReport(string id)
+        {
             foreach (var line in Report) UnityEngine.Debug.Log($"[XpBuild] {id} : {line}.");
+        }
+
+        // Tables de langues de l'XP construite, rangées dans son groupe de données (hors build, pour le Hub :
+        // XpDataPublisher.MoveLocalizationTables) : le temps du build, dans un groupe local embarqué, sinon l'XP
+        // seule (navigateur, APK) affiche les clés brutes (« table non chargée »).
+        AddressableAssetGroup m_TempGroup;
+        AddressableAssetGroup m_DataGroup;
+
+        void EmbedOwnTables(AddressableAssetSettings settings, string id)
+        {
+            var data = settings.FindGroup(XpDataPublisher.GroupName(id));
+            var schema = data != null ? data.GetSchema<BundledAssetGroupSchema>() : null;
+            if (schema == null || schema.IncludeInBuild) return;
+            var tables = data.entries.Where(e => IsLocalizationTable(e.AssetPath)).ToList();
+            if (tables.Count == 0) return;
+            m_DataGroup = data;
+            m_TempGroup = settings.CreateGroup($"{id}-BuildTables", false, false, false, null,
+                typeof(BundledAssetGroupSchema), typeof(ContentUpdateGroupSchema));
+            var temp = m_TempGroup.GetSchema<BundledAssetGroupSchema>();
+            temp.BuildPath.SetVariableByName(settings, AddressableAssetSettings.kLocalBuildPath);
+            temp.LoadPath.SetVariableByName(settings, AddressableAssetSettings.kLocalLoadPath);
+            temp.IncludeInBuild = true;
+            foreach (var e in tables) settings.MoveEntry(e, m_TempGroup, false, false);
+            Report.Add($"{tables.Count} table(s) de langues embarquée(s) depuis « {data.Name} »");
+        }
+
+        static bool IsLocalizationTable(string path)
+        {
+            for (var t = AssetDatabase.GetMainAssetTypeAtPath(path); t != null; t = t.BaseType)
+                if (t.FullName is "UnityEngine.Localization.Tables.LocalizationTable" or "UnityEngine.Localization.Tables.SharedTableData")
+                    return true;
+            return false;
+        }
+
+        void RestoreOwnTables()
+        {
+            if (m_TempGroup == null) return;
+            var settings = AddressableAssetSettingsDefaultObject.Settings;
+            if (settings != null && m_DataGroup != null)
+                foreach (var e in m_TempGroup.entries.ToList()) settings.MoveEntry(e, m_DataGroup, false, false);
+            settings?.RemoveGroup(m_TempGroup);
+            m_TempGroup = null;
+            AssetDatabase.SaveAssets();
         }
 
         public void Dispose()
         {
+            RestoreOwnTables();
             foreach (var schema in m_Excluded)
             {
                 if (schema == null) continue;
@@ -103,7 +154,23 @@ namespace Evaveo.MRKit.Editor
         }
 
         [InitializeOnLoadMethod]
-        static void RestoreAfterCrash() => EditorApplication.delayCall += RestoreStash;
+        static void RestoreAfterCrash() => EditorApplication.delayCall += () => { RestoreStash(); RestoreLeftoverTables(); };
+
+        /// <summary>Groupe « &lt;Xp&gt;-BuildTables » laissé par un build interrompu : ses tables retournent dans « &lt;Xp&gt;-Data ».</summary>
+        public static void RestoreLeftoverTables()
+        {
+            var settings = AddressableAssetSettingsDefaultObject.Settings;
+            if (settings == null) return;
+            foreach (var temp in settings.groups.Where(g => g != null && g.Name.EndsWith("-BuildTables")).ToList())
+            {
+                var id = temp.Name.Substring(0, temp.Name.Length - "-BuildTables".Length);
+                var data = settings.FindGroup(XpDataPublisher.GroupName(id));
+                if (data == null) continue;
+                foreach (var e in temp.entries.ToList()) settings.MoveEntry(e, data, false, false);
+                settings.RemoveGroup(temp);
+                UnityEngine.Debug.Log($"[XpBuild] {id} : tables de langues remises dans « {data.Name} » (build interrompu).");
+            }
+        }
 
         static bool BelongsTo(string groupName, HashSet<string> ids)
         {

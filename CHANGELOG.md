@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Studio (2026-12-17) : build d'une XP seule (navigateur, APK) : ses tables de langues, rangées dans « <Xp>-Data » (hors build) par la publication en données, sont embarquées le temps du build (`XpBuildContentFilter`, groupe temporaire « <Xp>-BuildTables », remis après un build interrompu) ; avant, l'XP affichait les clés brutes.
+- Localization (2026-12-16) : `KitLoc.ProjectLanguages` attend la fin de l'initialisation de Unity Localization (plus de « Locales PreloadOperation has not been initialized » à chaque texte demandé au démarrage).
+- Studio (2026-12-16) : empreinte du code des XP en données (`XpDataPublisher.CodeStamp`) mise en cache (liste des scripts communs jusqu'au prochain changement de script, contenu par date et taille) : onglet Hubs ~6× plus rapide, empreintes inchangées.
 - Poi (2026-12-16) : `PoiRoute` : pas de vide autour d'un simple repère de virage (le pointillé continue dans l'angle), vide gardé aux bouts et aux points d'intérêt (`PoiPath.Show(points, visible, clear)`, `PoiPathLayout.Dashes` à deux vides).
 - Content (2026-12-15) : un guide devient transparent quand un casque entre à moins de 70 cm (`ContentGuideView.NearDistance`, `NearFade`), sans se faire traverser.
 - Flow (2026-12-15) : choix de la langue sur le panneau d'accueil avant le rôle (`XpBootstrap.m_ChooseLanguage`, interface socle `ILanguageChoice` posée par le module de langues) ; consigne et sorties redites dans la langue choisie (`StartupPipeline.Relabel`).

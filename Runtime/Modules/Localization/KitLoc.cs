@@ -46,7 +46,10 @@ namespace Evaveo.MRKit.Localization
         public static LocProfile Profile => s_Profile;
 
         /// <summary>Codes of the project's locales, in project order.</summary>
+        // Pas avant la fin de l'initialisation : AvailableLocales loguait « Locales PreloadOperation has not been
+        // initialized » à chaque texte demandé au démarrage (messages des étapes table / colocalisation, 2026-12-16).
         public static IReadOnlyList<string> ProjectLanguages => LocalizationSettings.HasSettings
+                                                                && LocalizationSettings.InitializationOperation.IsDone
             ? LocalizationSettings.AvailableLocales.Locales.Where(l => l != null).Select(l => l.Identifier.Code).ToList()
             : new List<string> { LocRules.Source };
 

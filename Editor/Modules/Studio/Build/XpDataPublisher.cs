@@ -715,7 +715,15 @@ namespace Evaveo.MRKit.Editor
         /// <summary>Empreinte du code dont dépend l'XP : sources runtime communes + celles de son dossier.</summary>
         public static string CodeStamp(string id) => Hash(CommonSources().Concat(XpSources(id)));
 
-        static IEnumerable<string> CommonSources()
+        // Liste des scripts communs gardée jusqu'au prochain changement de script (StampCacheInvalidator) : la refaire
+        // (tout Assets) pour chaque XP rendait l'onglet Hubs lent (~0,4 s par XP, 2026-12-16).
+        static List<string> s_CommonSources;
+
+        static IEnumerable<string> CommonSources() => s_CommonSources ??= ScanCommonSources().ToList();
+
+        internal static void ForgetSourceList() => s_CommonSources = null;
+
+        static IEnumerable<string> ScanCommonSources()
         {
             var xpRoot = Path.GetFullPath(XpCatalog.Root).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
             return RuntimeSources("Assets").Where(p => !Path.GetFullPath(p).StartsWith(xpRoot, StringComparison.OrdinalIgnoreCase))
@@ -743,12 +751,25 @@ namespace Evaveo.MRKit.Editor
             using var sha = SHA1.Create();
             foreach (var file in files.Distinct().OrderBy(p => p, StringComparer.Ordinal))
             {
-                // Fins de ligne normalisées : un checkout Windows / Linux donne la même empreinte.
-                var bytes = Encoding.UTF8.GetBytes(file + "\n" + File.ReadAllText(file).Replace("\r\n", "\n"));
+                var bytes = StampBytes(file);
                 sha.TransformBlock(bytes, 0, bytes.Length, null, 0);
             }
             sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
             return BitConverter.ToString(sha.Hash).Replace("-", "").Substring(0, 16).ToLowerInvariant();
+        }
+
+        // Octets hachés d'un fichier, relus seulement si sa date ou sa taille change.
+        static readonly Dictionary<string, (long time, long length, byte[] bytes)> s_StampBytes = new();
+
+        static byte[] StampBytes(string file)
+        {
+            var info = new FileInfo(file);
+            var time = info.LastWriteTimeUtc.Ticks;
+            if (s_StampBytes.TryGetValue(file, out var c) && c.time == time && c.length == info.Length) return c.bytes;
+            // Fins de ligne normalisées : un checkout Windows / Linux donne la même empreinte.
+            var bytes = Encoding.UTF8.GetBytes(file + "\n" + File.ReadAllText(file).Replace("\r\n", "\n"));
+            s_StampBytes[file] = (time, info.Length, bytes);
+            return bytes;
         }
 
         // ── Build de l'APK unique ────────────────────────────────────────────
@@ -823,6 +844,17 @@ namespace Evaveo.MRKit.Editor
         {
             public string name;
             public string[] includePlatforms;
+        }
+    }
+
+    /// <summary>Un script ajouté, supprimé ou déplacé : la liste des scripts communs de l'empreinte est à reprendre.</summary>
+    sealed class StampCacheInvalidator : AssetPostprocessor
+    {
+        static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            static bool Code(string p) => p.EndsWith(".cs") || p.EndsWith(".asmdef") || p.EndsWith(".asmref");
+            if (imported.Any(Code) || deleted.Any(Code) || moved.Any(Code) || movedFrom.Any(Code))
+                XpDataPublisher.ForgetSourceList();
         }
     }
 }
