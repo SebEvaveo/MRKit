@@ -171,7 +171,10 @@ namespace Evaveo.MRKit.Content
                 // « !x » = différent de x ; « ! » seul = non vide.
                 var negate = expected.StartsWith("!");
                 if (negate) expected = expected.Substring(1);
-                if ((actual == expected) == negate) return false;
+                // « a|b » = l'une des valeurs (ex. plusieurs pas).
+                var match = expected.IndexOf('|') < 0 ? actual == expected
+                    : System.Array.IndexOf(expected.Split('|'), actual) >= 0;
+                if (match == negate) return false;
             }
             return true;
         }

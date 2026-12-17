@@ -71,12 +71,16 @@ namespace Evaveo.MRKit.Content
                     active = i;
                     break;
                 }
-            var signature = string.Join("|", shown.ConvertAll(b => b.Id + ":" + b.Label)) + "#" + active;
+            var signature = string.Join("|", shown.ConvertAll(b => b.Id + ":" + b.Label + (Calls(b) ? "!" : ""))) + "#" + active;
             if (signature == m_Signature) return;
             m_Signature = signature;
             m_Shown = shown;
             Rebuild(active);
         }
+
+        /// <summary>Vrai si le bouton est le geste attendu (condition <c>attention</c>) : il est mis en avant.</summary>
+        bool Calls(ContentControls.Button b) =>
+            b.Attention != null && ContentConditions.Holds(b.Attention, m_Runtime.State, m_Role());
 
         void Rebuild() => Rebuild(m_Bar != null ? m_Bar.Active : -1);
 
@@ -94,7 +98,8 @@ namespace Evaveo.MRKit.Content
                 var label = b.Id == ContentControls.MuteId && Muted != null && Muted() ? m_Texts.Get("btn.unmute", "Son")
                     : b.Id == ContentControls.HubId ? m_Texts.Get(b.Label, XpHub.ReturnLabel)
                     : m_Texts.Get(b.Label, b.Id);
-                tabs.Add(new MRTabBar.Tab { Label = label, Class = b.Class });
+                var cls = Calls(b) ? (string.IsNullOrEmpty(b.Class) ? "" : b.Class + " ") + "mr-tab--attention" : b.Class;
+                tabs.Add(new MRTabBar.Tab { Label = label, Class = cls });
             }
             var show = tabs.Count > 0 || !string.IsNullOrEmpty(m_Hint);
             if (m_Bar.gameObject.activeSelf != show) m_Bar.gameObject.SetActive(show);

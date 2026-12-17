@@ -20,6 +20,8 @@ namespace Evaveo.MRKit.Content
             public ContentCondition When;
             /// <summary>Allumé quand la condition tient (ex. le pôle ouvert).</summary>
             public ContentCondition Active;
+            /// <summary>Mis en avant quand la condition tient : le geste attendu (ex. le cran d'époque à pousser).</summary>
+            public ContentCondition Attention;
             /// <summary>Classe de style (thème de l'XP).</summary>
             public string Class;
         }
@@ -63,6 +65,7 @@ namespace Evaveo.MRKit.Content
                         Class = MiniJson.Str(item, "class"),
                         When = Cond(MiniJson.Obj(item, "when")),
                         Active = Cond(MiniJson.Obj(item, "active")),
+                        Attention = Cond(MiniJson.Obj(item, "attention")),
                     };
                     if (b.For != "presenter" && b.For != "actors")
                         problems.Add($"controlPanel : bouton {id}, « for » inconnu « {b.For} ».");

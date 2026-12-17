@@ -236,7 +236,8 @@ namespace Evaveo.MRKit.UI
                 if (i == 0 && !m_Collapsible)
                     button.AddToClassList("mr-tab--first");
                 if (!string.IsNullOrEmpty(tab.Class))
-                    button.AddToClassList(tab.Class);
+                    foreach (var c in tab.Class.Split(' ', System.StringSplitOptions.RemoveEmptyEntries))
+                        button.AddToClassList(c);   // plusieurs classes séparées par des espaces
                 if (tab.Icon != null)
                 {
                     var icon = new Image { image = tab.Icon, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
