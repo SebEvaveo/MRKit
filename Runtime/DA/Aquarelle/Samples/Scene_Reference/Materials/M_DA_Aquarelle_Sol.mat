@@ -22,7 +22,8 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses: []
+  disabledShaderPasses:
+  - SRPDEFAULTUNLIT
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -37,10 +38,6 @@ Material:
         m_Offset: {x: 0, y: 0}
     - _GrainTex:
         m_Texture: {fileID: 2800000, guid: a7ed454152278b747838ad50b3f2086c, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _HatchTex:
-        m_Texture: {fileID: 2800000, guid: a18de6e2d67257f4aa7e4cfc04660331, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _LineTex:
@@ -67,6 +64,7 @@ Material:
     - _BaseInkSat: 0.45
     - _BaseInkSoft: 0.06
     - _BaseWashVariation: 0.6
+    - _BodyHalf: 0.04
     - _ColorShiftScale: 22
     - _ColorShiftStrength: 1
     - _DefaultBlackMesh: 0
@@ -77,6 +75,12 @@ Material:
     - _EdgeWidth: 0.146
     - _EnableCrossHatch: 0
     - _EnableHatching: 1
+    - _Fade: 1
+    - _Flap: 0
+    - _FlapAngle: 0.55
+    - _FlapSpeed: 11
+    - _FlatAmount: 1
+    - _GlideCycle: 0.6
     - _GrainEdge: 0.313
     - _GrainGranulation: 0.43
     - _GrainRelief: 0.662
@@ -87,6 +91,7 @@ Material:
     - _HatchThickness: 0.261
     - _HatchWobble: 0.506
     - _HullExtra: 0
+    - _IgnoreBoardClip: 0
     - _InnerVariation: 0.503
     - _IntensityResponse: 1
     - _InvertLineMask: 0
@@ -100,6 +105,7 @@ Material:
     - _PatternContrast: 0.1
     - _PatternInk: 0
     - _PatternPigment: 0
+    - _Phase: 0
     - _PigmentDensity: 0.912
     - _ShadowSoftness: 0.123
     - _ShadowThreshold: 0.498
@@ -110,6 +116,7 @@ Material:
     - _TestRadius: 4.63
     - _TexScale: 8
     - _UseHatchTexture: 0
+    - _WingHalfSpan: 0.5
     m_Colors:
     - _AOWashColor: {r: 0.56, g: 0.42, b: 0.36, a: 1}
     - _HatchColor: {r: 0.19999996, g: 0.14999998, b: 0.12999997, a: 1}

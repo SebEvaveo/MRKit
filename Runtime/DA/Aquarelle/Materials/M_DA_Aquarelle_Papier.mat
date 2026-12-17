@@ -21,7 +21,8 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses: []
+  disabledShaderPasses:
+  - SRPDEFAULTUNLIT
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -36,10 +37,6 @@ Material:
         m_Offset: {x: 0, y: 0}
     - _GrainTex:
         m_Texture: {fileID: 2800000, guid: a7ed454152278b747838ad50b3f2086c, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _HatchTex:
-        m_Texture: {fileID: 2800000, guid: a18de6e2d67257f4aa7e4cfc04660331, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _LineTex:
@@ -77,6 +74,7 @@ Material:
     - _EdgeWidth: 0.5
     - _EnableCrossHatch: 0
     - _EnableHatching: 0
+    - _Fade: 1
     - _Flap: 0
     - _FlapAngle: 0.55
     - _FlapSpeed: 11
@@ -92,6 +90,7 @@ Material:
     - _HatchThickness: 0.261
     - _HatchWobble: 0.506
     - _HullExtra: 0
+    - _IgnoreBoardClip: 0
     - _InnerVariation: 0.976
     - _IntensityResponse: 1
     - _InvertLineMask: 0
