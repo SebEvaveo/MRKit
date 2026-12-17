@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- DA Aquarelle (2026-12-17) : « Pose de repos » (`_TRI_REST`, UV2 / UV3) rétablie : perdue à une fusion Plastic (cs:937), le noise glissait sur les persos animés en espace Objet ; visible dans l'inspecteur (section Avancé, espace Objet).
 - UI (2026-12-17) : mise en avant `mr-tab--attention` visible même quand le thème d'une XP restyle `.mr-tabs > .mr-tab` (sélecteur plus précis).
 - Plateau3D (2026-12-17) : toucher le modèle d'un ancrage (le monument) ouvre aussi son point (`PoiPoint.SetFootprint`, boîte de collision aux limites du modèle, `Plateau3DVisit.m_TouchModel`) ; avant, seul le marqueur réagissait.
 - Content (2026-12-17) : condition `line` (réplique en cours, vide = silence) : une consigne ou une mise en avant attend la fin de la voix.

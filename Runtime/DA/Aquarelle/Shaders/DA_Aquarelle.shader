@@ -10,7 +10,8 @@
 //  - Palette 4 pigments  : vertex paint, un pigment par canal (masque = 1 - couleur : blanc = papier vierge).
 //  - Texture couleur     : persos Tripo, la texture porte traits ET couleurs (pixels sombres peu satures = encre).
 // Encre : Aucun / Texture (_LineTex en UV) / Coque inversee (passe Cull Front), coque ajoutable aux autres modes.
-// Triplanar (pinceau, grain, hachures) : Plateau (repere publie par le projet) / Objet / Monde.
+// Triplanar (pinceau, grain, hachures) : Plateau (repere publie par le projet) / Objet / Monde. Objet + "Pose de repos" :
+// position et normale de repos lues dans UV2 / UV3 (personnage anime : les textures ne glissent pas avec le skinning).
 // Globales : _AquaBoardOn / _AquaBoardWorldToLocal (repere plateau), _GMBoardClipOn / _GMBoardClip (loupe du Kit),
 // _DEBUG_RAW_VERTEX_COLOR (vue brute de l'outil Vertex Paint d'Evabox).
 // Nettoye le 2026-12-08 : modes SphereTest (devenu Aplat) et ShapeTexture, atlas de motifs, texture de hachures,
@@ -101,6 +102,9 @@ Shader "GodMode/DA/Aquarelle"
 
         // Espace des textures triplanar
         [KeywordEnum(Plateau, Objet, Monde)] _TRI_SPACE ("Espace triplanar", Float) = 0
+        // Objet + personnage anime : position et normale de repos lues dans UV2 / UV3 (ecrites par l'outil qui
+        // produit le maillage, ex. Tripo Forge d'Evabox), sinon le skinning fait glisser les textures sur le corps
+        [Toggle(_TRI_REST)] _TriRest ("Pose de repos (UV2 / UV3, maillage anime)", Float) = 0
 
         // Battement d'ailes (oiseaux en vol : avant = +Z, ailes le long de X)
         [Toggle(_FLAP)] _Flap ("Battement d'ailes", Float) = 0
@@ -275,6 +279,7 @@ Shader "GodMode/DA/Aquarelle"
             #pragma shader_feature_local_fragment _OUTLINE_AUCUN _OUTLINE_TEXTURE _OUTLINE_COQUE
             #pragma shader_feature_local_fragment _ENABLE_HATCHING
             #pragma shader_feature_local_vertex _FLAP
+            #pragma shader_feature_local_vertex _TRI_REST
             // Global, pose par l'outil Vertex Paint d'Evabox (Editor seulement : jamais sur un materiau).
             #pragma shader_feature_fragment _DEBUG_RAW_VERTEX_COLOR
 
@@ -296,6 +301,8 @@ Shader "GodMode/DA/Aquarelle"
                 float3 normalOS     : NORMAL;
                 float2 uv           : TEXCOORD0;
                 float2 staticLightmapUV : TEXCOORD1;
+                float3 restPos      : TEXCOORD2;   // pose de repos (_TRI_REST)
+                float3 restNrm      : TEXCOORD3;
                 float4 color        : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -425,8 +432,13 @@ Shader "GodMode/DA/Aquarelle"
                     // uniforme) puis ramene a l'echelle de reference du plateau (densite constante au zoom).
                     float4x4 m = GetObjectToWorldMatrix();
                     float3 objScale = float3(length(m._m00_m10_m20), length(m._m01_m11_m21), length(m._m02_m12_m22));
-                    output.triPos = input.positionOS.xyz * objScale / AquaBoardScale();
-                    output.triNrm = input.normalOS;
+                    #if defined(_TRI_REST)
+                        output.triPos = input.restPos * objScale / AquaBoardScale();
+                        output.triNrm = input.restNrm;
+                    #else
+                        output.triPos = input.positionOS.xyz * objScale / AquaBoardScale();
+                        output.triNrm = input.normalOS;
+                    #endif
                 #elif defined(_TRI_SPACE_PLATEAU)
                     if (_AquaBoardOn > 0.5)
                     {

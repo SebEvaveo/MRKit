@@ -202,6 +202,9 @@ namespace Evaveo.MRKit.DA
             Section("Avancé", () =>
             {
                 P("_TRI_SPACE", "Repère du pinceau, du grain et des hachures. Plateau : collé à la maquette (si le projet publie son repère), sinon monde.");
+                var space = Find("_TRI_SPACE");
+                if (space != null && (space.hasMixedValue || Mathf.RoundToInt(space.floatValue) == 1))
+                    P("_TriRest", "Personnage animé : position et normale de repos lues dans UV2 / UV3 du maillage (Tripo Forge d'Evabox les écrit), sinon les textures glissent avec le skinning.");
                 P("_BakedShadowThreshold", "Seulement pour une lightmap sans Shadowmask (la DA demande le Shadowmask).");
                 m_Editor.RenderQueueField();
                 m_Editor.EnableInstancingField();
