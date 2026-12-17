@@ -117,7 +117,10 @@ namespace Evaveo.MRKit.Content
         public string Explanation;
         public string Kind = "choice";
 
-        public bool IsRight(int answer) => answer == Right;
+        /// <summary>Sondage (<c>"right": -1</c>) : aucune bonne réponse, toute réponse est acceptée et rien n'est jugé.</summary>
+        public bool IsPoll => Right < 0;
+
+        public bool IsRight(int answer) => IsPoll || answer == Right;
 
         public static QuizSpec Read(ContentEntity e)
         {
@@ -143,7 +146,7 @@ namespace Evaveo.MRKit.Content
             if (string.IsNullOrEmpty(Question)) return "quiz sans question";
             var count = Kind == "trueFalse" ? 2 : Answers.Count;
             if (Kind != "trueFalse" && Answers.Count < 2) return "quiz : au moins deux réponses";
-            if (Right < 0 || Right >= count) return "quiz : « right » hors des réponses";
+            if (Right < -1 || Right >= count) return "quiz : « right » hors des réponses (-1 = sondage)";
             return null;
         }
     }

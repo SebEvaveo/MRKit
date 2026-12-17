@@ -153,7 +153,7 @@ namespace Evaveo.MRKit.Content
             if (m_QuizShown)
             {
                 m_Panel.SetPicture(null);
-                m_Panel.ShowQuiz(Answers(), m_Answer, m_Quiz.Right, m_Answer >= 0 ? Result() : "");
+                m_Panel.ShowQuiz(Answers(), m_Answer, m_Quiz.IsPoll ? m_Answer : m_Quiz.Right, m_Answer >= 0 ? Result() : "");
             }
             else
             {
@@ -182,6 +182,7 @@ namespace Evaveo.MRKit.Content
 
         string Result()
         {
+            if (m_Quiz.IsPoll) return m_Texts.Get(m_Quiz.Explanation);   // sondage : rien n'est jugé
             var verdict = m_Quiz.IsRight(m_Answer)
                 ? m_Texts.Get("quiz.right", "Bonne réponse !")
                 : m_Texts.Get("quiz.wrong", "Mauvaise réponse.");
@@ -236,7 +237,7 @@ namespace Evaveo.MRKit.Content
             if (!m_QuizShown || m_Answer >= 0) return;
             m_Answer = answer;
             Build();
-            m_Runtime.QuizAnswered(m_Entity, m_Quiz.IsRight(answer));
+            m_Runtime.QuizAnswered(m_Entity, m_Quiz.IsRight(answer), answer);
         }
 
         /// <summary>Chaque image : accroche la fiche au point (tant que personne ne l'a attrapée) et tend le trait.</summary>

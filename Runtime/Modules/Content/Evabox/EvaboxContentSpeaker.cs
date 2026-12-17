@@ -11,7 +11,7 @@ namespace Evaveo.MRKit.Content
     /// <see cref="m_Lines"/>, ou des <c>lines</c> du speaker si la liste est vide (nom de la piste sans « _Visemes »).
     /// </summary>
     [RequireComponent(typeof(EvaboxSpeaker))]
-    public sealed class EvaboxContentSpeaker : MonoBehaviour, IContentSpeaker
+    public sealed class EvaboxContentSpeaker : MonoBehaviour, IContentSpeaker, IContentSpeakerClock
     {
         [Tooltip("Pistes du guide. Vide : celles de l'EvaboxSpeaker.")]
         [SerializeField] EvaboxVisemeTrack[] m_Lines = new EvaboxVisemeTrack[0];
@@ -51,6 +51,10 @@ namespace Evaveo.MRKit.Content
         }
 
         public bool HasLine(string line) => Find(line) != null;
+
+        public bool IsSpeaking => m_Speaker != null && m_Speaker.IsSpeaking;
+        public float LineTime => IsSpeaking && m_Speaker.Audio != null ? m_Speaker.Audio.time : 0f;
+        public float LineLength => IsSpeaking && m_Speaker.Audio != null && m_Speaker.Audio.clip != null ? m_Speaker.Audio.clip.length : 0f;
 
         public void Play(string line, float offset, Action ended)
         {

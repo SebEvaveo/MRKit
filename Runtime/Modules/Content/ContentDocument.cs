@@ -113,6 +113,22 @@ namespace Evaveo.MRKit.Content
         /// à « 1 » quand tous sont vus. Liste vide : aucun point montré (accueil, quiz). N'avance jamais le pas tout seul (c'est <c>auto</c> qui le ferait).
         /// </summary>
         public IReadOnlyList<string> Points { get; internal set; }   // null : pas de liste (tous les points) ; vide : aucun
+        /// <summary>Relance (champ <c>remind</c>) : actions jouées après un silence sans geste ; null = aucune.</summary>
+        public ContentRemind Remind { get; internal set; }
+    }
+
+    /// <summary>
+    /// Relance d'un pas (<c>"remind": { "after": 30, "if": { "done": "!1" }, "do": [ … ] }</c>) : quand plus aucun guide
+    /// ne parle, qu'aucun média ne joue et que personne n'a touché ni pressé quoi que ce soit depuis <see cref="After"/>
+    /// secondes, les actions sont jouées (typiquement : le guide redit sa consigne), puis le compte repart. Ne change jamais
+    /// de pas tout seul.
+    /// </summary>
+    public sealed class ContentRemind
+    {
+        public const float DefaultAfter = 30f;
+        public float After { get; internal set; } = DefaultAfter;
+        public ContentCondition If { get; internal set; }
+        public IReadOnlyList<ContentAction> Do { get; internal set; } = new List<ContentAction>();
     }
 
     /// <summary>

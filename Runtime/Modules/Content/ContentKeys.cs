@@ -46,6 +46,13 @@ namespace Evaveo.MRKit.Content
         public const string Lead = "xp.lead";
         /// <summary>Pas autonome : instant (horloge partagée, ms) où le pas suivant part ; vide = rien de prévu.</summary>
         public const string AutoNext = "xp.anext";
+        /// <summary>Relance (<c>remind</c>) : instant (horloge partagée, ms) où elle part ; vide = compte pas encore armé.</summary>
+        public const string RemindNext = "xp.rnext";
+        /// <summary>
+        /// Répliques en attente d'un autre guide (<c>say</c> avec <c>queue</c>) : « guide|réplique » séparés par « ; ». Elles
+        /// partent quand la voix en cours est finie ; vidées par <c>stopSay</c>.
+        /// </summary>
+        public const string SayQueue = "xp.sayq";
 
         public const string ModePresentation = "presentation";
         public const string ModeFree = "free";

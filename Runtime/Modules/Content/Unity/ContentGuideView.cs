@@ -44,6 +44,21 @@ namespace Evaveo.MRKit.Content
         /// </summary>
         public Action<Transform, Action> Placeholder;
         public Action StopPlaceholder;
+
+        /// <summary>
+        /// Bulle de dialogue (une seule : un guide parle à la fois) ; null = pas de bulle. Son texte est celui de la clé de
+        /// la réplique dans la table de textes du contenu (<see cref="LineText"/>) ; une réplique sans texte n'en montre pas.
+        /// </summary>
+        public GuideBubble Bubble;
+
+        /// <summary>Texte traduit d'une réplique (identifiant = clé), vide s'il n'y en a pas.</summary>
+        public Func<string, string> LineText;
+
+        IContentSpeakerClock m_Clock;
+        bool m_HeardVoice;
+        float m_Progress;
+        float m_LineStartTime, m_SilentEnd = -1f;
+        Action m_SilentEnded;
         readonly Dictionary<string, Guide> m_Guides = new Dictionary<string, Guide>();
         Guide m_Playing;
         string m_PlayingLine, m_PlayingStart;
@@ -89,6 +104,32 @@ namespace Evaveo.MRKit.Content
                 Refresh();
             }
             foreach (var g in m_Guides.Values) StepFade(g);
+            StepBubble();
+        }
+
+        // Le texte de la bulle suit la voix (temps lu / durée) ; sans voix, la durée estimée d'après sa longueur.
+        void StepBubble()
+        {
+            if (m_SilentEnd >= 0f && Time.time >= m_SilentEnd)
+            {
+                m_SilentEnd = -1f;
+                var ended = m_SilentEnded;
+                m_SilentEnded = null;
+                ended?.Invoke();
+            }
+            if (Bubble == null || m_Playing == null) return;
+            float progress;
+            if (m_Clock != null && m_Clock.IsSpeaking && m_Clock.LineLength > 0f)
+            {
+                progress = m_Clock.LineTime / m_Clock.LineLength;
+                m_HeardVoice = true;
+            }
+            else if (m_HeardVoice) progress = 1f;   // voix finie (pause avant la suite) : tout le texte
+            else if (m_Clock != null && m_SilentEnd < 0f) progress = 0f;   // voix pas encore partie
+            else progress = Bubble.SilentSeconds > 0f ? (Time.time - m_LineStartTime) / Bubble.SilentSeconds : 1f;
+            m_Progress = Math.Max(m_Progress, progress);   // le texte n'efface jamais un mot déjà montré
+            progress = m_Progress;
+            Bubble.Show(progress);
         }
 
         bool Near(Guide g)
@@ -154,16 +195,37 @@ namespace Evaveo.MRKit.Content
             m_PlayingStart = start;
 
             var entity = speaker.Entity.Id;
-            void Ended() => m_Runtime.LineEnded(entity, line);
-            if (speaker.Speaker == null || !speaker.Speaker.HasLine(line))
+            void Ended()
             {
-                if (speaker.Speaker != null) MRKitLog.Warn($"Content : le guide « {entity} » n'a pas la réplique « {line} ».");
-                if (Placeholder != null) Placeholder(speaker.Anchor, Ended);   // voix de remplacement, puis la suite
-                else Ended();   // rien à dire : le scénario passe à la suite
-                return;
+                Bubble?.Hide();
+                m_Runtime.LineEnded(entity, line);
             }
             var offset = m_FromStart ? 0f : Math.Max(0, state.NowMs - ContentNumbers.Long(start)) / 1000f;
             m_FromStart = false;
+            var text = Bubble != null && LineText != null && GuideSpec.HasBubble(speaker.Entity) ? LineText(line) : null;
+            if (Bubble != null)
+            {
+                Bubble.Follow(speaker.Anchor);
+                Bubble.Say(text);
+            }
+            m_LineStartTime = Time.time - offset;
+            m_HeardVoice = false;
+            m_Progress = 0f;
+            m_Clock = speaker.Speaker as IContentSpeakerClock;
+            if (speaker.Speaker == null || !speaker.Speaker.HasLine(line))
+            {
+                if (speaker.Speaker != null) MRKitLog.Warn($"Content : le guide « {entity} » n'a pas la réplique « {line} ».");
+                m_Clock = null;
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    // Réplique écrite mais pas encore enregistrée : la bulle la montre le temps de la lire.
+                    m_SilentEnded = Ended;
+                    m_SilentEnd = m_LineStartTime + Bubble.SilentSeconds + Bubble.HoldAfter;
+                }
+                else if (Placeholder != null) Placeholder(speaker.Anchor, Ended);   // voix de remplacement, puis la suite
+                else Ended();   // rien à dire : le scénario passe à la suite
+                return;
+            }
             speaker.Speaker.Play(line, offset < 0.25f ? 0f : offset, Ended);
         }
 
@@ -171,6 +233,10 @@ namespace Evaveo.MRKit.Content
         {
             m_Playing?.Speaker?.Stop();
             StopPlaceholder?.Invoke();
+            Bubble?.Hide();
+            m_SilentEnd = -1f;
+            m_SilentEnded = null;
+            m_Clock = null;
             m_Playing = null;
             m_PlayingLine = m_PlayingStart = null;
         }

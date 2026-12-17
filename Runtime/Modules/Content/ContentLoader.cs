@@ -94,6 +94,20 @@ namespace Evaveo.MRKit.Content
             return r;
         }
 
+        static ContentRemind Remind(Dictionary<string, object> o, string step, List<string> problems)
+        {
+            if (o == null) return null;
+            var remind = new ContentRemind
+            {
+                After = (float)(MiniJson.Num(o, "after") ?? ContentRemind.DefaultAfter),
+                If = Condition(o, $"pas {step}.remind", problems),
+                Do = Actions(MiniJson.Arr(o, "do"), $"pas {step}.remind.do", problems),
+            };
+            if (remind.After < 1f) { problems.Add($"pas {step}.remind : after doit valoir au moins 1 s."); remind.After = 1f; }
+            if (remind.Do.Count == 0) problems.Add($"pas {step}.remind : aucune action (do).");
+            return remind;
+        }
+
         static ContentAuto Auto(Dictionary<string, object> o, string step, List<string> problems)
         {
             if (o == null) return null;
@@ -227,6 +241,7 @@ namespace Evaveo.MRKit.Content
                         Exit = Actions(MiniJson.Arr(item, "exit"), $"pas {id}.exit", problems),
                         Auto = Auto(MiniJson.Obj(item, "auto"), id, problems),
                         Points = StepPoints(MiniJson.Arr(item, "points")),
+                        Remind = Remind(MiniJson.Obj(item, "remind"), id, problems),
                     };
                     foreach (var p in step.Points ?? new List<string>())
                         if (doc.Find(p) == null) problems.Add($"pas {id}.points : entité « {p} » inconnue.");

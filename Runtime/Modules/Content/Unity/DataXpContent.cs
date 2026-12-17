@@ -59,6 +59,10 @@ namespace Evaveo.MRKit.Content
         [SerializeField] AudioClip m_MissingLineClip;
         [Tooltip("Fondu d'apparition / d'effacement des guides (secondes, 0 = immédiat). Leurs matériaux doivent avoir _Fade (shader Aquarelle).")]
         [SerializeField, Min(0f)] float m_GuideFadeSeconds = 0.6f;
+        [Tooltip("Bulle de dialogue au-dessus du guide qui parle : texte de la réplique (clé = identifiant de la réplique dans la table de textes du contenu), au rythme de la voix. Réglages : prefab Resources/PF_GuideBubble du Kit, ou un GuideBubble ici.")]
+        [SerializeField] bool m_GuideBubbles = true;
+        [Tooltip("Bulle à utiliser (vide : celle du Kit, Resources/PF_GuideBubble).")]
+        [SerializeField] GuideBubble m_GuideBubble;
         [Tooltip("Lecteur 360 du Kit (objet « Video 360 » de la scène). Vide : pas de vidéo 360.")]
         [SerializeField] Evaveo.MRKit.Video360.MRVideo360Player m_Video360;
         [Tooltip("Cacher la maquette pendant une vidéo 360.")]
@@ -78,6 +82,7 @@ namespace Evaveo.MRKit.Content
         ContentCardView m_CardView;
         ContentTouchView m_TouchView;
         ContentGuideView m_GuideView;
+        GuideBubble m_OwnBubble;
         readonly List<ContentControlView> m_ControlViews = new List<ContentControlView>();
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
@@ -141,6 +146,18 @@ namespace Evaveo.MRKit.Content
             {
                 m_GuideView.Placeholder = PlayMissingLine;
                 m_GuideView.StopPlaceholder = StopMissingLine;
+            }
+            if (m_GuideBubbles)
+            {
+                var bubble = m_GuideBubble;
+                if (bubble == null)
+                {
+                    var prefab = Resources.Load<GuideBubble>("PF_GuideBubble");
+                    if (prefab != null) bubble = m_OwnBubble = Instantiate(prefab, transform);
+                    else MRKitLog.Warn("Content : prefab Resources/PF_GuideBubble absent du Kit, guides sans bulle.");
+                }
+                m_GuideView.Bubble = bubble;
+                m_GuideView.LineText = line => texts.Get(line, "");
             }
             m_CardView = new ContentCardView(Runtime, texts, transform, ctx.Definition != null ? ctx.Definition.Theme : null);
             if (m_CardView.Card != null) MRPanelLayout.Apply(m_CardView.Card, m_CardOnScreen);
@@ -354,6 +371,8 @@ namespace Evaveo.MRKit.Content
             m_TouchView = null;
             m_GuideView?.Dispose();
             m_GuideView = null;
+            if (m_OwnBubble != null) Destroy(m_OwnBubble.gameObject);
+            m_OwnBubble = null;
             m_FocusView?.Dispose();
             m_FocusView = null;
             m_MediaView?.Dispose();

@@ -96,6 +96,9 @@ namespace Evaveo.MRKit.Content
             {
                 var current = SyncAuto();
                 if (current?.Auto?.After == trigger) m_AutoWaitDone = true;
+                // Un geste (toucher, bouton, réponse) remet le compte de la relance à zéro.
+                if (trigger == ContentVocabulary.Select || trigger == ContentVocabulary.Button || trigger == ContentVocabulary.QuizAnswered)
+                    m_State.Set(ContentKeys.RemindNext, null);
                 if (trigger == ContentVocabulary.Select && current != null)
                     foreach (var (k, v) in args)
                         if (k == "entity" && v != null) MarkSeen(v);
@@ -228,9 +231,22 @@ namespace Evaveo.MRKit.Content
                         Problem?.Invoke($"say : aucune réplique pour « {guide} ».");
                         break;
                     }
+                    // « queue » : si un autre guide parle déjà, attendre la fin de sa voix au lieu de la couper.
+                    if (Arg("queue") == "true" && !string.IsNullOrEmpty(m_State.Get(ContentKeys.Speaker)))
+                    {
+                        var pending = m_State.Get(ContentKeys.SayQueue);
+                        var items = new List<string>();
+                        foreach (var l in lines) items.Add(guide + "|" + l);
+                        var add = string.Join(";", items);
+                        m_State.Set(ContentKeys.SayQueue, string.IsNullOrEmpty(pending) ? add : pending + ";" + add);
+                        break;
+                    }
                     StartLine(guide, lines[0], GuideSpec.Join(lines, 1));
                     break;
-                case ContentVocabulary.StopSay: ClearSpeech(); break;
+                case ContentVocabulary.StopSay:
+                    ClearSpeech();
+                    m_State.Set(ContentKeys.SayQueue, null);
+                    break;
                 case ContentVocabulary.Point:
                     var pointer = EntityArg();
                     var pg = m_Doc.Find(pointer);
@@ -295,6 +311,20 @@ namespace Evaveo.MRKit.Content
             if (queue.Count > 0) StartLine(entity, queue[0], GuideSpec.Join(queue, 1));
             else ClearSpeech();
             Fire(ContentVocabulary.LineEnd, ("entity", entity), ("line", line), ("last", queue.Count == 0 ? "true" : "false"));
+            if (string.IsNullOrEmpty(m_State.Get(ContentKeys.Speaker))) StartPending();
+        }
+
+        /// <summary>Plus personne ne parle : la première réplique en attente (<c>say</c> + <c>queue</c>) part.</summary>
+        void StartPending()
+        {
+            var pending = m_State.Get(ContentKeys.SayQueue);
+            if (string.IsNullOrEmpty(pending)) return;
+            var cut = pending.IndexOf(';');
+            var head = cut < 0 ? pending : pending.Substring(0, cut);
+            m_State.Set(ContentKeys.SayQueue, cut < 0 ? null : pending.Substring(cut + 1));
+            var bar = head.IndexOf('|');
+            if (bar <= 0 || bar == head.Length - 1) { StartPending(); return; }
+            StartLine(head.Substring(0, bar), head.Substring(bar + 1), null);
         }
 
         void StartLine(string entity, string line, string queue)
@@ -337,6 +367,7 @@ namespace Evaveo.MRKit.Content
                 }
                 m_State.Set(ContentKeys.Step, id);
                 m_State.Set(ContentKeys.AutoNext, null);
+                m_State.Set(ContentKeys.RemindNext, null);
                 m_AutoStep = id;
                 m_AutoWaitDone = next?.Auto?.After == null;
                 m_State.Set(ContentKeys.Seen, null);
@@ -489,6 +520,7 @@ namespace Evaveo.MRKit.Content
         public bool Tick()
         {
             var step = SyncAuto();
+            TickRemind(step);
             var auto = step?.Auto;
             var ready = auto != null
                         && (auto.Always || m_State.Get(ContentKeys.Lead) != "1")
@@ -512,6 +544,36 @@ namespace Evaveo.MRKit.Content
             m_State.Set(ContentKeys.AutoNext, null);
             Move(+1);
             return true;
+        }
+
+        /// <summary>
+        /// Relance du pas (<c>remind</c>) : après <c>after</c> secondes de silence (aucun guide, aucun média) sans geste,
+        /// ses actions sont jouées si sa condition tient, puis le compte repart. Ne change jamais de pas.
+        /// </summary>
+        void TickRemind(ContentStep step)
+        {
+            var remind = step?.Remind;
+            var due = ContentNumbers.Long(m_State.Get(ContentKeys.RemindNext));
+            var silent = remind != null
+                         && string.IsNullOrEmpty(m_State.Get(ContentKeys.Speaker))
+                         && m_State.Get(ContentKeys.Playing) != "1"
+                         && ContentConditions.Holds(remind.If, m_State, m_Role());
+            if (!silent)
+            {
+                if (due > 0) m_State.Set(ContentKeys.RemindNext, null);
+                return;
+            }
+            var now = m_State.NowMs;
+            if (due <= 0)
+            {
+                m_State.Set(ContentKeys.RemindNext, (now + (long)(remind.After * 1000f)).ToString(CultureInfo.InvariantCulture));
+                return;
+            }
+            if (now < due) return;
+            m_State.Set(ContentKeys.RemindNext, null);
+            if (!Enter($"relance {step.Id}")) return;
+            try { Run(remind.Do, Vars(step.Entity)); }
+            finally { m_Depth--; }
         }
 
         // ---------------------------------------------------------------------------------------------- outils

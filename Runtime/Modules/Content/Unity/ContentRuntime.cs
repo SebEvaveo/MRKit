@@ -78,11 +78,16 @@ namespace Evaveo.MRKit.Content
         }
 
         /// <summary>Réponse au quiz de ce casque : déclencheur <c>quizAnswered</c> (si ce casque a la main).</summary>
-        public void QuizAnswered(string entity, bool right)
+        public void QuizAnswered(string entity, bool right, int answer = -1)
         {
-            if (CanAct) m_Runner.Fire(ContentVocabulary.QuizAnswered, ("entity", entity), ("right", right ? "true" : "false"));
-            else Forward?.Invoke(ContentGestures.Quiz(entity, right));
+            if (CanAct) FireQuiz(entity, right, answer);
+            else Forward?.Invoke(ContentGestures.Quiz(entity, right, answer));
         }
+
+        /// <summary><c>quizAnswered</c> : arguments entity, right (« true » / « false ») et answer (index choisi, vide si inconnu).</summary>
+        void FireQuiz(string entity, bool right, int answer) =>
+            m_Runner.Fire(ContentVocabulary.QuizAnswered, ("entity", entity), ("right", right ? "true" : "false"),
+                ("answer", answer >= 0 ? answer.ToString(System.Globalization.CultureInfo.InvariantCulture) : null));
 
         /// <summary>Hôte : joue le geste d'un participant (ligne <see cref="ContentGestures"/>). Vrai si la ligne en était un.</summary>
         public bool ApplyGesture(string line)
@@ -98,7 +103,12 @@ namespace Evaveo.MRKit.Content
                     if (!string.IsNullOrEmpty(a)) m_Runner.Button(a, b);
                     break;
                 case ContentGestures.KindQuiz:
-                    if (Document.Find(a) != null) m_Runner.Fire(ContentVocabulary.QuizAnswered, ("entity", a), ("right", b == "true" ? "true" : "false"));
+                    if (Document.Find(a) != null)
+                    {
+                        var parts = (b ?? "").Split(':');
+                        var index = parts.Length > 1 && int.TryParse(parts[1], out var n) ? n : -1;
+                        FireQuiz(a, parts[0] == "true", index);
+                    }
                     break;
             }
             return true;

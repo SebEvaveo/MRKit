@@ -1,0 +1,174 @@
+using Evaveo.MRKit.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Evaveo.MRKit.Content
+{
+    /// <summary>
+    /// Bulle de dialogue d'un guide : panneau UI Toolkit posé au-dessus de sa tête (au thème de la fiche), dont le texte
+    /// apparaît au rythme de la voix (<see cref="GuideCaption"/>). Posée par <see cref="ContentGuideView"/> depuis le
+    /// prefab <c>Resources/PF_GuideBubble</c> (réglages modifiables là), ou à la main sous l'ancrage d'un guide pour une
+    /// place ou une taille propre à ce guide.
+    /// </summary>
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class GuideBubble : MonoBehaviour
+    {
+        [Tooltip("Largeur de la bulle dans la scène (m).")]
+        [SerializeField, Range(0.15f, 1.5f)] float m_Width = 0.45f;
+        [Tooltip("Hauteur au-dessus du haut du guide (m), bas de la queue de la bulle.")]
+        [SerializeField, Range(0f, 0.5f)] float m_AboveHead = 0.06f;
+        [Tooltip("Nombre de caractères au plus par page de texte ; au-delà la réplique défile en plusieurs pages.")]
+        [SerializeField, Range(40, 300)] int m_MaxChars = 130;
+        [Tooltip("Avance du texte sur la voix (fraction d'une page) : l'œil ne doit jamais être en retard sur l'oreille.")]
+        [SerializeField, Range(0f, 0.5f)] float m_Lead = 0.15f;
+        [Tooltip("Durée du fondu d'apparition / d'effacement (s).")]
+        [SerializeField, Range(0f, 1f)] float m_FadeSeconds = 0.25f;
+        [Tooltip("Tourner la bulle vers le casque (autour de la verticale seulement). Sinon elle garde l'orientation du guide.")]
+        [SerializeField] bool m_FaceViewer = true;
+        [Tooltip("Garder la bulle affichée tant que la réplique n'est pas finie, même texte entièrement apparu.")]
+        [SerializeField, Range(0f, 3f)] float m_HoldAfter = 0.4f;
+
+        UIDocument m_Document;
+        VisualElement m_Root, m_Box;
+        Label m_Label;
+        Transform m_Guide;
+        GuideCaption m_Caption;
+        float m_Alpha, m_Goal, m_LocalTop = -1f;
+        int m_Page = -2, m_Visible = -1;
+
+        /// <summary>Largeur des pages en pixels du panneau (le panneau est mis à l'échelle de <see cref="m_Width"/>).</summary>
+        const float PanelWidth = 900f, PanelHeight = 420f;
+
+        public int MaxChars => m_MaxChars;
+        public float HoldAfter => m_HoldAfter;
+
+        void Awake() => Init();
+
+        void Init()
+        {
+            if (m_Document != null) return;
+            m_Document = GetComponent<UIDocument>();
+            m_Document.worldSpaceSizeMode = UIDocument.WorldSpaceSizeMode.Fixed;
+            m_Document.worldSpaceSize = new Vector2(PanelWidth, PanelHeight);
+            MRThemes.ApplyCurrent(gameObject);
+            Build();
+        }
+
+        void OnEnable()
+        {
+            // Un UIDocument réactivé recrée son arbre visuel.
+            if (m_Document != null) Build();
+        }
+
+        void Build()
+        {
+            m_Root = m_Document.rootVisualElement;
+            if (m_Root == null) return;
+            m_Root.Clear();
+            m_Root.pickingMode = PickingMode.Ignore;
+            m_Root.style.justifyContent = Justify.FlexEnd;
+            m_Root.style.alignItems = Align.Center;
+            m_Box = new VisualElement { pickingMode = PickingMode.Ignore };
+            m_Box.AddToClassList("mr-bubble");
+            m_Label = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
+            m_Label.AddToClassList("mr-bubble__text");
+            m_Box.Add(m_Label);
+            var tail = new VisualElement { pickingMode = PickingMode.Ignore };
+            tail.AddToClassList("mr-bubble__tail");
+            m_Box.Add(tail);
+            m_Root.Add(m_Box);
+            m_Root.style.opacity = m_Alpha;
+            m_Page = -2;
+        }
+
+        /// <summary>Accroche la bulle au guide (son ancrage) : elle se place au-dessus de lui.</summary>
+        public void Follow(Transform guide)
+        {
+            Init();
+            m_Guide = guide;
+            m_LocalTop = -1f;
+        }
+
+        /// <summary>Nouvelle réplique (texte déjà traduit) ; null ou vide : la bulle s'efface.</summary>
+        public void Say(string text)
+        {
+            Init();
+            m_Caption = string.IsNullOrWhiteSpace(text) ? null : new GuideCaption(text, m_MaxChars);
+            m_Page = -2;
+            m_Visible = -1;
+            m_Goal = m_Caption == null || m_Caption.IsEmpty ? 0f : 1f;
+            if (m_Goal > 0f) Show(0f);
+        }
+
+        /// <summary>Durée estimée de la réplique sans voix (s).</summary>
+        public float SilentSeconds => m_Caption?.SilentSeconds ?? 0f;
+
+        /// <summary>Texte à la fraction <paramref name="progress"/> de la réplique (0..1).</summary>
+        public void Show(float progress)
+        {
+            if (m_Caption == null || m_Caption.IsEmpty || m_Label == null) return;
+            var (page, visible) = m_Caption.At(progress, m_Lead);
+            if (page == m_Page && visible == m_Visible) return;
+            m_Page = page;
+            m_Visible = visible;
+            var text = m_Caption.Pages[page];
+            // Le reste de la page est déjà là, transparent : la bulle garde sa taille et les lignes ne sautent pas.
+            var shown = Evaveo.MRKit.Core.Modules.TextSources.Current.IsRtl ? text : text.Substring(0, visible);
+            var hidden = Evaveo.MRKit.Core.Modules.TextSources.Current.IsRtl ? "" : text.Substring(visible);
+            m_Label.text = Escape(shown) + (hidden.Length > 0 ? "<alpha=#00>" + Escape(hidden) : "");
+        }
+
+        /// <summary>Réplique finie ou coupée : la bulle s'efface.</summary>
+        public void Hide()
+        {
+            m_Goal = 0f;
+            m_Caption = null;
+        }
+
+        static string Escape(string s) => s.Replace("<", "<noparse><</noparse>");
+
+        void LateUpdate()
+        {
+            if (m_Alpha != m_Goal)
+            {
+                m_Alpha = m_FadeSeconds <= 0f ? m_Goal : Mathf.MoveTowards(m_Alpha, m_Goal, Time.deltaTime / m_FadeSeconds);
+                if (m_Root != null) m_Root.style.opacity = m_Alpha;
+            }
+            if (m_Alpha <= 0f || m_Guide == null) return;
+            Place();
+        }
+
+        void Place()
+        {
+            if (m_LocalTop < 0f) m_LocalTop = TopOf(m_Guide);
+            var scale = m_Width / (PanelWidth / 100f);   // 100 px par unité (MRPanelSettings)
+            transform.localScale = Vector3.one * scale;
+            var height = PanelHeight / 100f * scale;
+            var bottom = m_Guide.position + Vector3.up * (m_LocalTop + m_AboveHead);
+            transform.position = bottom + Vector3.up * (height * 0.5f);
+            var cam = Camera.main;
+            if (m_FaceViewer && cam != null)
+            {
+                var d = transform.position - cam.transform.position;
+                d.y = 0f;
+                if (d.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
+            }
+            else transform.rotation = Quaternion.LookRotation(-m_Guide.forward, Vector3.up);
+        }
+
+        // Haut du guide au-dessus de son ancrage (m), d'après ses rendus ; la bulle elle-même n'en fait pas partie.
+        float TopOf(Transform guide)
+        {
+            var found = false;
+            var top = 0f;
+            foreach (var r in guide.GetComponentsInChildren<Renderer>(false))
+            {
+                if (r == null || r.transform.IsChildOf(transform)) continue;
+                var y = r.bounds.max.y - guide.position.y;
+                top = found ? Mathf.Max(top, y) : y;
+                found = true;
+            }
+            return found ? Mathf.Max(0f, top) : 0.3f;
+        }
+    }
+}

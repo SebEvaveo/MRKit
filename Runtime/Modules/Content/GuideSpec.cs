@@ -15,6 +15,10 @@ namespace Evaveo.MRKit.Content
         public static bool VisibleByDefault(ContentEntity e) =>
             e != null && e.Get(Component) is Dictionary<string, object> o && o.TryGetValue("visible", out var v) && v is bool b && b;
 
+        /// <summary>Bulle de dialogue du guide (<c>guide.bubble</c>, vrai par défaut) : le texte de ses répliques au-dessus de lui.</summary>
+        public static bool HasBubble(ContentEntity e) =>
+            e != null && !(e.Get(Component) is Dictionary<string, object> o && o.TryGetValue("bubble", out var v) && v is bool b && !b);
+
         /// <summary>
         /// Le guide se montre : <c>show</c> / <c>hide</c> l'emportent ; sinon visible s'il parle, ou si son composant le dit.
         /// </summary>

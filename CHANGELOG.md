@@ -5,6 +5,10 @@ Une ligne par changement, rangée par module ; une rupture de contrat = version 
 
 ## [Unreleased]
 - DA Aquarelle (2026-12-17) : « Pose de repos » (`_TRI_REST`, UV2 / UV3) rétablie : perdue à une fusion Plastic (cs:937), le noise glissait sur les persos animés en espace Objet ; visible dans l'inspecteur (section Avancé, espace Objet).
+- Content (2026-12-17) : relance d'un pas (`"remind": { "after": 30, "if": {…}, "do": [ … ] }`) : après un silence sans geste (toucher, bouton, réponse), ses actions sont jouées (le guide redit sa consigne), puis le compte repart ; ne change jamais de pas. Clé `xp.rnext`.
+- Content (2026-12-17) : `say` avec `"queue": "true"` attend la fin de la voix en cours au lieu de la couper (clé `xp.sayq`, vidée par `stopSay`).
+- Content (2026-12-17) : quiz sondage (`"right": -1`) : toute réponse est acceptée, rien n'est jugé (la réponse choisie reste colorée) ; `quizAnswered` porte aussi `answer` (index choisi, relayé par les gestes `true:n`) pour qu'une règle s'en serve.
+- Content (2026-12-17) : condition `done` acceptée au chargement (elle était lue mais refusée : « condition inconnue »).
 - UI (2026-12-17) : mise en avant `mr-tab--attention` visible même quand le thème d'une XP restyle `.mr-tabs > .mr-tab` (sélecteur plus précis).
 - Plateau3D (2026-12-17) : toucher le modèle d'un ancrage (le monument) ouvre aussi son point (`PoiPoint.SetFootprint`, boîte de collision aux limites du modèle, `Plateau3DVisit.m_TouchModel`) ; avant, seul le marqueur réagissait.
 - Content (2026-12-17) : condition `line` (réplique en cours, vide = silence) : une consigne ou une mise en avant attend la fin de la voix.

@@ -146,6 +146,13 @@ pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_
   eux), fiche réseau en **rôle unique** (`NetConfig.m_SingleRole` : un seul bouton à l'accueil, qui rejoint le groupe).
   Si le présentateur part, l'hôte repris publie « 0 » et le déroulé continue seul ; à son retour il reprend la main.
   Condition `lead` (`"if": { "lead": "0" }`) pour écrire ce qui ne se fait que sans présentateur.
+- **Relance** : `"remind": { "after": 30, "if": { "done": "!1" }, "do": [ { "do": "say", "entity": "guide", "line": "…" } ] }` sur un
+  pas : après `after` secondes de silence (aucun guide, aucun média) sans geste, les actions sont jouées, puis le compte repart.
+  Ne change jamais de pas. Une action peut porter son propre `if` (consigne selon le point en cours).
+- **Voix en file** : `say` avec `"queue": "true"` attend la fin de la voix en cours (un point touché pendant qu'un guide parle
+  ne le coupe plus). `stopSay` vide la file.
+- **Sondage** : quiz `"right": -1` (aucune bonne réponse) ; règle `{ "on": "quizAnswered", "entity": "vote", "answer": "2", … }`
+  pour garder le choix (ex. dans un global relu plus tard).
 - **Pas autonome** : `"auto": { "points": ["D02", "D03"], "after": "select", "delay": 2, "when": "unled" }` sur un
   pas. Le pas avance **après une interaction** (sans `after` ni `points`, il avance dès le silence) : `after` = un déclencheur pendant le pas (`select` : un point touché,
   `quizAnswered` : une réponse), `points` = chacun de ces points vu (sélectionné) pendant le pas ; puis, quand plus aucun

@@ -17,7 +17,9 @@ namespace Evaveo.MRKit.Content
 
         public static string Select(string entity) => Encode(KindSelect, entity, null);
         public static string Button(string id, string entity) => Encode(KindButton, id, entity);
-        public static string Quiz(string entity, bool right) => Encode(KindQuiz, entity, right ? "true" : "false");
+        /// <summary>Réponse au quiz : « true » / « false », suivi de « :n » (index de la réponse choisie) si connu.</summary>
+        public static string Quiz(string entity, bool right, int answer = -1) =>
+            Encode(KindQuiz, entity, (right ? "true" : "false") + (answer >= 0 ? ":" + answer : ""));
 
         public static string Encode(string kind, string a, string b) => Tag + kind + "|" + Esc(a) + "|" + Esc(b);
 
