@@ -640,10 +640,14 @@
     flex-direction: column;
 }
 
+/* Long answers wrap onto more lines instead of running off the panel. */
 .mr-step-answer {
-    height: 130px;
+    height: auto;
+    min-height: 130px;
+    flex-shrink: 0;
+    white-space: normal;
     margin: 0 0 28px 0;
-    padding: 0 48px;
+    padding: 20px 48px;
     font-size: 44px;
     -unity-text-align: middle-left;
     border-radius: 32px;

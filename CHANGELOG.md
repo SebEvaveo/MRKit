@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- UI (2026-12-17) : réponses du quiz (`.mr-step-answer`) sur plusieurs lignes si besoin (hauteur auto, minimum 130 px) ; avant, une réponse longue sortait du panneau.
 - Studio (2026-12-17) : build d'une XP seule (navigateur, APK) : ses tables de langues, rangées dans « <Xp>-Data » (hors build) par la publication en données, sont embarquées le temps du build (`XpBuildContentFilter`, groupe temporaire « <Xp>-BuildTables », remis après un build interrompu) ; avant, l'XP affichait les clés brutes.
 - Localization (2026-12-16) : `KitLoc.ProjectLanguages` attend la fin de l'initialisation de Unity Localization (plus de « Locales PreloadOperation has not been initialized » à chaque texte demandé au démarrage).
 - Studio (2026-12-16) : empreinte du code des XP en données (`XpDataPublisher.CodeStamp`) mise en cache (liste des scripts communs jusqu'au prochain changement de script, contenu par date et taille) : onglet Hubs ~6× plus rapide, empreintes inchangées.
