@@ -662,19 +662,20 @@
     border-radius: 32px;
 }
 
-.mr-step-answer--right {
+/* Two classes: an XP theme restyling .mr-button (loaded later) must not hide the verdict. */
+.mr-step-answer.mr-step-answer--right {
     color: var(--mr-accent-text);
     background-color: #6EE7A8;
     border-color: #6EE7A8;
 }
 
-.mr-step-answer--wrong {
+.mr-step-answer.mr-step-answer--wrong {
     background-color: rgba(255, 110, 110, 0.35);
     border-color: #FF6E6E;
 }
 
 .mr-step-result {
-    font-size: 40px;
+    font-size: 36px;
     white-space: normal;
     color: var(--mr-text);
     margin-top: 12px;

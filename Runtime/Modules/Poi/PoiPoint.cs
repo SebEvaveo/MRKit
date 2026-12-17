@@ -100,6 +100,7 @@ namespace Evaveo.MRKit.Poi
         float m_MinDot;   // hauteur minimale du point au repos, unités du prefab (0 = celle du prefab)
         Camera m_Camera;
         CapsuleCollider m_Hit;
+        BoxCollider m_Footprint;
         Vector3 m_BillboardRoot;
         float m_DotK = 1f;
         Vector3 m_DotScale, m_HaloScale, m_RingScale;
@@ -216,6 +217,38 @@ namespace Evaveo.MRKit.Poi
         {
             m_MinDot = Mathf.Max(0f, meters) / Mathf.Max(1e-6f, Mathf.Abs(transform.lossyScale.y));
             UpdateHitZone(1f);
+        }
+
+        /// <summary>
+        /// Rend aussi touchable ce que le point désigne (un monument) : boîte de collision aux limites monde données,
+        /// ajoutée à l'interactable. Un composant de collision, pas de géométrie visible. Taille nulle = retirée.
+        /// </summary>
+        public void SetFootprint(Bounds world)
+        {
+            if (m_Interactable == null) return;
+            if (world.size.sqrMagnitude < 1e-10f)
+            {
+                if (m_Footprint != null) m_Footprint.enabled = false;
+                return;
+            }
+            if (m_Footprint == null)
+            {
+                var go = new GameObject("Footprint");
+                go.layer = gameObject.layer;
+                go.transform.SetParent(transform, false);
+                m_Footprint = go.AddComponent<BoxCollider>();
+                var was = m_Interactable.enabled;
+                m_Interactable.enabled = false;
+                if (!m_Interactable.colliders.Contains(m_Footprint)) m_Interactable.colliders.Add(m_Footprint);
+                m_Interactable.enabled = was;
+            }
+            m_Footprint.enabled = true;
+            var t = m_Footprint.transform;
+            t.SetPositionAndRotation(world.center, Quaternion.identity);
+            var ls = t.lossyScale;
+            m_Footprint.center = Vector3.zero;
+            m_Footprint.size = new Vector3(world.size.x / Mathf.Max(1e-6f, Mathf.Abs(ls.x)),
+                world.size.y / Mathf.Max(1e-6f, Mathf.Abs(ls.y)), world.size.z / Mathf.Max(1e-6f, Mathf.Abs(ls.z)));
         }
 
         void UpdateHitZone(float height)

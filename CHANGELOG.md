@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Plateau3D (2026-12-17) : toucher le modèle d'un ancrage (le monument) ouvre aussi son point (`PoiPoint.SetFootprint`, boîte de collision aux limites du modèle, `Plateau3DVisit.m_TouchModel`) ; avant, seul le marqueur réagissait.
+- Content (2026-12-17) : condition `line` (réplique en cours, vide = silence) : une consigne ou une mise en avant attend la fin de la voix.
+- UI (2026-12-17) : bonne / mauvaise réponse du quiz colorées même quand le thème d'une XP restyle `.mr-button` (sélecteurs à deux classes) ; explication en 36 px.
 - Content (2026-12-17) : `closePanel` ferme aussi le point ouvert (fenêtre et zoom de la visite) sur chaque casque (clé `xp.closed`) : un scénario revient à la vue d'ensemble pour montrer le point suivant.
 - Content (2026-12-17) : bouton du panneau de contrôle mis en avant quand sa condition `attention` tient (classe `mr-tab--attention`, accent) : le geste attendu (cran d'époque à pousser, « Suivant » du médiateur) se voit ; une condition accepte plusieurs valeurs « a|b » ; `MRTabBar` accepte plusieurs classes séparées par des espaces.
 - UI (2026-12-17) : fiche d'étape (`MRStepPanel`) texte seule (ni image, ni chiffres, ni quiz) = classe `mr-panel--fit` : `MRPanelColliders` la met à la hauteur de son texte au lieu de garder la hauteur d'origine (1270 px à moitié vides).

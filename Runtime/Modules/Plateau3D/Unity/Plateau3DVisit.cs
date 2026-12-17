@@ -120,6 +120,8 @@ namespace Evaveo.MRKit.Plateau3D
         [SerializeField] float m_PoiLift = 0.01f;
         [Tooltip("Coché : le point se pose sur l'ancrage lui-même (au sol). Décoché : au-dessus de ce que l'ancrage montre.")]
         [SerializeField] bool m_PoiOnAnchor;
+        [Tooltip("Coché : toucher le modèle de l'ancrage (le monument) ouvre aussi le point, pas seulement le marqueur.")]
+        [SerializeField] bool m_TouchModel = true;
         [Tooltip("Points posés au sol qu'un modèle cache : la tige s'allonge pour que le point en dépasse. Un ancrage absent de " +
                  "la liste garde la hauteur normale.")]
         [SerializeField] List<RaisedPoi> m_PoiRaised = new();
@@ -672,6 +674,7 @@ namespace Evaveo.MRKit.Plateau3D
             var s = Mathf.Abs(board.lossyScale.x);
             // l'échelle de la racine du prefab porte sa taille d'origine : on la garde, en annulant celle de la maquette
             t.localScale = m_PoiPrefab.transform.localScale * (m_PoiSize / Mathf.Max(1e-6f, s));
+            e.Poi.SetFootprint(m_TouchModel && any ? bounds : default);
             var raised = m_PoiOnAnchor && any ? m_PoiRaised.Find(x => x.Anchor == e.Point.Anchor) : null;
             e.Poi.SetMinDotHeight(raised == null ? 0f
                 : Mathf.Min(raised.Height * s, bounds.max.y - e.Anchor.position.y + m_PoiRaisedMargin) - m_PoiLift);

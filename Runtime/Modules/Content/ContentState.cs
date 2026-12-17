@@ -135,7 +135,7 @@ namespace Evaveo.MRKit.Content
     {
         public static bool IsKnown(string key) =>
             key == "step" || key == "focus" || key == "panel" || key == "mode" || key == "filter" || key == "quiz" || key == "card" ||
-            key == "media" || key == "playing" || key == "zoom" || key == "role" || key == "lead" || (key != null && (key.StartsWith("state.") || key.StartsWith("global.")));
+            key == "media" || key == "playing" || key == "line" || key == "zoom" || key == "role" || key == "lead" || (key != null && (key.StartsWith("state.") || key.StartsWith("global.")));
 
         /// <summary>Valeur courante d'une clé de condition ; <paramref name="role"/> pour « role ».</summary>
         public static string Read(IContentState state, string key, string role)
@@ -151,6 +151,8 @@ namespace Evaveo.MRKit.Content
                 case "card": return state.Get(ContentKeys.Card);
                 case "media": return state.Get(ContentKeys.Media);
                 case "playing": return state.Get(ContentKeys.Playing);
+                // Réplique en cours, vide quand plus personne ne parle (« line »: "" = attendre la fin de la voix).
+                case "line": return state.Get(ContentKeys.Line);
                 case "zoom": return state.Get(ContentKeys.Zoom);
                 case "mode": return state.Get(ContentKeys.Mode) ?? ContentKeys.ModePresentation;
                 case "role": return role;
