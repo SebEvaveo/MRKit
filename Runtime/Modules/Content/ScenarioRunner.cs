@@ -142,7 +142,10 @@ namespace Evaveo.MRKit.Content
                 case ContentVocabulary.Previous: Move(-1); break;
                 case ContentVocabulary.EndTour: GoToStep(null); break;
                 case ContentVocabulary.OpenPanel: SetIfEntity(ContentKeys.Panel, EntityArg(), a.Do); break;
-                case ContentVocabulary.ClosePanel: m_State.Set(ContentKeys.Panel, null); break;
+                case ContentVocabulary.ClosePanel:
+                    m_State.Set(ContentKeys.Panel, null);
+                    m_State.Set(ContentKeys.Closed, m_State.NowMs.ToString(CultureInfo.InvariantCulture));
+                    break;
                 case ContentVocabulary.PlayMedia:
                     var media = EntityArg();
                     if (!Known(media, a.Do)) break;

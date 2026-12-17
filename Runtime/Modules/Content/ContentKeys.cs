@@ -13,6 +13,8 @@ namespace Evaveo.MRKit.Content
         public const string Focus = "xp.focus";
         public const string Zoom = "xp.zoom";
         public const string Panel = "xp.panel";
+        /// <summary>Horodatage du dernier <c>closePanel</c> : chaque casque ferme aussi le point ouvert (fenêtre, zoom de la visite).</summary>
+        public const string Closed = "xp.closed";
         public const string Media = "xp.media";
         /// <summary>Début du média sur l'horloge partagée (ms) ; 0 ou vide = inconnu.</summary>
         public const string MediaStart = "xp.mstart";
