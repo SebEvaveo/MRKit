@@ -375,14 +375,15 @@
 }
 
 /* Bouton du geste attendu (Content : condition « attention ») : bordée et teintée de l'accent. */
-.mr-tab--attention {
+.mr-tab--attention,
+.mr-tabs > .mr-tab.mr-tab--attention {
     border-width: 4px;
     border-color: var(--mr-accent);
     border-radius: 24px;
     background-color: rgba(255, 196, 0, 0.28);
 }
 
-.mr-tab--attention .mr-tab-label, .mr-tab--attention.mr-tab--text {
+.mr-tab--attention .mr-tab-label, .mr-tab--attention.mr-tab--text, .mr-tabs > .mr-tab.mr-tab--attention {
     color: var(--mr-accent);
     -unity-font-style: bold;
 }

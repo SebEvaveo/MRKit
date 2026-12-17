@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- UI (2026-12-17) : mise en avant `mr-tab--attention` visible même quand le thème d'une XP restyle `.mr-tabs > .mr-tab` (sélecteur plus précis).
 - Plateau3D (2026-12-17) : toucher le modèle d'un ancrage (le monument) ouvre aussi son point (`PoiPoint.SetFootprint`, boîte de collision aux limites du modèle, `Plateau3DVisit.m_TouchModel`) ; avant, seul le marqueur réagissait.
 - Content (2026-12-17) : condition `line` (réplique en cours, vide = silence) : une consigne ou une mise en avant attend la fin de la voix.
 - UI (2026-12-17) : bonne / mauvaise réponse du quiz colorées même quand le thème d'une XP restyle `.mr-button` (sélecteurs à deux classes) ; explication en 36 px.
