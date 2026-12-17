@@ -112,11 +112,21 @@ namespace Evaveo.MRKit.Plateau3D
             }
         }
 
+        /// <summary>
+        /// Une vue d'ancrage gardée a été détruite (revert de prefab, Undo dans l'Editor) : les ancrages sont à relire.
+        /// </summary>
+        bool HasDestroyedView()
+        {
+            foreach (var v in m_Views.Values)
+                if (v == null) return true;
+            return false;
+        }
+
         /// <summary>Montre une époque ici seulement (sans passer par l'état partagé).</summary>
         public void ShowEpoch(string epochId)
         {
             if (Data == null || Data.EpochIndex(epochId) < 0) return;
-            if (m_Views.Count == 0) Collect();
+            if (m_Views.Count == 0 || HasDestroyedView()) Collect();
             Epoch = epochId;
             foreach (var kv in m_Views)
             {

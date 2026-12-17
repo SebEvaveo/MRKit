@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Evaveo.MRKit.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -62,6 +63,13 @@ namespace Evaveo.MRKit.Plateau3D
         int m_Seen = -1;
         bool m_Resketch;
 
+        IBoardProbeSampler m_Sampler;
+        MaterialPropertyBlock m_ProbeBlock;
+        int m_ProbeFrame = -1;
+        bool m_ProbeLit;
+        static readonly SphericalHarmonicsL2[] s_Sh = new SphericalHarmonicsL2[1];
+        static readonly Vector4[] s_Occlusion = { Vector4.one };
+
         static readonly List<ChantierMarking> s_All = new();
         static int s_Version;
 
@@ -120,6 +128,8 @@ namespace Evaveo.MRKit.Plateau3D
             if (m_Sketch) ApplySketch();
             else if (m_Resketch) ClearSketch();
             m_Resketch = false;
+            if (m_Draws.Count == 0) return;
+            var lit = SampleProbes();
             foreach (var (part, world) in m_Draws)
             {
                 var rp = new RenderParams(part.Mat)
@@ -129,8 +139,36 @@ namespace Evaveo.MRKit.Plateau3D
                     shadowCastingMode = ShadowCastingMode.On,
                     receiveShadows = true,
                 };
+                if (lit)
+                {
+                    // dessiné sans renderer : BoardLightProbes ne peut pas le suivre, on lui demande la lumière ici
+                    rp.lightProbeUsage = LightProbeUsage.CustomProvided;
+                    rp.matProps = m_ProbeBlock;
+                }
+                else rp.lightProbeUsage = LightProbeUsage.BlendProbes;
                 Graphics.RenderMesh(rp, part.Mesh, part.Sub, world);
             }
+        }
+
+        /// <summary>
+        /// Lumière des probes du plateau au centre du balisage (<see cref="IBoardProbeSampler"/>), une fois par image :
+        /// elle suit le plateau posé et tourné sur la table, et l'époque montrée. Faux sans probes de plateau.
+        /// </summary>
+        bool SampleProbes()
+        {
+            if (m_ProbeFrame == Time.frameCount) return m_ProbeLit;
+            m_ProbeFrame = Time.frameCount;
+            m_ProbeLit = false;
+            if (m_Sampler == null || (m_Sampler is Object o && o == null))
+                m_Sampler = GetComponentInParent<IBoardProbeSampler>(true);
+            if (m_Sampler == null || !m_Sampler.TrySample(transform.position, out var sh)) return false;
+            m_ProbeBlock ??= new MaterialPropertyBlock();
+            s_Sh[0] = sh;
+            m_ProbeBlock.Clear();
+            m_ProbeBlock.CopySHCoefficientArraysFrom(s_Sh);
+            m_ProbeBlock.CopyProbeOcclusionArrayFrom(s_Occlusion);
+            m_ProbeLit = true;
+            return true;
         }
 
         Transform Board()
