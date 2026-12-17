@@ -81,8 +81,12 @@ namespace Evaveo.MRKit.Content
             Fire(ContentVocabulary.Button, ("id", id), ("entity", entity ?? m_State.Get(ContentKeys.Panel)));
 
         /// <summary>Un média est arrivé au bout.</summary>
-        public void MediaEnded(string entity, string kind) =>
+        public void MediaEnded(string entity, string kind)
+        {
+            // Un média fini ne joue plus : arrêté à sa fin (sinon un pas autonome attendait le silence pour toujours).
+            if (entity == m_State.Get(ContentKeys.Media)) Pause();
             Fire(ContentVocabulary.MediaEnd, ("entity", entity), ("kind", kind));
+        }
 
         /// <summary>Un déclencheur, avec ses arguments (comparés aux filtres des règles).</summary>
         public void Fire(string trigger, params (string key, string value)[] args)

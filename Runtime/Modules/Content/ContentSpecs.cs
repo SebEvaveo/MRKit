@@ -223,7 +223,7 @@ namespace Evaveo.MRKit.Content
         {
             var o = e?.Get("media") as System.Collections.Generic.Dictionary<string, object>;
             if (o == null) return null;
-            return new MediaSpec
+            var spec = new MediaSpec
             {
                 Kind = Evaveo.MRKit.Json.MiniJson.Str(o, "kind") ?? "video",
                 Clip = Evaveo.MRKit.Json.MiniJson.Str(o, "clip"),
@@ -232,6 +232,13 @@ namespace Evaveo.MRKit.Content
                 Voice = Evaveo.MRKit.Json.MiniJson.Str(o, "voice"),
                 Caption = Evaveo.MRKit.Json.MiniJson.Str(o, "caption"),
             };
+            // Paquet du storyboard : une voix seule s'écrit { kind: audio, clip: VO_… } ; c'est une voix, pas une vidéo.
+            if (spec.Kind == "audio" && string.IsNullOrEmpty(spec.Voice))
+            {
+                spec.Voice = spec.Clip;
+                spec.Clip = null;
+            }
+            return spec;
         }
 
         /// <summary>Adresse Addressables (pas de dossier, pas d'extension) plutôt que fichier ou URL.</summary>

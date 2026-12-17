@@ -14,7 +14,8 @@ namespace Evaveo.MRKit.Content.Tests
               ""children"": [ { ""id"": ""a360"", ""poi"": { ""visible"": { ""focus"": ""a"" } } } ] },
             { ""id"": ""b"", ""tags"": [""eau""], ""poi"": { ""visible"": ""sequence"" } },
             { ""id"": ""c"", ""poi"": { ""visible"": ""sequence"" } },
-            { ""id"": ""d"", ""poi"": {} }
+            { ""id"": ""d"", ""poi"": {} },
+            { ""id"": ""v"", ""media"": { ""kind"": ""audio"", ""clip"": ""VO_SC01"" } }
           ],
           ""scenario"": { ""steps"": [ { ""id"": ""a"", ""entity"": ""a"" }, { ""id"": ""b"", ""entity"": ""b"" }, { ""id"": ""c"", ""entity"": ""c"" } ] } }";
 
@@ -95,6 +96,15 @@ namespace Evaveo.MRKit.Content.Tests
             var r = ContentLoader.Load(@"{ ""schemaVersion"": 1, ""board"": ""B"", ""entities"": [
                 { ""id"": ""q"", ""quiz"": { ""question"": ""k"", ""answers"": [""x"", ""y""], ""right"": 5 } } ] }");
             StringAssert.Contains("hors des réponses", string.Join("\n", r.Problems));
+        }
+
+        [Test]
+        public void AudioMedia_ClipIsAVoice()
+        {
+            var m = MediaSpec.Read(m_Doc.Find("v"));
+            Assert.AreEqual("VO_SC01", m.Voice);
+            Assert.IsNull(m.Clip);
+            Assert.AreEqual("a.mp4", MediaSpec.Read(m_Doc.Find("a")).Clip);
         }
     }
 }

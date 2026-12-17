@@ -1,24 +1,26 @@
-/* Direction A, "galet sable". Colours live in variables so a per-XP theme only overrides :root. */
+/* Base du Kit = le verre des XP Experis, Egypte et GalloRomaine (2026-12-17) : verre sombre, liseré fin tout autour,
+   aucun bord inférieur épais ni faux relief (l'ancien « galet sable » est abandonné, à ne jamais remettre).
+   Les couleurs vivent dans les variables : le thème d'une XP ne change que :root (et ses propres classes). */
 :root {
-    --mr-base: #F3EEE3;
-    --mr-base-edge: #D9CFBB;
-    --mr-text: #3A3631;
-    --mr-text-soft: #6B655C;
-    --mr-accent: #6F8F3A;
-    --mr-accent-edge: #4E6627;
-    --mr-accent-text: #FFFFFF;
-    --mr-secondary: #E6DFD0;
-    --mr-secondary-edge: #CFC5B0;
-    --mr-disabled: #E9E4DA;
-    --mr-disabled-text: #B0A898;
+    --mr-base: rgba(24, 26, 31, 0.78);
+    --mr-base-edge: rgba(255, 255, 255, 0.18);
+    --mr-text: #F4F5F7;
+    --mr-text-soft: #AEB4BE;
+    --mr-accent: #DAA520;
+    --mr-accent-edge: #A67C12;
+    --mr-accent-text: #181A1F;
+    --mr-secondary: rgba(255, 255, 255, 0.08);
+    --mr-secondary-edge: rgba(255, 255, 255, 0.18);
+    --mr-disabled: rgba(255, 255, 255, 0.06);
+    --mr-disabled-text: rgba(244, 245, 247, 0.25);
 }
 
 .mr-panel {
     flex-grow: 1;
     padding: 48px 48px 40px 48px;
     background-color: var(--mr-base);
-    border-radius: 64px;
-    border-bottom-width: 18px;
+    border-radius: 40px;
+    border-width: 2px;
     border-color: var(--mr-base-edge);
 }
 
@@ -48,16 +50,15 @@
     font-size: 36px;
     color: var(--mr-text);
     background-color: var(--mr-secondary);
-    border-width: 0;
-    border-bottom-width: 6px;
+    border-width: 2px;
     border-color: var(--mr-secondary-edge);
-    border-radius: 48px;
+    border-radius: 36px;
     transition-property: background-color, scale;
     transition-duration: 0.15s;
 }
 
 .mr-button:hover {
-    background-color: var(--mr-base-edge);
+    background-color: rgba(255, 255, 255, 0.16);
 }
 
 .mr-button:active {
@@ -67,8 +68,7 @@
 .mr-button--primary {
     color: var(--mr-accent-text);
     background-color: var(--mr-accent);
-    border-bottom-width: 14px;
-    border-color: var(--mr-accent-edge);
+    border-color: var(--mr-accent);
 }
 
 .mr-button--primary:hover {
@@ -156,16 +156,15 @@
     font-size: 38px;
     color: var(--mr-text);
     background-color: var(--mr-secondary);
-    border-width: 0;
-    border-bottom-width: 8px;
+    border-width: 2px;
     border-color: var(--mr-secondary-edge);
     border-radius: 36px;
-    transition-property: background-color, scale, translate;
+    transition-property: background-color, scale;
     transition-duration: 0.15s;
 }
 
 .mr-tool:hover {
-    background-color: var(--mr-base-edge);
+    background-color: rgba(255, 255, 255, 0.16);
 }
 
 .mr-tool:active {
@@ -175,9 +174,7 @@
 .mr-tool--active {
     color: var(--mr-accent-text);
     background-color: var(--mr-accent);
-    border-bottom-width: 14px;
-    border-color: var(--mr-accent-edge);
-    translate: 0 -6px;
+    border-color: var(--mr-accent);
 }
 
 .mr-tool--active:hover {
@@ -225,9 +222,8 @@
 .mr-button:disabled {
     color: var(--mr-disabled-text);
     background-color: var(--mr-disabled);
-    border-bottom-width: 0;
-    border-top-width: 6px;
-    border-color: var(--mr-base-edge);
+    border-width: 2px;
+    border-color: var(--mr-disabled);
 }
 
 /* Button panel: a button that triggers something destructive or notable */
@@ -293,9 +289,9 @@
 /* Barre d'onglets (MRTabBar) */
 .mr-tabbar {
     flex-grow: 1;
-    padding: 12px 24px;
-    border-radius: 120px;
-    border-bottom-width: 6px;
+    padding: 16px 20px;
+    border-radius: 48px;
+    border-width: 2px;
 }
 
 .mr-tabs {
@@ -400,7 +396,7 @@
     justify-content: space-around;
     padding: 24px 12px;
     border-radius: 120px;
-    border-bottom-width: 6px;
+    border-width: 2px;
 }
 
 .mr-compass-rose {
@@ -491,7 +487,7 @@
     color: var(--mr-text);
     background-color: var(--mr-base);
     border-radius: 24px;
-    border-bottom-width: 6px;
+    border-width: 2px;
     border-color: var(--mr-base-edge);
     padding: 8px 18px 8px 18px;
     white-space: normal;
@@ -522,10 +518,10 @@
 .mr-library-item {
     min-height: 110px; margin: 0 0 16px 0; padding: 14px 30px;
     font-size: 34px; color: var(--mr-text); white-space: normal; -unity-text-align: middle-left;
-    background-color: var(--mr-secondary); border-width: 0; border-bottom-width: 8px;
+    background-color: var(--mr-secondary); border-width: 2px;
     border-color: var(--mr-secondary-edge); border-radius: 40px;
 }
-.mr-library-item--selected { color: var(--mr-accent-text); background-color: var(--mr-accent); border-color: var(--mr-accent-edge); }
+.mr-library-item--selected { color: var(--mr-accent-text); background-color: var(--mr-accent); border-color: var(--mr-accent); }
 
 .mr-library-detail {
     flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0; flex-direction: column; padding: 32px;

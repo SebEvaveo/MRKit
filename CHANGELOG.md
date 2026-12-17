@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- UI (2026-12-17) : `Theme.uss` par défaut = le verre d'Experis / Egypte / GalloRomaine (verre sombre, liseré fin de 2 px tout autour, accent or) ; plus aucun bord inférieur épais (« galet », faux relief) sur panneaux, boutons, outils, barres, boussole, infobulle, bibliothèque, ni d'outil actif soulevé. Une XP importée du storyboard (thème = couleurs seules) n'a plus le galet.
+- Content (2026-12-17) : un média fini passe en pause à sa fin (`xp.playing` ≠ 1) ; avant, il restait « en lecture » et un pas `auto` qui le suivait (réaction du quiz jouée en média) n'avançait jamais.
+- Content (2026-12-17) : média voix seule (`kind: audio`, sans vidéo) joué et sa fin levée (`mediaEnd`) ; avant, il attendait une vidéo et ne jouait jamais. `{ kind: audio, clip: VO_… }` (paquet du storyboard) est lu comme une voix ; voix introuvable = comptée comme dite.
 - UI (2026-12-17) : réponses du quiz (`.mr-step-answer`) sur plusieurs lignes si besoin (hauteur auto, minimum 130 px) ; avant, une réponse longue sortait du panneau.
 - Studio (2026-12-17) : build d'une XP seule (navigateur, APK) : ses tables de langues, rangées dans « <Xp>-Data » (hors build) par la publication en données, sont embarquées le temps du build (`XpBuildContentFilter`, groupe temporaire « <Xp>-BuildTables », remis après un build interrompu) ; avant, l'XP affichait les clés brutes.
 - Localization (2026-12-16) : `KitLoc.ProjectLanguages` attend la fin de l'initialisation de Unity Localization (plus de « Locales PreloadOperation has not been initialized » à chaque texte demandé au démarrage).

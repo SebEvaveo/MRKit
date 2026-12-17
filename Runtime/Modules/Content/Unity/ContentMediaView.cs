@@ -42,6 +42,8 @@ namespace Evaveo.MRKit.Content
         MediaSpec m_Spec;
         bool m_Ready;
         bool m_Ended;
+        // Voix seule (média sans vidéo) : 1 = chargée, -1 = introuvable, 0 = en cours de chargement.
+        int m_VoiceLoad;
         int m_Load;
         AsyncOperationHandle<VideoClip> m_ClipHandle;
         AsyncOperationHandle<AudioClip> m_VoiceHandle;
@@ -80,6 +82,7 @@ namespace Evaveo.MRKit.Content
             var playing = state.Get(ContentKeys.Playing) == "1";
             var elapsed = MediaSpec.Elapsed(state);
             if (m_Spec.Is360) Tick360(playing, elapsed);
+            else if (string.IsNullOrEmpty(m_Spec.Clip)) TickVoiceOnly(playing, elapsed);
             else TickVideo(playing, elapsed);
         }
 
@@ -91,6 +94,7 @@ namespace Evaveo.MRKit.Content
             m_Spec = MediaSpec.Read(m_Runtime.Document.Find(entity));
             m_Ended = false;
             m_Ready = false;
+            m_VoiceLoad = 0;
             if (m_Spec == null) return;
             var load = ++m_Load;
             if (m_Spec.Is360)
@@ -133,7 +137,7 @@ namespace Evaveo.MRKit.Content
 
         void LoadVoice(int load)
         {
-            if (m_Voice == null || string.IsNullOrEmpty(m_Spec.Voice)) return;
+            if (m_Voice == null || string.IsNullOrEmpty(m_Spec.Voice)) { m_VoiceLoad = -1; return; }
             ContentVoice.Resolve(m_Spec.Voice, key =>
             {
                 if (load != m_Load) return;
@@ -141,8 +145,8 @@ namespace Evaveo.MRKit.Content
                 m_VoiceHandle.Completed += h =>
                 {
                     if (load != m_Load) return;
-                    if (h.Status == AsyncOperationStatus.Succeeded && h.Result != null) m_Voice.Load(h.Result);
-                    else MRKitLog.Error($"Content : pas d'AudioClip Addressables « {key} ».");
+                    if (h.Status == AsyncOperationStatus.Succeeded && h.Result != null) { m_Voice.Load(h.Result); m_VoiceLoad = 1; }
+                    else { MRKitLog.Error($"Content : pas d'AudioClip Addressables « {key} »."); m_VoiceLoad = -1; }
                 };
             });
         }
@@ -178,6 +182,33 @@ namespace Evaveo.MRKit.Content
             }
 
             if (playing && !at.VideoPlaying && (voiceLength <= 0f || at.NarrationOver) && !m_Ended)
+            {
+                m_Ended = true;
+                m_Runtime.MediaEnded(m_Entity, m_Spec.Kind);
+            }
+        }
+
+        /// <summary>
+        /// Média sans vidéo (voix seule, <c>kind</c> = <c>audio</c>) : la voix joue calée sur l'horloge partagée, sa fin
+        /// lève <c>mediaEnd</c> ; une voix introuvable compte comme dite (le scénario ne reste pas bloqué).
+        /// </summary>
+        void TickVoiceOnly(bool playing, double elapsed)
+        {
+            if (m_VoiceLoad < 0)
+            {
+                if (playing && !m_Ended) { m_Ended = true; m_Runtime.MediaEnded(m_Entity, m_Spec.Kind); }
+                return;
+            }
+            if (m_VoiceLoad == 0 || m_Voice == null || !m_Voice.HasClip) return;
+            var at = NarrationMix.At(elapsed, m_Voice.Length, 0, 0);
+            m_Voice.SetVolume(Volume);
+            if (!playing || at.NarrationOver)
+            {
+                if (m_Voice.IsPlaying) m_Voice.SetPlaying(false, Volume);
+            }
+            else if (!m_Voice.IsPlaying || Math.Abs(m_Voice.Time - at.NarrationTime) > m_Settings.Tolerance)
+                m_Voice.PlayFrom(at.NarrationTime, Volume);
+            if (playing && at.NarrationOver && !m_Ended)
             {
                 m_Ended = true;
                 m_Runtime.MediaEnded(m_Entity, m_Spec.Kind);

@@ -68,6 +68,22 @@ namespace Evaveo.MRKit.Content.Tests
         }
 
         [Test]
+        public void Auto_MediaEnded_CountsAsSilence()
+        {
+            m_Runner.GoToStep("s03");
+            m_State.Set(ContentKeys.Media, "D01");
+            m_State.Set(ContentKeys.Playing, "1");
+            Assert.IsFalse(m_Runner.Tick(), "un média joue");
+            Assert.IsNull(m_State.Get(ContentKeys.AutoNext));
+            m_Runner.MediaEnded("D01", "audio");
+            Assert.AreNotEqual("1", m_State.Get(ContentKeys.Playing), "un média fini ne joue plus");
+            Assert.IsFalse(m_Runner.Tick());
+            m_Now += 1000;
+            Assert.IsTrue(m_Runner.Tick());
+            Assert.AreEqual("s04", m_State.Get(ContentKeys.Step));
+        }
+
+        [Test]
         public void Auto_WaitsForSilence_ThenDelay_ThenNext()
         {
             m_Runner.GoToStep("s01");

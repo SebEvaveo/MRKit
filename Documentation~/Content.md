@@ -103,7 +103,7 @@ point). Une carte rouverte après fermeture se remontre sur tous les casques.
 
 ## Médias
 
-- `media` : `kind` (`video`, `360`), `clip` (adresse Addressables — ni dossier ni extension —, sinon chemin
+- `media` : `kind` (`video`, `360`, `audio` = voix seule, sans image : `voice`, ou `clip` lu comme une voix), `clip` (adresse Addressables — ni dossier ni extension —, sinon chemin
   StreamingAssets ou URL), `start` / `end` (secondes, extrait d'un long fichier), `voice` (adresse d'un AudioClip), `caption` (clé de la légende sous le média : source, crédit).
 - Vidéo d'étape : dans la fiche ; l'extrait boucle tant que la voix parle, le son de la vidéo reste baissé
   (`m_VideoDuck`) quand il y a une voix ; fin = déclencheur `mediaEnd` (`kind` = `video`).
