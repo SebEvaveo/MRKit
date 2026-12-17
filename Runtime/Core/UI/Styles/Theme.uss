@@ -705,3 +705,8 @@
 .mr-step-heading { flex-direction: column; flex-grow: 1; flex-shrink: 1; }
 .mr-step-subtitle { font-size: 34px; color: var(--mr-text-soft); white-space: normal; margin-bottom: 8px; }
 .mr-step-figure-icon { width: 64px; height: 64px; margin-bottom: 6px; }
+
+/* Guide speech bubble (Content: GuideBubble). Glass like the panels; tail points down to the guide. */
+.mr-bubble { max-width: 880px; min-width: 200px; padding: 28px 40px 30px 40px; margin-bottom: 26px; background-color: var(--mr-base); border-radius: 36px; border-width: 2px; border-color: var(--mr-base-edge); }
+.mr-bubble__text { font-size: 40px; color: var(--mr-text); white-space: normal; -unity-text-align: middle-center; margin: 0; padding: 0; }
+.mr-bubble__tail { position: absolute; bottom: -19px; left: 50%; width: 36px; height: 36px; margin-left: -18px; rotate: 45deg; background-color: var(--mr-base); border-right-width: 2px; border-bottom-width: 2px; border-color: var(--mr-base-edge); }

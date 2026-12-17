@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-17) : bulle de dialogue des guides (`GuideBubble`, prefab `Resources/PF_GuideBubble`, styles `mr-bubble`) : le texte de la réplique (clé = identifiant de la réplique, table de textes du contenu) apparaît au-dessus du guide au rythme de sa voix (`IContentSpeakerClock`, Evabox) ; sans voix, la bulle reste le temps de lire puis la suite part. `guide.bubble: false` pour un guide, `DataXpContent.m_GuideBubbles` pour toute l'XP.
 - DA Aquarelle (2026-12-17) : « Pose de repos » (`_TRI_REST`, UV2 / UV3) rétablie : perdue à une fusion Plastic (cs:937), le noise glissait sur les persos animés en espace Objet ; visible dans l'inspecteur (section Avancé, espace Objet).
 - Content (2026-12-17) : relance d'un pas (`"remind": { "after": 30, "if": {…}, "do": [ … ] }`) : après un silence sans geste (toucher, bouton, réponse), ses actions sont jouées (le guide redit sa consigne), puis le compte repart ; ne change jamais de pas. Clé `xp.rnext`.
 - Content (2026-12-17) : `say` avec `"queue": "true"` attend la fin de la voix en cours au lieu de la couper (clé `xp.sayq`, vidée par `stopSay`).

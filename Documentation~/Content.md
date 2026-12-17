@@ -168,6 +168,20 @@ pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_
   l'entité du même id quand on ouvre un point (ex. entité `D01`, sans `poi`, pour réagir au point D01 du pack).
 - Les guides se relisent une fois par image (une réplique s'écrit en plusieurs clés).
 
+## Bulle de dialogue des guides (2026-12-17)
+
+- Le guide qui parle a une **bulle** au-dessus de la tête (`GuideBubble`, prefab `Resources/PF_GuideBubble`, verre du thème,
+  classes `mr-bubble`, `mr-bubble__text`, `mr-bubble__tail`). Son texte = la clé **identifiant de la réplique** (ex.
+  `GR_S01_ARC_01`) dans la table de textes du contenu, dans les 5 langues. Pas de texte : pas de bulle.
+- Le texte apparaît **au rythme de la voix** (`GuideCaption`, logique pure testée) : pages de 130 caractères au plus,
+  coupées en fin de phrase, mots entiers, légère avance sur la voix ; le temps vient du haut-parleur
+  (`IContentSpeakerClock`, implémenté par Evabox), sinon d'une durée estimée (14 caractères/s).
+- **Réplique écrite mais pas encore enregistrée** : la bulle reste le temps de la lire, puis la suite du scénario part
+  (pas de son de remplacement).
+- Couper : `"guide": { "bubble": false }` pour un guide, `DataXpContent.m_GuideBubbles` pour l'XP ; une autre bulle :
+  `DataXpContent.m_GuideBubble`. Réglages (largeur, hauteur au-dessus de la tête, page, fondu, tournée vers le casque) sur le prefab.
+- Arabe : texte entier d'un coup (pas d'apparition mot à mot), UI Toolkit avec le générateur avancé.
+
 ## Guides qui désignent, points qui attirent l'œil (2026-12-14)
 
 - `point` : `{ "do": "point", "entity": "sextus", "target": "D04" }` (`target` vide = baisse le bras ; `$entity` = le
