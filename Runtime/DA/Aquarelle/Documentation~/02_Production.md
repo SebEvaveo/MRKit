@@ -80,6 +80,16 @@ Rendu visé : bords nets partout comme autour des nuages (pas de dégradé flou)
 le ciel, bleu jusqu'au bord du soleil, ocre du soleil qui déborde de son cercle au crayon (le *glow*). Bande ocre à
 l'horizon : fine et pâle (`fine`) ou absente (`aucune`).
 
+**Ciel porté par une texture** (équirectangulaire peinte ailleurs, ex. une voie lactée) : pas de dôme à peindre ni à
+importer, poser la sphère partagée **`Models/SM_DA_Aquarelle_SkySphere.fbx`** (rayon 1,5 ; UV u = azimut / 360, 0 = +Z)
+avec un matériau du projet (Unlit, ou DA_Aquarelle en mode Texture couleur). Le vertex paint, lui, est dans les
+sommets : un ciel peint en vertex paint garde son propre maillage. **À l'import d'un dôme : couper « Generate
+Lightmap UVs »** (actif par défaut dans le projet) ; sur une sphère dense, ce calcul fige l'Editor.
+**Répétition du grain sur un ciel** : le triplanar est en espace Objet ; sur une sphère de rayon 1,5, `_TexScale` 0,7
+et grain 3 répètent le motif ~20 fois sur le tour. Sur un ciel : pinceau très large (`_TexScale` 0,07), grain
+fin (`_GrainScale` 22, finesse voisine) et nuances larges (`_ColorShiftScale` 0,12) : lavis irréguliers, plus de motif
+qui revient (essai SYSTEMESOLAIRE, 2026-12-18 ; à 0,2 / 8 les taches du pinceau revenaient encore).
+
 ## Planche de contrôle Blender
 
 `blender -b <blend> -P Tools~/Blender/da_aquarelle_preview.py -- <png>`.

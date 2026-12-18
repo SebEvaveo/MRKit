@@ -44,6 +44,9 @@ namespace Evaveo.MRKit.Editor
         Button m_SkyCreate;
         VisualElement m_SkyCreateRow;
         Button m_SkyAnother;
+        Label m_LayerState;
+        Button m_NameLayers;
+        TextField[] m_LayerUsage;
 
         static readonly List<int> k_AndroidSizes = new() { 512, 1024, 2048 };
 
@@ -59,6 +62,25 @@ namespace Evaveo.MRKit.Editor
                 SetOnFiche("m_RenderPipeline", p => p.objectReferenceValue = e.newValue);
             });
             root.Add(m_Pipeline);
+
+            root.Add(Title("Calques de lumière (Kit, partagés entre XP)"));
+            root.Add(Note("Une lumière isolée sur un calque n'éclaire que les objets de ce calque (Rendering Layers). " +
+                          "La plage est commune à toutes les XP : noter ici ce que celle-ci met sur chaque calque."));
+            m_LayerState = new Label();
+            m_LayerState.AddToClassList("xp-build-info");
+            root.Add(m_LayerState);
+            m_NameLayers = new Button(() => { m_Say(LightLayerNames.Ensure()); Show(m_Xp); }) { text = "Nommer les calques du projet" };
+            root.Add(m_NameLayers);
+            m_LayerUsage = new TextField[LightLayers.Count];
+            for (int slot = 1; slot <= LightLayers.Count; slot++)
+            {
+                int s = slot;
+                var f = new TextField(LightLayers.Name(slot)) { isDelayed = true };
+                f.tooltip = $"Rendering Layer {LightLayers.Index(slot)}. Vide = libre dans cette XP.";
+                f.RegisterValueChangedCallback(e => SetLightLayerUsage(s, e.newValue));
+                m_LayerUsage[slot - 1] = f;
+                root.Add(f);
+            }
 
             root.Add(Title("Éclairage cuit du plateau"));
             m_BakeField = new ObjectField("Prefab cuit") { objectType = typeof(UnityEngine.GameObject), allowSceneObjects = false };
@@ -91,6 +113,21 @@ namespace Evaveo.MRKit.Editor
             root.Add(new Label("La cuisson dure plusieurs minutes (asynchrone) ; la fin s'affiche dans la console : « OK cuisson terminée ».")
                 { style = { whiteSpace = WhiteSpace.Normal, opacity = 0.7f } });
 
+            root.Add(Title("Variantes de cuisson (une par état du plateau)"));
+            root.Add(Note("Le plateau choisit sa variante d'après une clé (LightmapVariantDriver : l'époque d'un plateau Plateau 3D…). " +
+                          "Pour en faire une : montrer l'état dans la scène, cuire la scène (Window > Rendering > Lighting), puis la capturer ici " +
+                          "sous sa clé, et appliquer les overrides du prefab."));
+            m_VariantList = new VisualElement();
+            root.Add(m_VariantList);
+            var capture = new VisualElement();
+            capture.AddToClassList("xp-row");
+            m_CaptureKey = new TextField("Clé de la variante") { style = { minWidth = 320 }, tooltip = "Ex. l'id de l'époque montrée." };
+            capture.Add(m_CaptureKey);
+            m_Capture = new Button(CaptureClicked) { text = "Capturer la cuisson de la scène", tooltip = "Copie les lightmaps de la scène cuite dans la variante de cette clé, sur l'instance du prefab cuit ouverte dans la scène." };
+            capture.Add(m_Capture);
+            capture.Add(new Button(EndPreview) { text = "Fin de l'aperçu" });
+            root.Add(capture);
+
             root.Add(Title("Ciel de la plongée (skybox cuite)"));
             root.Add(Note("Un dôme peint dans la DA, dans une scène de cuisson à part, avec une reflection probe à son centre : la cuisson en " +
                           "tire un cubemap, affiché par un matériau Skybox/Cubemap que BoardDive pose pendant la plongée (il tourne avec la maquette). " +
@@ -114,20 +151,6 @@ namespace Evaveo.MRKit.Editor
                 tooltip = "Un plateau peut avoir plusieurs ciels (essai, autre ambiance) ; la plongée n'affiche que celui qui est branché sur BoardDive."
             };
             root.Add(m_SkyAnother);
-
-            root.Add(Note("Le plateau choisit sa variante d'après une clé (LightmapVariantDriver : l'époque d'un plateau Plateau 3D…). " +
-                          "Pour en faire une : montrer l'état dans la scène, cuire la scène (Window > Rendering > Lighting), puis la capturer ici " +
-                          "sous sa clé, et appliquer les overrides du prefab."));
-            m_VariantList = new VisualElement();
-            root.Add(m_VariantList);
-            var capture = new VisualElement();
-            capture.AddToClassList("xp-row");
-            m_CaptureKey = new TextField("Clé de la variante") { style = { minWidth = 320 }, tooltip = "Ex. l'id de l'époque montrée." };
-            capture.Add(m_CaptureKey);
-            m_Capture = new Button(CaptureClicked) { text = "Capturer la cuisson de la scène", tooltip = "Copie les lightmaps de la scène cuite dans la variante de cette clé, sur l'instance du prefab cuit ouverte dans la scène." };
-            capture.Add(m_Capture);
-            capture.Add(new Button(EndPreview) { text = "Fin de l'aperçu" });
-            root.Add(capture);
 
             root.Add(Title("Non cuit (objets mobiles)"));
             m_Unbaked = new Label { style = { whiteSpace = WhiteSpace.Normal } };
@@ -177,6 +200,16 @@ namespace Evaveo.MRKit.Editor
             m_BakeField.SetValueWithoutNotify(xp != null ? xp.LightingRead().BakePrefab : null);
             m_Pipeline.SetEnabled(xp != null);
             m_Pipeline.SetValueWithoutNotify(xp != null ? xp.LightingRead().RenderPipeline : null);
+            var missing = LightLayerNames.Missing();
+            m_LayerState.text = missing.Count == 0
+                ? $"✔ Light Layer 01 à {LightLayers.Count:00} nommés dans le projet."
+                : $"⚠ {missing.Count} calque(s) à nommer dans le projet.";
+            m_NameLayers.style.display = missing.Count == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            for (int slot = 1; slot <= LightLayers.Count; slot++)
+            {
+                m_LayerUsage[slot - 1].SetEnabled(xp != null);
+                m_LayerUsage[slot - 1].SetValueWithoutNotify(xp != null ? xp.LightingRead().LightLayerUsage(slot) : "");
+            }
             ShowVariants(prefab);
             if (string.IsNullOrEmpty(prefab))
             {
@@ -423,6 +456,22 @@ namespace Evaveo.MRKit.Editor
             EditorUtility.SetDirty(m_Xp);
             AssetDatabase.SaveAssetIfDirty(m_Xp);
             Show(m_Xp);
+        }
+
+        /// <summary>Writes the usage of one light layer on the fiche (the array grows to the slot).</summary>
+        void SetLightLayerUsage(int slot, string usage)
+        {
+            if (m_Xp == null || usage == m_Xp.LightingRead().LightLayerUsage(slot))
+                return;
+            SetOnFiche("m_LightLayerUsage", p =>
+            {
+                while (p.arraySize < slot)
+                {
+                    p.InsertArrayElementAtIndex(p.arraySize);                  // copies the previous entry: blank it
+                    p.GetArrayElementAtIndex(p.arraySize - 1).stringValue = "";
+                }
+                p.GetArrayElementAtIndex(slot - 1).stringValue = (usage ?? "").Trim();
+            });
         }
 
         void BakeClicked()

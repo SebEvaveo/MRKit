@@ -6,7 +6,8 @@
 
 ## Réglages
 
-`m_RenderPipeline` (vide = celui du projet), `m_LightmapMaxSizeAndroid`, `m_LightmapCompressionAndroid`, `m_BakePrefab`.
+`m_RenderPipeline` (vide = celui du projet), `m_LightmapMaxSizeAndroid`, `m_LightmapCompressionAndroid`, `m_BakePrefab`,
+`m_LightLayerUsage` (usage de chaque calque de lumière dans l'XP, voir plus bas).
 
 ## Étapes de démarrage et sorties
 
@@ -19,6 +20,21 @@ Aucune.
 ## Paquets requis
 
 Aucun.
+
+## Calques de lumière (2026-12-18)
+
+- Plage de Rendering Layers **partagée par toutes les XP** : « Light Layer 01 » à « Light Layer 10 », indices fixes 2 à 11
+  (`LightLayers` : `Name`, `Index`, `Mask`). Une lumière dont le masque ne contient qu'un calque n'éclaire que les objets
+  de ce calque : une intensité par objet (ex. une lumière par planète, intensité compensant la distance).
+- Une seule XP tourne à la fois : chacune réutilise la plage librement. Ce qu'elle met sur chaque calque est noté dans sa
+  fiche (`m_LightLayerUsage`, une case par calque), affiché et modifiable dans l'onglet **Éclairage** du gestionnaire d'XP.
+- Noms dans les réglages du projet : bouton « Nommer les calques du projet » de l'onglet, ou `LightLayerNames.Ensure()`
+  (refuse si un indice de la plage porte déjà un autre nom).
+- Le pipeline de l'XP doit avoir les Rendering Layers activés (`m_SupportsLightLayers`). En **Forward**, Unity garde au
+  plus 4 à 8 lumières par objet sans tenir compte des calques : un objet à portée de nombreuses lumières perd la sienne.
+  Passer alors le renderer de l'XP en **Forward+** (pas de limite par objet, calques filtrés dans le shader).
+- Ombres : par défaut un objet ne porte d'ombre que pour les lumières de son calque ; pour qu'un autre objet fasse
+  ombre (éclipse), `UniversalAdditionalLightData.customShadowLayers` + `shadowRenderingLayers` sur la lumière.
 
 ## Lumière cuite d'un prefab : un jeu ou plusieurs (2026-12-07)
 
