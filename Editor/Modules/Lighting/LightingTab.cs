@@ -42,6 +42,8 @@ namespace Evaveo.MRKit.Editor
         ObjectField m_SkyDome;
         TextField m_SkyName;
         Button m_SkyCreate;
+        VisualElement m_SkyCreateRow;
+        Button m_SkyAnother;
 
         static readonly List<int> k_AndroidSizes = new() { 512, 1024, 2048 };
 
@@ -96,9 +98,9 @@ namespace Evaveo.MRKit.Editor
                           "Peindre le dôme : recette « Ciel » du pack DA."));
             m_SkyList = new VisualElement();
             root.Add(m_SkyList);
-            var create = new VisualElement();
+            var create = m_SkyCreateRow = new VisualElement();
             create.AddToClassList("xp-row");
-            m_SkyName = new TextField("Nouveau ciel") { value = "Plongee", style = { minWidth = 260 }, tooltip = "Nom court, sans espace : BakedSky_<nom>, SkyBake_<nom>, M_Sky_<nom>, TX_Sky_<nom>." };
+            m_SkyName = new TextField("Nom du ciel") { value = "Plongee", style = { minWidth = 260 }, tooltip = "Nom court, sans espace : BakedSky_<nom>, SkyBake_<nom>, M_Sky_<nom>, TX_Sky_<nom>." };
             create.Add(m_SkyName);
             m_SkyDome = new ObjectField("Dôme") { objectType = typeof(UnityEngine.GameObject), allowSceneObjects = false, style = { minWidth = 300 },
                 tooltip = "Modèle du dôme peint (FBX ou prefab), placé dans la scène de cuisson. Facultatif : il peut y être ajouté ensuite." };
@@ -106,6 +108,12 @@ namespace Evaveo.MRKit.Editor
             m_SkyCreate = new Button(CreateSkyClicked) { text = "Créer le ciel…", tooltip = "Choisir le dossier : la fiche, la scène de cuisson et le matériau y sont créés." };
             create.Add(m_SkyCreate);
             root.Add(create);
+            m_SkyAnother = new Button(() => { m_SkyCreateRow.style.display = DisplayStyle.Flex; m_SkyAnother.style.display = DisplayStyle.None; })
+            {
+                text = "Créer un autre ciel…",
+                tooltip = "Un plateau peut avoir plusieurs ciels (essai, autre ambiance) ; la plongée n'affiche que celui qui est branché sur BoardDive."
+            };
+            root.Add(m_SkyAnother);
 
             root.Add(Note("Le plateau choisit sa variante d'après une clé (LightmapVariantDriver : l'époque d'un plateau Plateau 3D…). " +
                           "Pour en faire une : montrer l'état dans la scène, cuire la scène (Window > Rendering > Lighting), puis la capturer ici " +
@@ -329,8 +337,15 @@ namespace Evaveo.MRKit.Editor
             var board = xp == null ? null : XpExtensions.BakePrefabOf(xp.Id);
             m_SkyCreate.SetEnabled(!string.IsNullOrEmpty(board));
             if (string.IsNullOrEmpty(board))
+            {
+                m_SkyCreateRow.style.display = DisplayStyle.Flex;
+                m_SkyAnother.style.display = DisplayStyle.None;
                 return;
+            }
             var skies = BakedSkies.ForBoard(board).ToList();
+            // Un ciel existe : la création passe derrière un bouton, sinon la page a l'air de demander un ciel manquant.
+            m_SkyCreateRow.style.display = skies.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            m_SkyAnother.style.display = skies.Count == 0 ? DisplayStyle.None : DisplayStyle.Flex;
             if (skies.Count == 0)
             {
                 m_SkyList.Add(Note("Aucun ciel cuit pour ce plateau : la plongée garde la skybox du champ « ciel » de BoardDive (ou celle de la scène)."));
