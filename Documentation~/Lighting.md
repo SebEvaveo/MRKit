@@ -65,3 +65,24 @@ retire les données d'éclairage de la scène, probes comprises.
 `LightmapVariantDriver` implémente `ILightmapPreview` (socle) : un outil Editor montre la cuisson d'une clé hors Play
 (`ShowLightmapPreview`) puis remet la scène exactement comme avant (`EndLightmapPreview`). Ex. le panneau « Époques » de
 Plateau3D. La cuisson ignore les objets non enregistrés (`HideFlags.DontSave`, ex. les oiseaux d'aperçu).
+
+## Ciel cuit (skybox d'une plongée, 2026-12-18)
+
+Un ciel peint (dôme modélisé et peint dans la DA) devient une skybox Cubemap : une **reflection probe** au centre du
+dôme, dans une scène de cuisson à part, en tire le cubemap ; le dôme n'entre jamais dans le build. Pendant la plongée,
+`BoardDive` (module Table) pose ce matériau et le fait **tourner avec la maquette** (`m_SkyFollowsContent`) : le ciel
+est cuit dans le repère de la maquette, un soleil peint y reste aligné sur sa lumière quelle que soit la table.
+
+- **Fiche `BakedSky`** (menu *Create > MRKit > Ciel cuit*, Editor) : plateau + chemin du repère (la maquette) + chemin de
+  la lumière, scène de cuisson, cubemap, `m_PaintInfo` (JSON `{"sun": [azimut, élévation, rayon]}` écrit par l'outil
+  qui peint le dôme). Azimut 0 = +Z, 90 = +X, dans le repère de la maquette.
+- **Outils** (`BakedSkies`, CLI) : `Survey(fiche)` relève la direction de la lumière dans la fiche (le script de
+  peinture la lit) ; `Bake(fiche)` cuit la probe (scène ouverte en additif si besoin, compilation de shaders
+  synchrone) et note l'empreinte de ce qu'elle a vu ; `Status(fiche)`.
+- **Contrôle de build** (`BakedSkyBuildCheck`, **bloquant**) : lumière déplacée depuis le relevé, soleil peint ailleurs
+  que la lumière (tolérance `m_Tolerance`, 1°), ou scène / dôme / matériaux / shaders / textures changés depuis la
+  cuisson. `XpBuild.Build`, `BuildWebGL`, `BuildDesktop` et la publication en données refusent alors l'XP
+  (`BuildChecks.BlockingModuleProblems`), comme l'onglet Build.
+- **Pièges** : le dôme doit être *Reflection Probe Static* (sinon cubemap uni, couleur de fond de la probe) ; importer
+  le cubemap **sans convolution ni mips** (sinon flou) ; Android en ASTC.
+- Exemple : GalloRomaine, `Art/Environments/Sky/` (recette dans son `Art/CLAUDE.md`).

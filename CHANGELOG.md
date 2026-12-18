@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Lighting (2026-12-18) : ciel cuit (`BakedSky`, `BakedSkies.Survey/Bake/Status`) : skybox Cubemap cuite par une reflection probe au centre d'un dôme peint ; contrôle de build bloquant `BakedSkyBuildCheck` (lumière déplacée, soleil peint ailleurs, dôme / matériaux / scène changés depuis la cuisson).
+- Studio (2026-12-18) : `XpBuild.Build`, `BuildWebGL`, `BuildDesktop` et la publication en données refusent une XP dont un contrôle de module est bloquant (`BuildChecks.BlockingModuleProblems`), comme l'onglet Build ; les aperçus en Play ne sont pas concernés.
+- Table (2026-12-18) : `BoardDive` fait tourner le ciel de plongée avec la maquette (`m_SkyFollowsContent`, `_Rotation` d'une copie de la skybox Cubemap) : un soleil peint dans un ciel cuit dans le repère de la maquette reste aligné sur sa lumière, quelle que soit l'orientation de la table.
 - DA Aquarelle (2026-12-17) : la passe de coque (`OutlineHull`) est coupée sur les matériaux sans coque (`AquarelleShaderGUI.SetHullPass`, posé à la validation) : un draw call et un vertex shader de moins par objet.
 - Content (2026-12-17) : un guide joue l'animation de parole pendant sa réplique (`ContentGuideView.TalkParameter`, « Talk » par défaut, booléen de son Animator : `IdleTalk` d'`AC_Figurant`) ; inspecteur de `GuidePointer` avec un essai du geste en Play (désigner une cible / baisser le bras, un guide ou tous).
 - Behaviour (2026-12-17) : `AnimationPreview` garde en Play le controller du personnage (clips remplacés par l'animation courante) pour que l'IK du pointage tourne ; liste « Animations du build » (controller) ou « Toute la bibliothèque ».
