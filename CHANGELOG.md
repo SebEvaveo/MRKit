@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Lighting (2026-12-18) : ciel cuit dans la page Éclairage (section *Ciel de la plongée* : état, Cuire, Relever le soleil, Ouvrir la scène de cuisson, Brancher sur la plongée, Créer le ciel…) ; `BakedSkies.Create/Hook/OpenBakeScene` ; `Bake` crée et règle le cubemap (sans convolution ni mips, ASTC) et passe le dôme en Reflection Probe Static ; fiche : `m_SkyMaterial`, soleil peint facultatif.
+- DA Aquarelle (2026-12-18) : recette « Ciel » (skybox cuite) : `Tools~/Blender/da_aquarelle_sky.py` (dôme peint, soleil lu dans la fiche BakedSky) et `da_aquarelle_sky_ink.py` (traits au crayon), matériau modèle `M_DA_Aquarelle_Ciel`.
 - Lighting (2026-12-18) : ciel cuit (`BakedSky`, `BakedSkies.Survey/Bake/Status`) : skybox Cubemap cuite par une reflection probe au centre d'un dôme peint ; contrôle de build bloquant `BakedSkyBuildCheck` (lumière déplacée, soleil peint ailleurs, dôme / matériaux / scène changés depuis la cuisson).
 - Studio (2026-12-18) : `XpBuild.Build`, `BuildWebGL`, `BuildDesktop` et la publication en données refusent une XP dont un contrôle de module est bloquant (`BuildChecks.BlockingModuleProblems`), comme l'onglet Build ; les aperçus en Play ne sont pas concernés.
 - Table (2026-12-18) : `BoardDive` fait tourner le ciel de plongée avec la maquette (`m_SkyFollowsContent`, `_Rotation` d'une copie de la skybox Cubemap) : un soleil peint dans un ciel cuit dans le repère de la maquette reste aligné sur sa lumière, quelle que soit l'orientation de la table.

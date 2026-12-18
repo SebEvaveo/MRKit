@@ -76,13 +76,24 @@ est cuit dans le repère de la maquette, un soleil peint y reste aligné sur sa 
 - **Fiche `BakedSky`** (menu *Create > MRKit > Ciel cuit*, Editor) : plateau + chemin du repère (la maquette) + chemin de
   la lumière, scène de cuisson, cubemap, `m_PaintInfo` (JSON `{"sun": [azimut, élévation, rayon]}` écrit par l'outil
   qui peint le dôme). Azimut 0 = +Z, 90 = +X, dans le repère de la maquette.
-- **Outils** (`BakedSkies`, CLI) : `Survey(fiche)` relève la direction de la lumière dans la fiche (le script de
-  peinture la lit) ; `Bake(fiche)` cuit la probe (scène ouverte en additif si besoin, compilation de shaders
-  synchrone) et note l'empreinte de ce qu'elle a vu ; `Status(fiche)`.
+- **Page Éclairage** du Gestionnaire d'XP, section *Ciel de la plongée* : état de chaque ciel du plateau (à jour ou
+  pourquoi pas, lumière, soleil relevé et peint, branché ou non sur `BoardDive`) et boutons **Cuire le ciel**,
+  **Relever le soleil**, **Ouvrir la scène de cuisson** (en additif), **Brancher sur la plongée**, **Fiche** ;
+  **Créer le ciel…** (nom + dôme facultatif + dossier).
+- **Outils** (`BakedSkies`, CLI) : `Create(xp, dossier, nom, dôme)` crée la fiche `BakedSky_<nom>` (repère = contenu de
+  `BoardDive`, lumière = première directionnelle du plateau, relevée), la scène `SkyBake_<nom>` (probe Custom 2048 HDR,
+  fond papier, calque 31) et le matériau Skybox/Cubemap `M_Sky_<nom>`, sans toucher la scène ouverte ;
+  `Survey(fiche)` relève la direction de la lumière (le script de peinture la lit) ; `Bake(fiche)` cuit la probe
+  (scène ouverte en additif si besoin, dôme passé en *Reflection Probe Static* si besoin, compilation de shaders
+  synchrone), crée `TX_Sky_<nom>.exr` à la première cuisson, le règle (Cube, sans convolution ni mips, ASTC 6x6 sur
+  Android), le pose dans le matériau et note l'empreinte ; `Hook(fiche)` pose le matériau sur `BoardDive` ;
+  `OpenBakeScene`, `Status`. Peinture du dôme dans la DA : recette « Ciel » du pack (DA Aquarelle :
+  `Tools~/Blender/da_aquarelle_sky*.py`, matériau `M_DA_Aquarelle_Ciel`). Sans soleil peint (`m_PaintInfo` vide), rien
+  n'est aligné.
 - **Contrôle de build** (`BakedSkyBuildCheck`, **bloquant**) : lumière déplacée depuis le relevé, soleil peint ailleurs
   que la lumière (tolérance `m_Tolerance`, 1°), ou scène / dôme / matériaux / shaders / textures changés depuis la
   cuisson. `XpBuild.Build`, `BuildWebGL`, `BuildDesktop` et la publication en données refusent alors l'XP
   (`BuildChecks.BlockingModuleProblems`), comme l'onglet Build.
-- **Pièges** : le dôme doit être *Reflection Probe Static* (sinon cubemap uni, couleur de fond de la probe) ; importer
-  le cubemap **sans convolution ni mips** (sinon flou) ; Android en ASTC.
+- **Pièges** (traités par `Bake`) : dôme pas *Reflection Probe Static* = cubemap uni, couleur de fond de la probe ;
+  cubemap avec convolution ou mips = flou.
 - Exemple : GalloRomaine, `Art/Environments/Sky/` (recette dans son `Art/CLAUDE.md`).

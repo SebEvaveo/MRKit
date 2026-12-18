@@ -57,6 +57,29 @@ d'encre texture ; vert + olive côté ombre, un tiers en roux.
 dessinée d'après le plan de la scène (emprises des bâtiments et arbres exportées de Unity) : bordure, dallage, rues,
 cailloux, herbes. **Si la composition change : réexporter le plan, relancer le script.**
 
+## Ciel (skybox cuite, 2026-12-18 ; exemple : GalloRomaine, ciel de la plongée)
+
+Un dôme peint, cuit en skybox Cubemap par l'outil **Ciel cuit** du Kit (page **Éclairage** du Gestionnaire d'XP,
+doc `Documentation~/Lighting.md` du paquet). Le dôme n'entre pas dans le build : seul le cubemap y va.
+
+1. Page Éclairage, section *Ciel de la plongée* : **Créer le ciel…** (fiche `BakedSky_<nom>`, scène de cuisson,
+   matériau Skybox/Cubemap ; le soleil est relevé sur la lumière directionnelle du plateau).
+2. Peindre le dôme : `blender -b --factory-startup -P Tools~/Blender/da_aquarelle_sky.py -- <BakedSky_<nom>.asset>
+   <SM_SkyDome_01.fbx> <plan.json> [fine|aucune]` (sphère 360 × 180, vertex paint palette Ciel, soleil lu dans la
+   fiche ; écrit `SkyDome_Paint.json` à côté du FBX). Puis l'encre :
+   `python Tools~/Blender/da_aquarelle_sky_ink.py <plan.json> <TX_Sky_Ink.png>` (Pillow ; 8192 × 4096, nuages, soleil,
+   crêtes, arbres, oiseaux). FBX et texture directement dans le dossier du ciel.
+3. Matériau du dôme : copie de **`M_DA_Aquarelle_Ciel`** (espace Objet, sans hachures = non éclairé, pinceau large
+   `_TexScale` 0,7, grain 3 pour éviter la répétition) avec `_LineTex` = l'encre ; palette Ciel : R bleu
+   (0,56 0,67 0,78), G gris-mauve, B ocre chaud (0,91 0,64 0,44), A collines bleu-vert. Dôme dans la scène de cuisson
+   (champ *Dôme* à la création, ou à la main) ; la fiche reçoit `SkyDome_Paint.json` dans *m_PaintInfo*.
+4. **Cuire le ciel**, puis **Brancher sur la plongée**. Le build est refusé si la lumière bouge ou si le dôme change
+   sans recuisson.
+
+Rendu visé : bords nets partout comme autour des nuages (pas de dégradé flou), liseré de papier entre les collines et
+le ciel, bleu jusqu'au bord du soleil, ocre du soleil qui déborde de son cercle au crayon (le *glow*). Bande ocre à
+l'horizon : fine et pâle (`fine`) ou absente (`aucune`).
+
 ## Planche de contrôle Blender
 
 `blender -b <blend> -P Tools~/Blender/da_aquarelle_preview.py -- <png>`.
