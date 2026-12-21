@@ -225,6 +225,7 @@ namespace Evaveo.MRKit.DA
                 var space = Find("_TRI_SPACE");
                 if (space != null && (space.hasMixedValue || Mathf.RoundToInt(space.floatValue) == 1))
                     P("_TriRest", "Personnage animé : position et normale de repos lues dans UV2 / UV3 du maillage (Tripo Forge d'Evabox les écrit), sinon les textures glissent avec le skinning.");
+                P("_Cull", "Back : recto seul (défaut). Off : double face, pour une surface sans épaisseur vue des deux côtés (socle plat…) ; la normale est retournée au verso. Pas de calcul en plus. Penser à « Double Sided Global Illumination » si l'objet est cuit.");
                 P("_BakedShadowThreshold", "Seulement pour une lightmap sans Shadowmask (la DA demande le Shadowmask).");
                 m_Editor.RenderQueueField();
                 m_Editor.EnableInstancingField();

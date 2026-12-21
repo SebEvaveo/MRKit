@@ -106,6 +106,11 @@ Shader "GodMode/DA/Aquarelle"
         // produit le maillage, ex. Tripo Forge d'Evabox), sinon le skinning fait glisser les textures sur le corps
         [Toggle(_TRI_REST)] _TriRest ("Pose de repos (UV2 / UV3, maillage anime)", Float) = 0
 
+        // Faces affichees : Back = recto seul (defaut), Off = double face (surface sans epaisseur vue des deux
+        // cotes, ex. socle plat). Aucun cout de calcul en plus : seules les faces vues sont dessinees ; au verso
+        // la normale est retournee dans le fragment (eclairage et hachures justes).
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Faces affichees", Float) = 2
+
         // Battement d'ailes (oiseaux en vol : avant = +Z, ailes le long de X)
         [Toggle(_FLAP)] _Flap ("Battement d'ailes", Float) = 0
         _FlapSpeed ("Vitesse (rad/s)", Float) = 11
@@ -269,6 +274,7 @@ Shader "GodMode/DA/Aquarelle"
         {
             Name "ForwardLitWatercolor"
             Tags { "LightMode"="UniversalForward" }
+            Cull [_Cull]
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -460,7 +466,7 @@ Shader "GodMode/DA/Aquarelle"
                 return output;
             }
 
-            half4 frag(Varyings input) : SV_Target
+            half4 frag(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -472,6 +478,7 @@ Shader "GodMode/DA/Aquarelle"
                 #endif
 
                 float3 normalWS = normalize(input.normalWS);
+                normalWS = IS_FRONT_VFACE(face, normalWS, -normalWS);   // verso (double face) : normale retournee
                 float3 triP = input.triPos;
                 float3 triB = TriBlend(normalize(input.triNrm));
 
@@ -716,6 +723,7 @@ Shader "GodMode/DA/Aquarelle"
         {
             Name "ShadowCaster"
             Tags { "LightMode"="ShadowCaster" }
+            Cull [_Cull]
             ZWrite On
             ZTest LEqual
             ColorMask 0
@@ -783,6 +791,7 @@ Shader "GodMode/DA/Aquarelle"
         {
             Name "DepthOnly"
             Tags { "LightMode"="DepthOnly" }
+            Cull [_Cull]
             ZWrite On
             ColorMask R
 

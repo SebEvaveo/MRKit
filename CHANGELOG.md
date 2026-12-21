@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- DA Aquarelle (2026-12-21) : option « Faces affichées » (`_Cull`, défaut Back = inchangé ; Off = double face) sur les passes rendu, ombre et profondeur, normale retournée au verso ; section Avancé de l'interface du matériau.
 - Diorama (2026-12-21) : pause de l'horloge (`OrbitClock.Hold`, ralenti doux `m_EaseSeconds`) et `OrbitFocusPause` : tout le système s'arrête tant qu'un astre est visé par un rayon ou qu'une main s'en approche, pour pouvoir le toucher ; repart après `m_ReleaseDelay`.
 - Content (2026-12-21) : `RevealSequence`, objets montrés à tour de rôle (cumulatif ou un à la fois, délai et écart réglables), déclenchée par l'`Entered` d'un `StateTarget` (`Play`, `ShowAll`, `HideAll`).
 - Content (2026-12-21) : la teinte d'un `StateTarget` s'applique aussi à `_EmissionColor` d'un matériau émissif (un objet « assombri » ne reste plus lumineux).
