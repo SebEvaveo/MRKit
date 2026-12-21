@@ -78,8 +78,10 @@ Pilote (2026-12-04) : étape 1 = chargement, scénario, état ; étape 2 = point
 - Composant `states` (`values`, `initial`, `selectToggles`) et états globaux (`globals`). Ce qu'une valeur fait à
   l'écran est réglé dans la maquette avec `StateTarget` : sur l'ancrage de l'entité, ou n'importe où avec son champ
   « Global » pour un état global. Par valeur : `Show`, `Hide`, `RenderOff` (renderers coupés, objet actif), paramètre
-  d'`Animator` (booléen ou trigger), teinte (`MaterialPropertyBlock` sur `_BaseColor` / `_Color`), `Entered`
+  d'`Animator` (booléen ou trigger), teinte (`MaterialPropertyBlock` sur `_BaseColor` / `_Color`, et `_EmissionColor` d'un matériau émissif), `Entered`
   (UnityEvent, pour brancher un effet). Passer à une valeur défait d'abord ce que les autres avaient changé.
+- `show` / `hide` ne pilotent que les guides et les points : un objet de la maquette qui doit apparaître / disparaître
+  (engin, décor) prend `"guide": {}` (visibilité = ancrage activé, fondu) ou un `StateTarget`.
 
 ## Cartes
 

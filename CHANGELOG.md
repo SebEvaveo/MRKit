@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-21) : la teinte d'un `StateTarget` s'applique aussi à `_EmissionColor` d'un matériau émissif (un objet « assombri » ne reste plus lumineux).
+- Localization (2026-12-21) : `LocTmpLabel`, étiquette TextMeshPro posée dans la scène (table + clé dans l'Inspector, `LocTmp`, suit le changement de langue).
 - Diorama (2026-12-18) : orbites, `OrbitClock` (horloge commune, durées réelles compressées par un exposant, temps UTC partagé entre casques) et `OrbitMotion` (révolution autour d'un centre mobile, rotation sur soi, rétrograde, synchrone, inclinaison d'axe, objets inclinés sans tourner) ; tests `OrbitClockTests`.
 - Lighting (2026-12-18) : calques de lumière du Kit, « Light Layer 01 » à « 10 » (Rendering Layers 2 à 11, `LightLayers`) partagés entre XP ; fiche : `m_LightLayerUsage` (usage de chaque calque dans l'XP), section *Calques de lumière* de la page Éclairage (tableau + « Nommer les calques du projet », `LightLayerNames.Ensure/Missing`).
 - DA Aquarelle (2026-12-18) : sphère de ciel générique `Models/SM_DA_Aquarelle_SkySphere.fbx` (rayon 1,5, une maille par degré, UV équirectangulaire, faces vers l'intérieur, sans UV de lightmap) pour un ciel porté par une texture : chaque projet ne fournit que sa texture et son matériau ; générée par `Tools~/Blender/da_aquarelle_skysphere.py`.
