@@ -5,7 +5,8 @@
 Langues : langues du projet (ses locales Unity), langues proposées par chaque XP, chaîne de repli explicite (jamais de
 texte vide), tables de textes chargées avant le contenu, rapport des textes manquants, onglet Langues du gestionnaire
 d'XP (langues du projet + / −, profil de l'XP, grille de traduction, liens Google Sheets, import TSV). Le texte
-TextMeshPro passe par `ArabicShaper.ForTmp` (ou `LocTmp.Set`, qui pose aussi la police de la langue).
+TextMeshPro passe par `ArabicShaper.ForTmp` (ou `LocTmp.Set`, qui pose aussi la police de la langue). Étiquette
+posée dans la scène sans code : `LocTmpLabel` (table + clé dans l'Inspector, suit le changement de langue).
 
 ## Langues du projet = ses locales
 

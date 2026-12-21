@@ -7,7 +7,8 @@ namespace Evaveo.MRKit.Content
     /// <summary>
     /// Ce qu'un état fait à l'écran (spec §4.5), réglé dans la maquette par l'artiste, sans code d'XP : pour chaque
     /// valeur, objets montrés / cachés, renderers coupés (<c>forceRenderingOff</c>, l'objet reste actif), paramètre
-    /// d'<see cref="Animator"/>, teinte par <see cref="MaterialPropertyBlock"/> (matériaux intacts), et un
+    /// d'<see cref="Animator"/>, teinte par <see cref="MaterialPropertyBlock"/> (matériaux intacts ; l'émission d'un
+    /// matériau émissif est teintée de même), et un
     /// <see cref="UnityEvent"/> pour un effet du Kit. Posé sur l'ancrage d'une entité qui a le composant <c>states</c>,
     /// ou n'importe où dans la maquette avec <see cref="m_Global"/> pour un état global (<c>g.&lt;nom&gt;</c>).
     /// </summary>
@@ -40,6 +41,7 @@ namespace Evaveo.MRKit.Content
 
         static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int k_Color = Shader.PropertyToID("_Color");
+        static readonly int k_Emission = Shader.PropertyToID("_EmissionColor");
         MaterialPropertyBlock m_Block;
 
         public string Global => m_Global;
@@ -104,6 +106,10 @@ namespace Evaveo.MRKit.Content
                 r.GetPropertyBlock(m_Block);
                 m_Block.SetColor(k_BaseColor, color.Value);
                 m_Block.SetColor(k_Color, color.Value);
+                // matériau émissif : l'émission est teintée aussi, sinon un objet « assombri » resterait lumineux
+                var mat = r.sharedMaterial;
+                if (mat != null && mat.HasProperty(k_Emission) && mat.IsKeywordEnabled("_EMISSION"))
+                    m_Block.SetColor(k_Emission, mat.GetColor(k_Emission) * color.Value);
                 r.SetPropertyBlock(m_Block);
             }
         }
