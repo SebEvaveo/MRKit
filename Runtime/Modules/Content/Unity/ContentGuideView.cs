@@ -18,6 +18,8 @@ namespace Evaveo.MRKit.Content
             public Transform Anchor;
             public IContentSpeaker Speaker;
             public GuidePointer Pointer;
+            public Animator Animator;
+            public bool HasTalk;
             public string Aimed;
             public bool Shown;          // voulu visible (l'objet reste actif pendant le fondu de sortie)
             public float Fade = -1f;    // 0 = effacé, 1 = visible ; -1 = pas encore posé
@@ -26,6 +28,12 @@ namespace Evaveo.MRKit.Content
 
         static readonly int FadeId = Shader.PropertyToID("_Fade");
         readonly MaterialPropertyBlock m_Block = new MaterialPropertyBlock();
+
+        /// <summary>
+        /// Paramètre booléen de l'Animator du guide tenu vrai pendant qu'il dit une réplique (ex. « Talk » d'<c>AC_Figurant</c>
+        /// → <c>IdleTalk</c>). Vide, ou absent du controller : aucun changement.
+        /// </summary>
+        public string TalkParameter = "Talk";
 
         /// <summary>Durée du fondu d'apparition / d'effacement d'un guide (secondes, 0 = immédiat).</summary>
         public float FadeSeconds = 0.6f;
@@ -73,7 +81,8 @@ namespace Evaveo.MRKit.Content
                 if (anchor == null) continue;   // ancrage manquant : déjà signalé au départ
                 var speaker = anchor.GetComponentInChildren<IContentSpeaker>(true);
                 if (speaker == null) problems.Add($"{e.Id} : guide sans IContentSpeaker sur l'ancrage (il ne parlera pas).");
-                m_Guides[e.Id] = new Guide { Entity = e, Anchor = anchor, Speaker = speaker, Pointer = anchor.GetComponentInChildren<GuidePointer>(true) };
+                m_Guides[e.Id] = new Guide { Entity = e, Anchor = anchor, Speaker = speaker, Pointer = anchor.GetComponentInChildren<GuidePointer>(true),
+                                             Animator = anchor.GetComponentInChildren<Animator>(true) };
             }
             if (m_Guides.Count == 0) return;
             Refresh();
@@ -195,8 +204,11 @@ namespace Evaveo.MRKit.Content
             m_PlayingStart = start;
 
             var entity = speaker.Entity.Id;
+            var talking = speaker;
+            SetTalking(talking, true);
             void Ended()
             {
+                SetTalking(talking, false);
                 Bubble?.Hide();
                 m_Runtime.LineEnded(entity, line);
             }
@@ -206,7 +218,13 @@ namespace Evaveo.MRKit.Content
             if (Bubble != null)
             {
                 Bubble.Follow(speaker.Anchor);
-                Bubble.Say(text);
+                var name = GuideSpec.Name(speaker.Entity);
+                if (!string.IsNullOrEmpty(name) && LineText != null)
+                {
+                    var translated = LineText(name);
+                    if (!string.IsNullOrEmpty(translated)) name = translated;
+                }
+                Bubble.Say(text, name);
             }
             m_LineStartTime = Time.time - offset;
             m_HeardVoice = false;
@@ -229,8 +247,23 @@ namespace Evaveo.MRKit.Content
             speaker.Speaker.Play(line, offset < 0.25f ? 0f : offset, Ended);
         }
 
+        // Le guide joue l'animation de parole le temps de sa réplique (voix ou son de remplacement).
+        void SetTalking(Guide g, bool on)
+        {
+            if (g?.Animator == null || string.IsNullOrEmpty(TalkParameter)) return;
+            if (!g.Animator.isActiveAndEnabled || g.Animator.runtimeAnimatorController == null) return;
+            if (!g.HasTalk)
+            {
+                foreach (var p in g.Animator.parameters)
+                    if (p.name == TalkParameter && p.type == AnimatorControllerParameterType.Bool) g.HasTalk = true;
+                if (!g.HasTalk) return;
+            }
+            g.Animator.SetBool(TalkParameter, on);
+        }
+
         void StopPlaying()
         {
+            SetTalking(m_Playing, false);
             m_Playing?.Speaker?.Stop();
             StopPlaceholder?.Invoke();
             Bubble?.Hide();

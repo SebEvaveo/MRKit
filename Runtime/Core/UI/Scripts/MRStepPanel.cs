@@ -185,9 +185,9 @@ namespace Evaveo.MRKit.UI
             if (m_Main == null) return;
             var hasContent = m_PictureTexture != null || (m_Figures != null && m_Figures.childCount > 0);
             m_Main.style.display = !m_QuizShown && hasContent ? DisplayStyle.Flex : DisplayStyle.None;
-            // Texte seul (ni image, ni chiffres, ni quiz) : la fiche prend la hauteur de son texte (MRPanelColliders),
-            // au lieu de garder la place vide d'une image absente.
-            m_Card?.EnableInClassList(MRPanelColliders.FitClass, !m_QuizShown && !hasContent);
+            // Texte seul ou quiz (ni image, ni chiffres) : la fiche prend la hauteur de son contenu (MRPanelColliders),
+            // au lieu de garder la place vide d'une image absente (vide en haut et en bas d'un quiz court).
+            m_Card?.EnableInClassList(MRPanelColliders.FitClass, m_QuizShown || !hasContent);
         }
 
         void BuildFigures()

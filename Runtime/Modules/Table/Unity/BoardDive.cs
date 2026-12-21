@@ -48,6 +48,9 @@ namespace Evaveo.MRKit.Table
         [Tooltip("Ciel pendant la plongée (matériau Skybox) : cache la pièce réelle (passthrough). Vide = pas de ciel.")]
         [SerializeField] Material m_Sky;
 
+        [Tooltip("Le ciel tourne avec la maquette (propriété _Rotation d'une skybox Cubemap) : un soleil peint dans le ciel, cuit dans le repère de la maquette, reste aligné sur sa lumière quelle que soit l'orientation de la table.")]
+        [SerializeField] bool m_SkyFollowsContent = true;
+
         static readonly int k_ClipOn = Shader.PropertyToID("_GMBoardClipOn");
 
         Vector3 m_RestPos;
@@ -73,6 +76,8 @@ namespace Evaveo.MRKit.Table
         CameraClearFlags m_SavedClear;
         Color m_SavedBackground;
         Material m_SavedSky;
+        Material m_SkyInstance;   // copie du ciel (rotation propre à cette plongée, l'asset n'est pas modifié)
+        static readonly int k_SkyRotation = Shader.PropertyToID("_Rotation");
 
         Transform Content => m_Content != null ? m_Content : transform;
 
@@ -175,6 +180,13 @@ namespace Evaveo.MRKit.Table
             c.localRotation = localRot;
             c.localScale = localScale;
             c.localPosition = markerInParent - localRot * Vector3.Scale(localScale, m_MarkerLocal);
+            AlignSky();
+        }
+
+        void AlignSky()
+        {
+            if (m_SkyInstance == null || !m_SkyInstance.HasProperty(k_SkyRotation)) return;
+            m_SkyInstance.SetFloat(k_SkyRotation, Content.rotation.eulerAngles.y);
         }
 
         void Enter()
@@ -205,7 +217,9 @@ namespace Evaveo.MRKit.Table
                 m_SavedClear = m_Camera.clearFlags;
                 m_SavedBackground = m_Camera.backgroundColor;
                 m_SavedSky = RenderSettings.skybox;
-                RenderSettings.skybox = m_Sky;
+                m_SkyInstance = m_SkyFollowsContent ? new Material(m_Sky) { name = m_Sky.name + " (plongée)", hideFlags = HideFlags.DontSave } : null;
+                RenderSettings.skybox = m_SkyInstance != null ? m_SkyInstance : m_Sky;
+                AlignSky();
                 m_Camera.clearFlags = CameraClearFlags.Skybox;   // fond opaque : la pièce réelle ne transparaît plus
             }
         }
@@ -225,6 +239,8 @@ namespace Evaveo.MRKit.Table
             {
                 m_SkySaved = false;
                 RenderSettings.skybox = m_SavedSky;
+                if (m_SkyInstance != null) Destroy(m_SkyInstance);
+                m_SkyInstance = null;
                 if (m_Camera != null)
                 {
                     m_Camera.clearFlags = m_SavedClear;

@@ -107,6 +107,7 @@ namespace Evaveo.MRKit.Editor
             if (problems.Count > 0)
                 return $"ERREUR {id} non publiée : {problems.Count} dépendance(s) que le casque n'aurait pas\n  - " + string.Join("\n  - ", problems.Take(20)) +
                        (problems.Count > 20 ? $"\n  … et {problems.Count - 20} autre(s)" : "");
+            if (BuildChecks.BlockingModuleProblems(id) is { } blocked) return $"ERREUR {id} non publiée : contrôle bloquant\n  - {blocked}";
             EnsureUiShadersAlwaysIncluded();
             var switched = def.Studio().Delivery != XpDelivery.Data;
             if (switched)

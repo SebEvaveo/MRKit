@@ -27,8 +27,13 @@ namespace Evaveo.MRKit.DA
                 "La couleur des sommets telle quelle, rejouée en aquarelle (mode « couleur libre » du Vertex Paint)."),
         };
 
-        // Mots-clés des modes retirés le 2026-12-08, effacés à la validation.
+        // Mots-clés retirés du shader, effacés à la validation : modes du 2026-12-08.
         static readonly string[] k_OldKeywords = { "_MASK_MODE_SPHERETEST", "_MASK_MODE_SHAPETEXTURE" };
+
+        // Passe de la coque inversée (« OutlineHull »). Sans coque, son vertex shader sort hors champ mais la passe
+        // coûte quand même un draw call et un vertex shader complet par objet : on la coupe sur le matériau.
+        const string k_HullPass = "SRPDefaultUnlit";
+        const int k_OutlineCoque = 2;
 
         MaterialEditor m_Editor;
         MaterialProperty[] m_Props;
@@ -48,7 +53,22 @@ namespace Evaveo.MRKit.DA
             foreach (var k in k_OldKeywords) m.DisableKeyword(k);
         }
 
-        public override void ValidateMaterial(Material material) => SetModeKeywords(material);
+        /// <summary>Active la passe de coque seulement si le contour est « Coque » ou si « Ajouter la coque » est coché.</summary>
+        public static bool SetHullPass(Material m)
+        {
+            if (m == null || !m.HasProperty("_OUTLINE")) return false;
+            var wanted = Mathf.RoundToInt(m.GetFloat("_OUTLINE")) == k_OutlineCoque
+                         || m.HasProperty("_HullExtra") && m.GetFloat("_HullExtra") > 0.5f;
+            if (m.GetShaderPassEnabled(k_HullPass) == wanted) return false;
+            m.SetShaderPassEnabled(k_HullPass, wanted);
+            return true;
+        }
+
+        public override void ValidateMaterial(Material material)
+        {
+            SetModeKeywords(material);
+            SetHullPass(material);
+        }
 
         // ------------------------------------------------------------------ dessin
 

@@ -22,6 +22,8 @@ namespace Evaveo.MRKit.Content
             /// <summary>Zone zoomée : hauteur de la fiche au-dessus du centre du plateau (m) et recul vers le fond (m).</summary>
             public float ZoomedLift;
             public float ZoomedBack;
+            /// <summary>Quiz seul : hauteur de son bas au-dessus du centre du plateau (m) ; il flotte au milieu de la table.</summary>
+            public float QuizLift;
         }
 
         readonly ContentRuntime m_Runtime;
@@ -43,8 +45,10 @@ namespace Evaveo.MRKit.Content
         Texture m_MediaTexture;
         string m_PlacedFocus;
         bool m_Placed;
+        bool m_PlacedCentered;
         Vector3 m_PlacedPosition;
         Quaternion m_PlacedRotation;
+        Vector3 m_PlacedAnchor;
 
         public ContentPanelView(ContentRuntime runtime, ContentTexts texts, ContentPoiView points, MRStepPanel panel,
             MRLeaderLine leader, Layout layout)
@@ -256,6 +260,18 @@ namespace Evaveo.MRKit.Content
                 m_Placed = false;
             }
             var zoomed = !string.IsNullOrEmpty(focus) && board != null;
+            // Quiz (seul ou depuis une fiche) : au milieu de la table, au-dessus du plateau, face au joueur, sans trait.
+            var centered = m_QuizShown && board != null;
+            // Le point a bougé sous la fiche (ex. fin de plongée : la maquette revient de ×133) : on la repose, sinon
+            // elle reste là où le point était pendant l'agrandissement (des dizaines de mètres plus loin).
+            if (centered != m_PlacedCentered)
+            {
+                m_PlacedCentered = centered;
+                m_Placed = false;
+            }
+            if (m_Placed && !zoomed && !centered && board != null
+                && (board.InverseTransformPoint(anchor.position) - m_PlacedAnchor).sqrMagnitude > 0.05f * 0.05f)
+                m_Placed = false;
             if (m_Root.TryGetComponent<MRGrabbablePanel>(out var grabbable) && grabbable.Moved)
                 m_Placed = false;
             else if (m_Placed)
@@ -267,7 +283,13 @@ namespace Evaveo.MRKit.Content
                 m_Root.localScale = m_BaseScale;
                 Vector3 position;
                 Quaternion rotation;
-                if (zoomed)
+                if (centered)
+                {
+                    var flat = Vector3.ProjectOnPlane(board.position - camera.transform.position, board.up);
+                    position = board.position + board.up * Mathf.Max(0.15f, m_Layout.QuizLift);
+                    rotation = Quaternion.LookRotation(flat.sqrMagnitude > 1e-6f ? flat.normalized : board.forward, board.up);
+                }
+                else if (zoomed)
                 {
                     var toBack = Vector3.ProjectOnPlane(board.position - camera.transform.position, board.up).normalized;
                     position = board.position + board.up * m_Layout.ZoomedLift + toBack * m_Layout.ZoomedBack;
@@ -284,10 +306,11 @@ namespace Evaveo.MRKit.Content
                 m_Placed = true;
                 m_PlacedPosition = board != null ? board.InverseTransformPoint(position) : position;
                 m_PlacedRotation = board != null ? Quaternion.Inverse(board.rotation) * rotation : rotation;
+                m_PlacedAnchor = board != null ? board.InverseTransformPoint(anchor.position) : anchor.position;
             }
             if (m_Leader != null)
             {
-                if (zoomed) m_Leader.SetEnds(null, null);
+                if (zoomed || centered) m_Leader.SetEnds(null, null);
                 else m_Leader.SetEnds(anchor, m_Root);
             }
         }

@@ -25,8 +25,14 @@ namespace Evaveo.MRKit.Lighting
         [Tooltip("Prefab dont l'onglet Éclairage cuit l'éclairage (celui qui porte les lightmaps, en général le plateau " +
                  "imbriqué dans le board). Vide : le choix de l'extension de l'XP, sinon le board lui-même.")]
         [SerializeField] GameObject m_BakePrefab;
+        [Tooltip("Usage de chaque calque de lumière du Kit dans cette XP (case 1 = « Light Layer 01 »…) : la plage est " +
+                 "partagée entre XP, ce tableau dit ce que celle-ci y met. Vide = calque libre. Affiché dans l'onglet Éclairage.")]
+        [SerializeField] string[] m_LightLayerUsage = Array.Empty<string>();
 
         public override string ModuleId => Id;
+        /// <summary>Usage noté pour le calque <paramref name="slot"/> (1 à <see cref="LightLayers.Count"/>), vide si libre.</summary>
+        public string LightLayerUsage(int slot) =>
+            m_LightLayerUsage != null && slot >= 1 && slot <= m_LightLayerUsage.Length ? m_LightLayerUsage[slot - 1] ?? "" : "";
         public override int CurrentVersion => 1;
         public RenderPipelineAsset RenderPipeline => m_RenderPipeline;
         public int LightmapMaxSizeAndroid => m_LightmapMaxSizeAndroid;

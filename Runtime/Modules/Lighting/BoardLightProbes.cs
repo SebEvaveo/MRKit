@@ -15,7 +15,7 @@ namespace Evaveo.MRKit.Lighting
     /// Posé sur la racine du plateau par la cuisson des variantes quand la scène a des probes.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class BoardLightProbes : MonoBehaviour
+    public sealed class BoardLightProbes : MonoBehaviour, Evaveo.MRKit.Core.IBoardProbeSampler
     {
         [Tooltip("Lightmaps du plateau (vide = celles de cet objet ou d'un parent).")]
         [SerializeField] PrefabLightmaps m_Lightmaps;
@@ -127,6 +127,23 @@ namespace Evaveo.MRKit.Lighting
         static bool Baked(Renderer r) => r.lightmapIndex >= 0 && r.lightmapIndex < 0xFFFE;
 
         static Vector3 Center(Renderer r) => r.probeAnchor != null ? r.probeAnchor.position : r.bounds.center;
+
+        /// <summary>
+        /// Lumière des probes du plateau en un point du monde, pour ce qui est dessiné sans renderer
+        /// (<see cref="Evaveo.MRKit.Core.IBoardProbeSampler"/>). Lit les probes de la variante montrée, même hors Play.
+        /// </summary>
+        public bool TrySample(Vector3 worldPosition, out SphericalHarmonicsL2 sh)
+        {
+            sh = default;
+            if (m_Lightmaps == null) m_Lightmaps = GetComponentInParent<PrefabLightmaps>(true);
+            var probes = m_Probes.Count > 0 ? m_Probes : m_Lightmaps != null ? m_Lightmaps.CurrentProbes : default;
+            if (probes.Count == 0) return false;
+            var local = transform.InverseTransformPoint(worldPosition);
+            if (!BoardProbeMath.Interpolate(probes.Positions, probes.Coefficients, local, out var raw, m_Neighbours))
+                return false;
+            sh = BoardProbeMath.Rotate(raw, transform.rotation);
+            return true;
+        }
 
         bool Light(Renderer r, Vector3 local)
         {

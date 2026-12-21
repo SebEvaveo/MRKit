@@ -38,6 +38,15 @@ namespace Evaveo.MRKit.Editor
         TextField m_CaptureKey;
         Button m_Capture;
         Label m_Unbaked;
+        VisualElement m_SkyList;
+        ObjectField m_SkyDome;
+        TextField m_SkyName;
+        Button m_SkyCreate;
+        VisualElement m_SkyCreateRow;
+        Button m_SkyAnother;
+        Label m_LayerState;
+        Button m_NameLayers;
+        TextField[] m_LayerUsage;
 
         static readonly List<int> k_AndroidSizes = new() { 512, 1024, 2048 };
 
@@ -53,6 +62,25 @@ namespace Evaveo.MRKit.Editor
                 SetOnFiche("m_RenderPipeline", p => p.objectReferenceValue = e.newValue);
             });
             root.Add(m_Pipeline);
+
+            root.Add(Title("Calques de lumière (Kit, partagés entre XP)"));
+            root.Add(Note("Une lumière isolée sur un calque n'éclaire que les objets de ce calque (Rendering Layers). " +
+                          "La plage est commune à toutes les XP : noter ici ce que celle-ci met sur chaque calque."));
+            m_LayerState = new Label();
+            m_LayerState.AddToClassList("xp-build-info");
+            root.Add(m_LayerState);
+            m_NameLayers = new Button(() => { m_Say(LightLayerNames.Ensure()); Show(m_Xp); }) { text = "Nommer les calques du projet" };
+            root.Add(m_NameLayers);
+            m_LayerUsage = new TextField[LightLayers.Count];
+            for (int slot = 1; slot <= LightLayers.Count; slot++)
+            {
+                int s = slot;
+                var f = new TextField(LightLayers.Name(slot)) { isDelayed = true };
+                f.tooltip = $"Rendering Layer {LightLayers.Index(slot)}. Vide = libre dans cette XP.";
+                f.RegisterValueChangedCallback(e => SetLightLayerUsage(s, e.newValue));
+                m_LayerUsage[slot - 1] = f;
+                root.Add(f);
+            }
 
             root.Add(Title("Éclairage cuit du plateau"));
             m_BakeField = new ObjectField("Prefab cuit") { objectType = typeof(UnityEngine.GameObject), allowSceneObjects = false };
@@ -85,7 +113,7 @@ namespace Evaveo.MRKit.Editor
             root.Add(new Label("La cuisson dure plusieurs minutes (asynchrone) ; la fin s'affiche dans la console : « OK cuisson terminée ».")
                 { style = { whiteSpace = WhiteSpace.Normal, opacity = 0.7f } });
 
-            root.Add(Title("Variantes de lumière cuite (une cuisson par état : époque…)"));
+            root.Add(Title("Variantes de cuisson (une par état du plateau)"));
             root.Add(Note("Le plateau choisit sa variante d'après une clé (LightmapVariantDriver : l'époque d'un plateau Plateau 3D…). " +
                           "Pour en faire une : montrer l'état dans la scène, cuire la scène (Window > Rendering > Lighting), puis la capturer ici " +
                           "sous sa clé, et appliquer les overrides du prefab."));
@@ -99,6 +127,30 @@ namespace Evaveo.MRKit.Editor
             capture.Add(m_Capture);
             capture.Add(new Button(EndPreview) { text = "Fin de l'aperçu" });
             root.Add(capture);
+
+            root.Add(Title("Ciel de la plongée (skybox cuite)"));
+            root.Add(Note("Un dôme peint dans la DA, dans une scène de cuisson à part, avec une reflection probe à son centre : la cuisson en " +
+                          "tire un cubemap, affiché par un matériau Skybox/Cubemap que BoardDive pose pendant la plongée (il tourne avec la maquette). " +
+                          "Le soleil peint suit la lumière directionnelle du plateau. Un ciel périmé (lumière déplacée, dôme ou matériau modifiés) bloque le build. " +
+                          "Peindre le dôme : recette « Ciel » du pack DA."));
+            m_SkyList = new VisualElement();
+            root.Add(m_SkyList);
+            var create = m_SkyCreateRow = new VisualElement();
+            create.AddToClassList("xp-row");
+            m_SkyName = new TextField("Nom du ciel") { value = "Plongee", style = { minWidth = 260 }, tooltip = "Nom court, sans espace : BakedSky_<nom>, SkyBake_<nom>, M_Sky_<nom>, TX_Sky_<nom>." };
+            create.Add(m_SkyName);
+            m_SkyDome = new ObjectField("Dôme") { objectType = typeof(UnityEngine.GameObject), allowSceneObjects = false, style = { minWidth = 300 },
+                tooltip = "Modèle du dôme peint (FBX ou prefab), placé dans la scène de cuisson. Facultatif : il peut y être ajouté ensuite." };
+            create.Add(m_SkyDome);
+            m_SkyCreate = new Button(CreateSkyClicked) { text = "Créer le ciel…", tooltip = "Choisir le dossier : la fiche, la scène de cuisson et le matériau y sont créés." };
+            create.Add(m_SkyCreate);
+            root.Add(create);
+            m_SkyAnother = new Button(() => { m_SkyCreateRow.style.display = DisplayStyle.Flex; m_SkyAnother.style.display = DisplayStyle.None; })
+            {
+                text = "Créer un autre ciel…",
+                tooltip = "Un plateau peut avoir plusieurs ciels (essai, autre ambiance) ; la plongée n'affiche que celui qui est branché sur BoardDive."
+            };
+            root.Add(m_SkyAnother);
 
             root.Add(Title("Non cuit (objets mobiles)"));
             m_Unbaked = new Label { style = { whiteSpace = WhiteSpace.Normal } };
@@ -148,6 +200,16 @@ namespace Evaveo.MRKit.Editor
             m_BakeField.SetValueWithoutNotify(xp != null ? xp.LightingRead().BakePrefab : null);
             m_Pipeline.SetEnabled(xp != null);
             m_Pipeline.SetValueWithoutNotify(xp != null ? xp.LightingRead().RenderPipeline : null);
+            var missing = LightLayerNames.Missing();
+            m_LayerState.text = missing.Count == 0
+                ? $"✔ Light Layer 01 à {LightLayers.Count:00} nommés dans le projet."
+                : $"⚠ {missing.Count} calque(s) à nommer dans le projet.";
+            m_NameLayers.style.display = missing.Count == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            for (int slot = 1; slot <= LightLayers.Count; slot++)
+            {
+                m_LayerUsage[slot - 1].SetEnabled(xp != null);
+                m_LayerUsage[slot - 1].SetValueWithoutNotify(xp != null ? xp.LightingRead().LightLayerUsage(slot) : "");
+            }
             ShowVariants(prefab);
             if (string.IsNullOrEmpty(prefab))
             {
@@ -168,6 +230,7 @@ namespace Evaveo.MRKit.Editor
                 m_Bake.text = PrefabLightmapBaker.Busy ? "Cuisson en cours…" : s.baked && !s.upToDate ? "Recuire l'éclairage" : "Cuire l'éclairage";
             }
             ShowAndroid(xp, prefab);
+            ShowSkies(xp);
 
             var so = PrefabLightmapBaker.GraphicsSettingsObject();
             var ok = so != null && LightmapVariantPolicy.IsSatisfied(PrefabLightmapBaker.CurrentLightmapVariants(so, out var stripping), stripping);
@@ -300,6 +363,80 @@ namespace Evaveo.MRKit.Editor
             Show(m_Xp);
         }
 
+        /// <summary>The baked skies of the XP's board: state, and the actions that keep them right.</summary>
+        void ShowSkies(ExperienceDefinition xp)
+        {
+            m_SkyList.Clear();
+            var board = xp == null ? null : XpExtensions.BakePrefabOf(xp.Id);
+            m_SkyCreate.SetEnabled(!string.IsNullOrEmpty(board));
+            if (string.IsNullOrEmpty(board))
+            {
+                m_SkyCreateRow.style.display = DisplayStyle.Flex;
+                m_SkyAnother.style.display = DisplayStyle.None;
+                return;
+            }
+            var skies = BakedSkies.ForBoard(board).ToList();
+            // Un ciel existe : la création passe derrière un bouton, sinon la page a l'air de demander un ciel manquant.
+            m_SkyCreateRow.style.display = skies.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            m_SkyAnother.style.display = skies.Count == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            if (skies.Count == 0)
+            {
+                m_SkyList.Add(Note("Aucun ciel cuit pour ce plateau : la plongée garde la skybox du champ « ciel » de BoardDive (ou celle de la scène)."));
+                return;
+            }
+            foreach (var sky in skies)
+            {
+                var path = AssetDatabase.GetAssetPath(sky);
+                var problems = BakedSkies.Problems(sky);
+                var light = BakedSkies.LightDirection(sky, out _);
+                var painted = BakedSkies.PaintedSun(sky);
+                var hooked = BakedSkies.IsHooked(sky);
+                var info = new Label(
+                    $"{sky.name}   " + (problems.Count == 0 ? $"✔ à jour (cuit le {sky.m_BakedDate})" : "⚠ " + string.Join(" ; ", problems)) +
+                    $"\nLumière {sky.m_LightPath} : " + (light != null ? $"azimut {light.Value.az:0.#}°, élévation {light.Value.el:0.#}°" : "introuvable") +
+                    $"   relevé : {sky.m_SunAzimuth:0.#}° / {sky.m_SunElevation:0.#}°" +
+                    "   soleil peint : " + (painted != null ? $"{painted.Value.az:0.#}° / {painted.Value.el:0.#}°" : "aucun") +
+                    "\nPlongée : " + (hooked == null ? "pas de BoardDive sur le plateau" : hooked.Value ? $"✔ {sky.m_SkyMaterial.name} posé sur BoardDive" : "⚠ BoardDive affiche un autre ciel"))
+                    { style = { whiteSpace = WhiteSpace.Normal } };
+                info.AddToClassList("xp-build-info");
+                m_SkyList.Add(info);
+                var row = new VisualElement();
+                row.AddToClassList("xp-row");
+                var bake = new Button(() => { m_Say(BakedSkies.Bake(path)); Show(m_Xp); }) { text = problems.Count == 0 ? "Recuire le ciel" : "Cuire le ciel",
+                    tooltip = "Cuit la reflection probe de la scène de cuisson (ouverte en additif le temps de la cuisson) dans le cubemap." };
+                if (problems.Count > 0) bake.AddToClassList("xp-primary");
+                row.Add(bake);
+                row.Add(new Button(() => { m_Say(BakedSkies.Survey(path)); Show(m_Xp); }) { text = "Relever le soleil",
+                    tooltip = "Note dans la fiche la direction de la lumière : le script de peinture du dôme la lit. Repeindre le dôme ensuite." });
+                row.Add(new Button(() => { m_Say(BakedSkies.OpenBakeScene(path)); }) { text = "Ouvrir la scène de cuisson" });
+                var hook = new Button(() => { m_Say(BakedSkies.Hook(path)); Show(m_Xp); }) { text = "Brancher sur la plongée" };
+                hook.SetEnabled(hooked == false);
+                row.Add(hook);
+                row.Add(new Button(() => { Selection.activeObject = sky; EditorGUIUtility.PingObject(sky); }) { text = "Fiche" });
+                m_SkyList.Add(row);
+            }
+        }
+
+        void CreateSkyClicked()
+        {
+            if (m_Xp == null)
+                return;
+            var xpFolder = System.IO.Path.GetDirectoryName(AssetDatabase.GetAssetPath(m_Xp))?.Replace('\\', '/');
+            var start = AssetDatabase.IsValidFolder(xpFolder + "/Art/Environments/Sky") ? xpFolder + "/Art/Environments/Sky" : xpFolder;
+            var abs = EditorUtility.OpenFolderPanel("Dossier du ciel", start, "");
+            if (string.IsNullOrEmpty(abs))
+                return;
+            var root = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..")).Replace('\\', '/');
+            abs = abs.Replace('\\', '/');
+            if (!abs.StartsWith(root + "/Assets"))
+            {
+                m_Say("ERREUR choisir un dossier du projet (sous Assets).");
+                return;
+            }
+            m_Say(BakedSkies.Create(m_Xp.Id, abs.Substring(root.Length + 1), m_SkyName.value, m_SkyDome.value as UnityEngine.GameObject));
+            Show(m_Xp);
+        }
+
         static Label Note(string text) => new(text) { style = { whiteSpace = WhiteSpace.Normal, opacity = 0.7f } };
 
         /// <summary>Writes one field of the selected XP's fiche, saved at once.</summary>
@@ -319,6 +456,22 @@ namespace Evaveo.MRKit.Editor
             EditorUtility.SetDirty(m_Xp);
             AssetDatabase.SaveAssetIfDirty(m_Xp);
             Show(m_Xp);
+        }
+
+        /// <summary>Writes the usage of one light layer on the fiche (the array grows to the slot).</summary>
+        void SetLightLayerUsage(int slot, string usage)
+        {
+            if (m_Xp == null || usage == m_Xp.LightingRead().LightLayerUsage(slot))
+                return;
+            SetOnFiche("m_LightLayerUsage", p =>
+            {
+                while (p.arraySize < slot)
+                {
+                    p.InsertArrayElementAtIndex(p.arraySize);                  // copies the previous entry: blank it
+                    p.GetArrayElementAtIndex(p.arraySize - 1).stringValue = "";
+                }
+                p.GetArrayElementAtIndex(slot - 1).stringValue = (usage ?? "").Trim();
+            });
         }
 
         void BakeClicked()

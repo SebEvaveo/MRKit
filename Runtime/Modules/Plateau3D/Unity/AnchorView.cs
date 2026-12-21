@@ -22,6 +22,8 @@ namespace Evaveo.MRKit.Plateau3D
             public Renderer[] Renderers;
         }
 
+        const string k_ScaffoldName = "Echafaudages";
+
         readonly List<PieceGroup> m_Groups = new();
         readonly List<Renderer> m_Loose = new();
         bool m_Collected;
@@ -43,6 +45,14 @@ namespace Evaveo.MRKit.Plateau3D
         /// <summary>Relit les pièces (à rappeler si le prefab sous l'ancrage a été remplacé).</summary>
         public void Collect()
         {
+            // Un échafaudage déjà sous l'ancrage (aperçu enregistré dans une scène ou un prefab, ou référence perdue au
+            // rechargement des scripts dans l'Editor) est repris : sinon il resterait affiché à toutes les époques, à
+            // côté de celui qu'on créerait (GalloRomaine, 2026-12-17).
+            if (m_Scaffold == null)
+            {
+                var existing = transform.Find(k_ScaffoldName);
+                if (existing != null) m_Scaffold = existing.gameObject;
+            }
             m_Groups.Clear();
             m_Loose.Clear();
             var stack = new List<Transform> { transform };
@@ -135,7 +145,7 @@ namespace Evaveo.MRKit.Plateau3D
             if (m_Scaffold == null)
             {
                 m_Scaffold = Instantiate(prefab, transform, false);
-                m_Scaffold.name = "Echafaudages";
+                m_Scaffold.name = k_ScaffoldName;
             }
             if (m_HasBounds)
             {

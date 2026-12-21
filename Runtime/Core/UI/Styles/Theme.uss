@@ -707,6 +707,9 @@
 .mr-step-figure-icon { width: 64px; height: 64px; margin-bottom: 6px; }
 
 /* Guide speech bubble (Content: GuideBubble). Glass like the panels; tail points down to the guide. */
-.mr-bubble { max-width: 880px; min-width: 200px; padding: 28px 40px 30px 40px; margin-bottom: 26px; background-color: var(--mr-base); border-radius: 36px; border-width: 2px; border-color: var(--mr-base-edge); }
-.mr-bubble__text { font-size: 40px; color: var(--mr-text); white-space: normal; -unity-text-align: middle-center; margin: 0; padding: 0; }
-.mr-bubble__tail { position: absolute; bottom: -19px; left: 50%; width: 36px; height: 36px; margin-left: -18px; rotate: 45deg; background-color: var(--mr-base); border-right-width: 2px; border-bottom-width: 2px; border-color: var(--mr-base-edge); }
+.mr-bubble { max-width: 1060px; min-width: 320px; padding: 26px 44px 34px 44px; margin: 0 30px 30px 30px; background-color: var(--mr-base); border-radius: 40px; border-width: 3px; border-color: var(--mr-base-edge); border-left-width: 10px; border-left-color: var(--mr-accent); }
+.mr-bubble__name { font-size: 30px; -unity-font-style: bold; color: var(--mr-accent); letter-spacing: 2px; margin: 0 0 8px 0; padding: 0; -unity-text-align: middle-left; }
+.mr-bubble__text { font-size: 46px; color: var(--mr-text); white-space: normal; -unity-text-align: middle-left; margin: 0; padding: 0; }
+.mr-bubble__tail { position: absolute; bottom: -22px; left: 50%; width: 40px; height: 40px; margin-left: -20px; rotate: 45deg; background-color: var(--mr-base); border-right-width: 3px; border-bottom-width: 3px; border-color: var(--mr-base-edge); }
+.mr-bubble__tail--left { bottom: auto; top: 50%; left: -26px; margin-left: 0; margin-top: -20px; border-right-width: 0; border-bottom-width: 3px; border-left-width: 3px; border-left-color: var(--mr-accent); border-bottom-color: var(--mr-accent); background-color: var(--mr-base); }
+.mr-bubble__tail--right { bottom: auto; top: 50%; left: auto; right: -22px; margin-left: 0; margin-top: -20px; border-right-width: 3px; border-bottom-width: 0; border-top-width: 3px; }

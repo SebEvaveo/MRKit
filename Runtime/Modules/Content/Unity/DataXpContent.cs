@@ -30,6 +30,8 @@ namespace Evaveo.MRKit.Content
         [SerializeField] float m_ZoomedPanelLift = 0.35f;
         [Tooltip("Zone zoomée : recul de la fiche vers le fond du plateau (m).")]
         [SerializeField] float m_ZoomedPanelBack = 0.45f;
+        [Tooltip("Quiz : hauteur du centre du quiz au-dessus du centre du plateau (m) ; il flotte au milieu de la table.")]
+        [SerializeField] float m_QuizLift = 0.42f;
 
         [Header("Carte (accueil, fin)")]
         [Tooltip("Place de la carte sur écran (PC, navigateur ; téléphone en paysage si « propre au téléphone »). La fiche " +
@@ -137,7 +139,7 @@ namespace Evaveo.MRKit.Content
                 m_PanelView = new ContentPanelView(Runtime, texts, m_Points, m_Panel, m_Leader,
                     new ContentPanelView.Layout
                     {
-                        AnchorOffset = m_PanelOffset, Board = ctx.Board, ZoomedLift = m_ZoomedPanelLift, ZoomedBack = m_ZoomedPanelBack,
+                        AnchorOffset = m_PanelOffset, Board = ctx.Board, ZoomedLift = m_ZoomedPanelLift, ZoomedBack = m_ZoomedPanelBack, QuizLift = m_QuizLift,
                     });
             m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
             m_TouchView = new ContentTouchView(Runtime);
@@ -156,6 +158,7 @@ namespace Evaveo.MRKit.Content
                     if (prefab != null) bubble = m_OwnBubble = Instantiate(prefab, transform);
                     else MRKitLog.Warn("Content : prefab Resources/PF_GuideBubble absent du Kit, guides sans bulle.");
                 }
+                if (bubble != null) bubble.TableCenter = ctx.Board;
                 m_GuideView.Bubble = bubble;
                 m_GuideView.LineText = line => texts.Get(line, "");
             }
@@ -194,8 +197,13 @@ namespace Evaveo.MRKit.Content
             });
             foreach (var v in m_ControlViews)
             {
-                v.Muted = () => m_MediaView != null && m_MediaView.Muted;
-                v.SetMuted = muted => { if (m_MediaView != null) m_MediaView.Muted = muted; };
+                // Couper le son = tout le son de ce casque (voix des guides, ambiance, vidéos), pas seulement les vidéos.
+                v.Muted = () => AudioListener.volume <= 0f;
+                v.SetMuted = muted =>
+                {
+                    AudioListener.volume = muted ? 0f : 1f;
+                    if (m_MediaView != null) m_MediaView.Muted = muted;
+                };
             }
 
             ctx.RoleChanged += OnRoleChanged;
@@ -361,6 +369,7 @@ namespace Evaveo.MRKit.Content
             if (m_PointSource != null) m_PointSource.PointSelected -= OnPointSelected;
             m_PointSource = null;
             m_Ctx?.RouteExtra(null);
+            AudioListener.volume = 1f;   // le son coupé ne survit pas à la sortie de l'XP (retour au Hub)
             foreach (var v in m_ControlViews) v.Dispose();
             m_ControlViews.Clear();
             m_StateView?.Dispose();

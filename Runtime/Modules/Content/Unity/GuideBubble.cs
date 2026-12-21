@@ -5,7 +5,8 @@ using UnityEngine.UIElements;
 namespace Evaveo.MRKit.Content
 {
     /// <summary>
-    /// Bulle de dialogue d'un guide : panneau UI Toolkit posé au-dessus de sa tête (au thème de la fiche), dont le texte
+    /// Bulle de dialogue d'un guide : panneau UI Toolkit posé à côté de lui, à hauteur du visage et du côté de la table
+    /// (ou au-dessus de sa tête, <see cref="m_Placement"/>), au thème de la fiche, dont le texte
     /// apparaît au rythme de la voix (<see cref="GuideCaption"/>). Posée par <see cref="ContentGuideView"/> depuis le
     /// prefab <c>Resources/PF_GuideBubble</c> (réglages modifiables là), ou à la main sous l'ancrage d'un guide pour une
     /// place ou une taille propre à ce guide.
@@ -13,12 +14,20 @@ namespace Evaveo.MRKit.Content
     [RequireComponent(typeof(UIDocument))]
     public sealed class GuideBubble : MonoBehaviour
     {
+        public enum Placement { Beside, AboveHead }
+
+        [Tooltip("À côté : à hauteur du visage, du côté de la table vu du casque (on la voit tout de suite). Au-dessus : au-dessus de la tête.")]
+        [SerializeField] Placement m_Placement = Placement.Beside;
+        [Tooltip("À côté : hauteur du centre de la bulle, en fraction de la taille du guide (0,8 ≈ le visage).")]
+        [SerializeField, Range(0.3f, 1.1f)] float m_FaceHeight = 0.8f;
+        [Tooltip("À côté : écart horizontal entre l'axe du guide et le bord de la bulle (m).")]
+        [SerializeField, Range(0f, 0.6f)] float m_SideGap = 0.22f;
         [Tooltip("Largeur de la bulle dans la scène (m).")]
-        [SerializeField, Range(0.15f, 1.5f)] float m_Width = 0.45f;
+        [SerializeField, Range(0.15f, 1.5f)] float m_Width = 0.62f;
         [Tooltip("Hauteur au-dessus du haut du guide (m), bas de la queue de la bulle.")]
         [SerializeField, Range(0f, 0.5f)] float m_AboveHead = 0.06f;
         [Tooltip("Nombre de caractères au plus par page de texte ; au-delà la réplique défile en plusieurs pages.")]
-        [SerializeField, Range(40, 300)] int m_MaxChars = 130;
+        [SerializeField, Range(40, 300)] int m_MaxChars = 170;
         [Tooltip("Avance du texte sur la voix (fraction d'une page) : l'œil ne doit jamais être en retard sur l'oreille.")]
         [SerializeField, Range(0f, 0.5f)] float m_Lead = 0.15f;
         [Tooltip("Durée du fondu d'apparition / d'effacement (s).")]
@@ -29,17 +38,22 @@ namespace Evaveo.MRKit.Content
         [SerializeField, Range(0f, 3f)] float m_HoldAfter = 0.4f;
 
         UIDocument m_Document;
-        VisualElement m_Root, m_Box;
-        Label m_Label;
+        VisualElement m_Root, m_Box, m_Tail;
+        Label m_Label, m_Name;
+        string m_NameText = "";
+        float m_Side;
         Transform m_Guide;
         GuideCaption m_Caption;
         float m_Alpha, m_Goal, m_LocalTop = -1f;
         int m_Page = -2, m_Visible = -1;
 
         /// <summary>Largeur des pages en pixels du panneau (le panneau est mis à l'échelle de <see cref="m_Width"/>).</summary>
-        const float PanelWidth = 900f, PanelHeight = 420f;
+        const float PanelWidth = 1100f, PanelHeight = 560f;
 
         public int MaxChars => m_MaxChars;
+
+        /// <summary>Centre de la table (plateau) : la bulle « à côté » se met du côté du guide qui donne vers elle.</summary>
+        public Transform TableCenter { get; set; }
         public float HoldAfter => m_HoldAfter;
 
         void Awake() => Init();
@@ -70,12 +84,17 @@ namespace Evaveo.MRKit.Content
             m_Root.style.alignItems = Align.Center;
             m_Box = new VisualElement { pickingMode = PickingMode.Ignore };
             m_Box.AddToClassList("mr-bubble");
+            m_Name = new Label(m_NameText) { pickingMode = PickingMode.Ignore };
+            m_Name.AddToClassList("mr-bubble__name");
+            m_Name.style.display = string.IsNullOrEmpty(m_NameText) ? DisplayStyle.None : DisplayStyle.Flex;
+            m_Box.Add(m_Name);
             m_Label = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
             m_Label.AddToClassList("mr-bubble__text");
             m_Box.Add(m_Label);
-            var tail = new VisualElement { pickingMode = PickingMode.Ignore };
-            tail.AddToClassList("mr-bubble__tail");
-            m_Box.Add(tail);
+            m_Tail = new VisualElement { pickingMode = PickingMode.Ignore };
+            m_Tail.AddToClassList("mr-bubble__tail");
+            m_Box.Add(m_Tail);
+            m_Side = 0f;
             m_Root.Add(m_Box);
             m_Root.style.opacity = m_Alpha;
             m_Page = -2;
@@ -90,9 +109,18 @@ namespace Evaveo.MRKit.Content
         }
 
         /// <summary>Nouvelle réplique (texte déjà traduit) ; null ou vide : la bulle s'efface.</summary>
-        public void Say(string text)
+        public void Say(string text) => Say(text, null);
+
+        /// <summary>Nouvelle réplique, avec le nom de qui parle en tête de bulle (vide : pas de nom).</summary>
+        public void Say(string text, string speakerName)
         {
             Init();
+            m_NameText = speakerName ?? "";
+            if (m_Name != null)
+            {
+                m_Name.text = m_NameText;
+                m_Name.style.display = string.IsNullOrEmpty(m_NameText) ? DisplayStyle.None : DisplayStyle.Flex;
+            }
             m_Caption = string.IsNullOrWhiteSpace(text) ? null : new GuideCaption(text, m_MaxChars);
             m_Page = -2;
             m_Visible = -1;
@@ -144,9 +172,23 @@ namespace Evaveo.MRKit.Content
             var scale = m_Width / (PanelWidth / 100f);   // 100 px par unité (MRPanelSettings)
             transform.localScale = Vector3.one * scale;
             var height = PanelHeight / 100f * scale;
-            var bottom = m_Guide.position + Vector3.up * (m_LocalTop + m_AboveHead);
-            transform.position = bottom + Vector3.up * (height * 0.5f);
             var cam = Camera.main;
+            if (m_Placement == Placement.Beside)
+            {
+                // Côté vu du casque : droite ou gauche du guide, celui qui va vers la table (sinon la droite).
+                var right = cam != null ? Flat(cam.transform.right) : Flat(m_Guide.right);
+                var side = 1f;
+                if (TableCenter != null && Vector3.Dot(right, Flat(TableCenter.position - m_Guide.position)) < 0f) side = -1f;
+                var center = m_Guide.position + Vector3.up * (m_LocalTop * m_FaceHeight);
+                transform.position = center + right * (side * (m_SideGap + m_Width * 0.5f));
+                SetTailSide(-side);   // la pointe va vers le guide
+            }
+            else
+            {
+                var bottom = m_Guide.position + Vector3.up * (m_LocalTop + m_AboveHead);
+                transform.position = bottom + Vector3.up * (height * 0.5f);
+                SetTailSide(0f);
+            }
             if (m_FaceViewer && cam != null)
             {
                 var d = transform.position - cam.transform.position;
@@ -154,6 +196,23 @@ namespace Evaveo.MRKit.Content
                 if (d.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
             }
             else transform.rotation = Quaternion.LookRotation(-m_Guide.forward, Vector3.up);
+        }
+
+        // Pointe en bas au centre (0), ou sur le côté gauche (-1) / droit (+1) de la bulle, vers le guide.
+        void SetTailSide(float side)
+        {
+            if (m_Tail == null || Mathf.Approximately(side, m_Side)) return;
+            m_Side = side;
+            m_Tail.EnableInClassList("mr-bubble__tail--left", side < 0f);
+            m_Tail.EnableInClassList("mr-bubble__tail--right", side > 0f);
+            m_Root.style.alignItems = side < 0f ? Align.FlexStart : side > 0f ? Align.FlexEnd : Align.Center;
+            m_Root.style.justifyContent = side == 0f ? Justify.FlexEnd : Justify.Center;
+        }
+
+        static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.right;
         }
 
         // Haut du guide au-dessus de son ancrage (m), d'après ses rendus ; la bulle elle-même n'en fait pas partie.

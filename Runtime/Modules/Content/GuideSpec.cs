@@ -19,6 +19,10 @@ namespace Evaveo.MRKit.Content
         public static bool HasBubble(ContentEntity e) =>
             e != null && !(e.Get(Component) is Dictionary<string, object> o && o.TryGetValue("bubble", out var v) && v is bool b && !b);
 
+        /// <summary>Nom affiché en tête de sa bulle (<c>guide.name</c> : clé de texte ou texte), vide sinon.</summary>
+        public static string Name(ContentEntity e) =>
+            e != null && e.Get(Component) is Dictionary<string, object> o && o.TryGetValue("name", out var v) && v is string s ? s : "";
+
         /// <summary>
         /// Le guide se montre : <c>show</c> / <c>hide</c> l'emportent ; sinon visible s'il parle, ou si son composant le dit.
         /// </summary>

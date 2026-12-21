@@ -161,6 +161,7 @@ namespace Evaveo.MRKit.Editor
             if (XpSheet.MissingStudio(def) is { } noStudio) return noStudio;
             var scenePath = XpCatalog.ScenePathOf(def);
             if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) return $"ERREUR scène de {id} introuvable.";
+            if (BuildChecks.BlockingModuleProblems(id) is { } blocked) return $"ERREUR {id} : contrôle bloquant\n  - {blocked}";
             if (XpDataPublisher.BrokenStyles(def, scenePath) is { Count: > 0 } brokenStyles)
                 return $"ERREUR {id} : thème cassé\n  - " + string.Join("\n  - ", brokenStyles);
             if (vr &&!File.Exists(VrShellScene)) return $"ERREUR scène {VrShellScene} absente.";
@@ -451,6 +452,7 @@ namespace Evaveo.MRKit.Editor
             if (XpSheet.MissingStudio(def) is { } noStudio) return noStudio;
             var scenePath = XpCatalog.ScenePathOf(def);
             if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) return $"ERREUR scène de {id} introuvable.";
+            if (BuildChecks.BlockingModuleProblems(id) is { } blocked) return $"ERREUR {id} : contrôle bloquant\n  - {blocked}";
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
                 return "ERREUR module WebGL non installé pour cette version d'Unity (Unity Hub > Add modules).";
             if (XpDataPublisher.SupportProblem(def, Core.Modules.XpPlatform.Web) is { } support)
@@ -561,6 +563,7 @@ namespace Evaveo.MRKit.Editor
                 return $"ERREUR {id} : {support}";
             var scenePath = XpCatalog.ScenePathOf(def);
             if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) return $"ERREUR scène de {id} introuvable.";
+            if (BuildChecks.BlockingModuleProblems(id) is { } blocked) return $"ERREUR {id} : contrôle bloquant\n  - {blocked}";
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
                 return "ERREUR module Windows Build Support non installé pour cette version d'Unity (Unity Hub > Add modules).";
             var host = def.StudioRead().Delivery == Core.Modules.XpDelivery.Host;

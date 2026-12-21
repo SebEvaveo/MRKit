@@ -37,6 +37,8 @@ namespace Evaveo.MRKit.Poi
         float m_Lift = 0.001f;
 
         static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly int k_ClipOn = Shader.PropertyToID("_GMBoardClipOn");
+        static readonly int k_Clip = Shader.PropertyToID("_GMBoardClip");
 
         readonly List<GameObject> m_Pool = new();
         readonly List<PoiPathLayout.Dash> m_Layout = new();
@@ -73,6 +75,27 @@ namespace Evaveo.MRKit.Poi
             {
                 if (m_Pool[i] != null && m_Pool[i].activeSelf)
                     m_Pool[i].SetActive(false);
+            }
+        }
+
+        // Zone zoomée (découpe de la maquette publiée en globals) : un tiret hors de la fenêtre ne se dessine pas, sinon
+        // le trajet continue dans le vide au-delà du bord découpé.
+        void LateUpdate()
+        {
+            var on = Shader.GetGlobalFloat(k_ClipOn) > 0.5f;
+            var clip = on ? Shader.GetGlobalMatrix(k_Clip) : Matrix4x4.identity;
+            for (var i = 0; i < m_Used && i < m_Pool.Count; i++)
+            {
+                var dash = m_Pool[i];
+                if (dash == null) continue;
+                var inside = true;
+                if (on)
+                {
+                    var p = clip.MultiplyPoint3x4(dash.transform.position);
+                    inside = Mathf.Abs(p.x) <= 1f && Mathf.Abs(p.z) <= 1f && p.y >= -1f;
+                }
+                foreach (var r in dash.GetComponentsInChildren<Renderer>(true))
+                    if (r.enabled != inside) r.enabled = inside;
             }
         }
 

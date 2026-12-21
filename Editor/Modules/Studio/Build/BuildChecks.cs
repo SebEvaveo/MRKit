@@ -90,6 +90,16 @@ namespace Evaveo.MRKit.Editor
             return new Check("Scène", CheckLevel.Ok, used);
         }
 
+        /// <summary>
+        /// Contrôles des modules qui <b>bloquent</b> (ex. ciel cuit périmé), pour les builds et publications lancés hors de
+        /// l'onglet Build (CLI, serveur de build) : null si rien ne bloque, sinon une ligne par contrôle.
+        /// </summary>
+        public static string BlockingModuleProblems(string xpId)
+        {
+            var blocking = DiscoveredChecks(xpId).Where(c => c.Level == CheckLevel.Block).ToList();
+            return blocking.Count == 0 ? null : string.Join("\n  - ", blocking.Select(c => c.Label + " : " + c.Detail));
+        }
+
         /// <summary>Contrôles des modules (<see cref="IXpBuildCheck"/>) ; une exception devient un avertissement.</summary>
         static IEnumerable<Check> DiscoveredChecks(string xpId)
         {
