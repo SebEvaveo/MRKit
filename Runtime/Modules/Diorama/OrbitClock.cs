@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Evaveo.MRKit.Diorama
@@ -12,6 +13,11 @@ namespace Evaveo.MRKit.Diorama
     /// <para>
     /// Le temps vient de l'horloge UTC (secondes depuis une date fixe) : chaque casque calcule la même position au même
     /// instant, sans rien échanger sur le réseau (horloges des casques synchronisées par le système).
+    /// </para>
+    /// <para>
+    /// Pause (<see cref="Hold"/>, ex. <see cref="OrbitFocusPause"/> quand on vise un astre) : le temps ralentit puis
+    /// s'arrête, et repart de là. Chaque casque pause pour lui : après une pause, ses astres ne sont plus au même
+    /// endroit que sur les autres casques.
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
@@ -35,12 +41,51 @@ namespace Evaveo.MRKit.Diorama
         [Tooltip("Vitesse du temps (0 = figé, 1 = normal). Changer cette valeur en jeu fait sauter les positions.")]
         [SerializeField] float m_TimeScale = 1f;
 
+        [Header("Pause")]
+        [Tooltip("Durée (secondes) du ralenti jusqu'à l'arrêt, et de la reprise, quand le système est mis en pause.")]
+        [Range(0f, 2f)] [SerializeField] float m_EaseSeconds = 0.35f;
+
         static readonly DateTime k_Epoch = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         public float TimeScale { get => m_TimeScale; set => m_TimeScale = value; }
 
-        /// <summary>Temps du système, en secondes (le même sur tous les casques).</summary>
-        public double Now => (DateTime.UtcNow - k_Epoch).TotalSeconds * m_TimeScale;
+        readonly HashSet<object> m_Holds = new HashSet<object>();
+        float m_Speed = 1f;
+        double m_Lost;      // secondes de temps réel retirées par les pauses
+        int m_Frame = -1;
+
+        /// <summary>Vrai tant qu'au moins un demandeur tient le système en pause.</summary>
+        public bool Held => m_Holds.Count > 0;
+
+        /// <summary>Met en pause (<paramref name="hold"/> vrai) ou relâche, pour <paramref name="owner"/> : le système
+        /// reste arrêté tant qu'un demandeur le tient.</summary>
+        public void Hold(object owner, bool hold)
+        {
+            if (owner == null) return;
+            if (hold) m_Holds.Add(owner);
+            else m_Holds.Remove(owner);
+        }
+
+        /// <summary>Temps du système, en secondes (le même sur tous les casques tant que personne n'a mis en pause).</summary>
+        public double Now
+        {
+            get
+            {
+                Advance();
+                return ((DateTime.UtcNow - k_Epoch).TotalSeconds - m_Lost) * m_TimeScale;
+            }
+        }
+
+        // Une fois par image : vitesse vers 0 (pause) ou 1, le temps « perdu » s'accumule pendant le ralenti et l'arrêt.
+        void Advance()
+        {
+            if (m_Frame == Time.frameCount) return;
+            m_Frame = Time.frameCount;
+            var dt = Time.unscaledDeltaTime;
+            var target = m_Holds.Count > 0 ? 0f : 1f;
+            m_Speed = m_EaseSeconds <= 0f ? target : Mathf.MoveTowards(m_Speed, target, dt / m_EaseSeconds);
+            m_Lost += (1f - m_Speed) * dt;
+        }
 
         /// <summary>Durée montrée d'une orbite de <paramref name="realDays"/> jours (signe gardé ; 0 = immobile).</summary>
         public double OrbitSeconds(double realDays) => Compress(realDays, m_OrbitReferenceDays, m_OrbitReferenceSeconds, m_Exponent);

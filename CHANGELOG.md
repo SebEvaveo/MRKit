@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Diorama (2026-12-21) : pause de l'horloge (`OrbitClock.Hold`, ralenti doux `m_EaseSeconds`) et `OrbitFocusPause` : tout le système s'arrête tant qu'un astre est visé par un rayon ou qu'une main s'en approche, pour pouvoir le toucher ; repart après `m_ReleaseDelay`.
+- Content (2026-12-21) : `RevealSequence`, objets montrés à tour de rôle (cumulatif ou un à la fois, délai et écart réglables), déclenchée par l'`Entered` d'un `StateTarget` (`Play`, `ShowAll`, `HideAll`).
 - Content (2026-12-21) : la teinte d'un `StateTarget` s'applique aussi à `_EmissionColor` d'un matériau émissif (un objet « assombri » ne reste plus lumineux).
 - Localization (2026-12-21) : `LocTmpLabel`, étiquette TextMeshPro posée dans la scène (table + clé dans l'Inspector, `LocTmp`, suit le changement de langue).
 - Diorama (2026-12-18) : orbites, `OrbitClock` (horloge commune, durées réelles compressées par un exposant, temps UTC partagé entre casques) et `OrbitMotion` (révolution autour d'un centre mobile, rotation sur soi, rétrograde, synchrone, inclinaison d'axe, objets inclinés sans tourner) ; tests `OrbitClockTests`.

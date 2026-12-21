@@ -46,3 +46,6 @@ Aucun.
   inclinaison de l'axe (fixe dans l'espace pendant l'orbite) ; `m_TiltOnly` : inclinés sans tourner (anneau). Le centre
   peut bouger (Lune autour de la Terre). Un objet qui doit accompagner un astre (satellite) prend le même centre et la
   même durée que lui. Ne bouge qu'en Play.
+- **`OrbitFocusPause`** (à côté de l'horloge) : le système s'arrête (ralenti doux, `OrbitClock.Hold`) tant qu'un
+  astre est visé par un rayon ou qu'une main s'en approche (`m_HandDistance`), pour pouvoir le toucher ; il repart
+  `m_ReleaseDelay` après. Chaque casque pause pour lui : après une pause, les astres ne sont plus synchronisés entre casques.

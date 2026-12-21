@@ -94,6 +94,10 @@ point). Une carte rouverte après fermeture se remontre sur tous les casques.
 
 À brancher sur un `StateTarget` (`Entered` d'une valeur → méthode de l'effet), sans code d'XP :
 
+- `RevealSequence` : montre une liste d'objets à tour de rôle — cumulatif (les planètes qui s'installent une à une)
+  ou un à la fois (une lueur qui passe d'un objet au suivant) ; délai de départ et écart dans l'Inspector ;
+  `Play`, `ShowAll`, `HideAll`.
+
 - `HologramLift` : pièces (`m_Parts`) retirées en hologramme puis remises (`SetRevealed`), repère de la levée et du
   front (`m_Space`), matériau `MRKit/Hologram`, objet montré pièces retirées (ex. l'intérieur sous un toit).
 - `HologramAppear` : objet caché jusqu'à `Play()`, puis apparition derrière un front d'hologramme.
