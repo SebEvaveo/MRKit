@@ -105,6 +105,25 @@ namespace Evaveo.MRKit.DA
                     if (line != null) m_Editor.TextureScaleOffsetProperty(line);
                     P("_BaseColorGain", "Plus haut : les couleurs claires font aussi tache.");
                     P("_BaseWashVariation", "Variation de l'aquarelle autour de la couleur de la texture.");
+                    P("_BaseMapTriplanar", "Projette la texture dans l'espace triplanar au lieu des UV (ciel en sphère, grandes surfaces). La texture doit se raccorder.");
+                    var tri = Find("_BaseMapTriplanar");
+                    if (tri != null && tri.floatValue > 0.5f)
+                    {
+                        P("_BaseMapTriScale", "Répétitions de la texture par unité de l'espace triplanar.");
+                        P("_BaseMapTriBreakup", "Mêle par grandes zones un second tirage de la tuile, tourné et à une autre échelle : la répétition ne se voit plus.");
+                    }
+                    P("_BaseVertexPalette", "Les 4 pigments du vertex paint (comme le mode Palette) se posent par-dessus la texture : composition à grande échelle peinte dans Evabox.");
+                    var vp = Find("_BaseVertexPalette");
+                    if (vp != null && vp.floatValue > 0.5f)
+                    {
+                        ColumnTitles();
+                        PigmentRow("_PaintColor", "_PaintColorAlt", "Pigment 1 (R)");
+                        PigmentRow("_PaintColorG", "_PaintColorGAlt", "Pigment 2 (G)");
+                        PigmentRow("_PaintColorB", "_PaintColorBAlt", "Pigment 3 (B)");
+                        PigmentRow("_PaintColorA", "_PaintColorAAlt", "Pigment 4 (A)");
+                        P("_PigmentDensity", "Charge moyenne en pigment.");
+                        P("_IntensityResponse", "Comment la quantité peinte règle la charge (1 = proportionnelle).");
+                    }
                     Sub("Encre lue dans la texture");
                     P("_BaseInkLum", "Un pixel plus sombre que ça devient de l'encre…");
                     P("_BaseInkSat", "…s'il est aussi moins saturé que ça (les bruns foncés restent du pigment).");

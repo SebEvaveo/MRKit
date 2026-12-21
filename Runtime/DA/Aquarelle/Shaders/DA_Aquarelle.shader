@@ -43,6 +43,15 @@ Shader "GodMode/DA/Aquarelle"
         _BaseInkLum ("Encre : luminance max", Range(0.0, 0.6)) = 0.30
         _BaseInkSat ("Encre : saturation max", Range(0.0, 1.0)) = 0.45
         _BaseInkSoft ("Encre : douceur du seuil", Range(0.005, 0.2)) = 0.06
+        // Texture couleur projetee en triplanar (espace triplanar choisi) au lieu des UV : surfaces sans UV utiles ou
+        // tres grandes (ciel en sphere : pas d'etirement aux poles). La texture doit se raccorder (tuile).
+        [Toggle(_BASEMAP_TRIPLANAR)] _BaseMapTriplanar ("Texture couleur en triplanar (sans UV)", Float) = 0
+        _BaseMapTriScale ("Taille triplanar de la texture couleur (repetitions par unite)", Float) = 1.0
+        // Anti-repetition : un second tirage de la meme tuile (tourne, autre echelle) se mele au premier par grandes zones.
+        _BaseMapTriBreakup ("Casser la repetition", Range(0.0, 1.0)) = 0.0
+        // Pigments du vertex paint (4 canaux, comme le mode palette) poses PAR-DESSUS la texture couleur : la texture
+        // donne la matiere, le vertex paint la composition a grande echelle (ex. ciel : zones plus chargees, plages claires).
+        [Toggle(_BASE_VERTEX_PALETTE)] _BaseVertexPalette ("Pigments des sommets par-dessus la texture", Float) = 0
 
         // Papier
         _PaperColor ("Couleur du papier", Color) = (0.97, 0.95, 0.90, 1)
@@ -193,6 +202,8 @@ Shader "GodMode/DA/Aquarelle"
             float _BaseInkLum;
             float _BaseInkSat;
             float _BaseInkSoft;
+            float _BaseMapTriScale;
+            float _BaseMapTriBreakup;
 
             float _FlapSpeed;
             float _FlapAngle;
@@ -298,6 +309,8 @@ Shader "GodMode/DA/Aquarelle"
             #pragma shader_feature_local_fragment _OUTLINE_AUCUN _OUTLINE_TEXTURE _OUTLINE_COQUE
             #pragma shader_feature_local_fragment _ENABLE_HATCHING
             #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _BASEMAP_TRIPLANAR
+            #pragma shader_feature_local_fragment _BASE_VERTEX_PALETTE
             #pragma shader_feature_local_vertex _FLAP
             #pragma shader_feature_local_vertex _TRI_REST
             // Global, pose par l'outil Vertex Paint d'Evabox (Editor seulement : jamais sur un materiau).
@@ -431,6 +444,24 @@ Shader "GodMode/DA/Aquarelle"
                 return lerp(float3(1.0, 1.0, 1.0), transmittance, stainMask);
             }
 
+            // Les 4 pigments du vertex paint (blanc = papier vierge), chacun avec son propre jeu de bruit.
+            float3 VertexPaletteLayers(float4 vertexColor, float organicNoise, float texMedium, float texLarge,
+                                       float innerDilution, float colorBlendMask, float densityMul)
+            {
+                float3 t = float3(1.0, 1.0, 1.0);
+                float4 masks = 1.0 - vertexColor;
+                if (masks.r > 0.01)
+                    t *= ComputeWatercolorLayer(masks.r, _PaintColor.rgb, _PaintColorAlt.rgb, organicNoise, texMedium, innerDilution, colorBlendMask, densityMul);
+                if (masks.g > 0.01)
+                    t *= ComputeWatercolorLayer(masks.g, _PaintColorG.rgb, _PaintColorGAlt.rgb, -organicNoise, 1.0 - texMedium, innerDilution, colorBlendMask, densityMul);
+                if (masks.b > 0.01)
+                    t *= ComputeWatercolorLayer(masks.b, _PaintColorB.rgb, _PaintColorBAlt.rgb, organicNoise * 0.8, texLarge, innerDilution, colorBlendMask, densityMul);
+                // Pigment 4 sur l'alpha (blanc opaque = vierge, comme les autres canaux).
+                if (masks.a > 0.01)
+                    t *= ComputeWatercolorLayer(masks.a, _PaintColorA.rgb, _PaintColorAAlt.rgb, -organicNoise * 0.8, 1.0 - texLarge, innerDilution, 1.0 - colorBlendMask, densityMul);
+                return t;
+            }
+
             Varyings vert(Attributes input)
             {
                 Varyings output = (Varyings)0;
@@ -534,7 +565,28 @@ Shader "GodMode/DA/Aquarelle"
                     totalTransmittance = ComputeWatercolorLayer(paintAmount, pureBrushColor, autoAltColor, organicNoise, texMedium, innerDilution, colorBlendMask, densityMul);
 
                 #elif defined(_MASK_MODE_BASECOLOR)
-                    float3 baseCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvLine).rgb;
+                    #if defined(_BASEMAP_TRIPLANAR)
+                        // Trois projections decalees (evite le meme motif sur les trois axes), fondues par la normale.
+                        float3 bp = triP * _BaseMapTriScale;
+                        float3 baseCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, bp.zy).rgb * triB.x
+                                       + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, bp.xz + float2(0.37, 0.61)).rgb * triB.y
+                                       + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, bp.xy + float2(0.73, 0.19)).rgb * triB.z;
+                        if (_BaseMapTriBreakup > 0.001)
+                        {
+                            // Second tirage : rotation ~37 degres, echelle 0,71 (rapport irrationnel : les deux grilles ne
+                            // se recalent jamais), mele par un bruit lent (zones de ~3 tuiles) a transition courte.
+                            const float2x2 rot = float2x2(0.799, -0.602, 0.602, 0.799);
+                            float3 bq = triP * (_BaseMapTriScale * 0.71);
+                            float3 baseCol2 = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, mul(rot, bq.zy) + float2(0.21, 0.83)).rgb * triB.x
+                                            + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, mul(rot, bq.xz) + float2(0.55, 0.12)).rgb * triB.y
+                                            + SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, mul(rot, bq.xy) + float2(0.08, 0.47)).rgb * triB.z;
+                            float zones = SampleTriplanarBrush(triP + float3(5.1, 9.3, 2.7), triB, _BaseMapTriScale * 0.33);
+                            float pick = smoothstep(0.42, 0.58, zones) * _BaseMapTriBreakup;
+                            baseCol = lerp(baseCol, baseCol2, pick);
+                        }
+                    #else
+                        float3 baseCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvLine).rgb;
+                    #endif
                     float baseInk = BaseInkMask(baseCol);
                     // La couleur de la texture EST la teinte du lavis (pas de pigment pur reconstruit : il sature).
                     // L'aquarelle la fait seulement varier autour : dilution, granulation, cerne au bord, nuance.
@@ -546,22 +598,12 @@ Shader "GodMode/DA/Aquarelle"
                     float baseThick = lerp(1.0, innerDilution, _BaseWashVariation) * lerp(1.0, densityMul, _BaseWashVariation) + baseRing;
                     float3 baseTint = lerp(baseCol, saturate(baseCol * float3(1.05, 1.07, 0.9)), colorBlendMask * _ColorShiftStrength);
                     totalTransmittance = lerp(float3(1, 1, 1), pow(clamp(baseTint, 0.02, 1.0), baseThick), baseStain);
+                    #if defined(_BASE_VERTEX_PALETTE)
+                        totalTransmittance *= VertexPaletteLayers(input.color, organicNoise, texMedium, texLarge, innerDilution, colorBlendMask, densityMul);
+                    #endif
 
                 #elif defined(_MASK_MODE_VERTEXPALETTERGB)
-                    float4 masks = 1.0 - input.color;   // blanc = papier vierge
-                    if (masks.r > 0.01)
-                        totalTransmittance *= ComputeWatercolorLayer(masks.r, _PaintColor.rgb, _PaintColorAlt.rgb, organicNoise, texMedium, innerDilution, colorBlendMask, densityMul);
-                    if (masks.g > 0.01)
-                    {
-                        totalTransmittance *= ComputeWatercolorLayer(masks.g, _PaintColorG.rgb, _PaintColorGAlt.rgb, -organicNoise, 1.0 - texMedium, innerDilution, colorBlendMask, densityMul);
-                    }
-                    if (masks.b > 0.01)
-                    {
-                        totalTransmittance *= ComputeWatercolorLayer(masks.b, _PaintColorB.rgb, _PaintColorBAlt.rgb, organicNoise * 0.8, texLarge, innerDilution, colorBlendMask, densityMul);
-                    }
-                    // Pigment 4 sur l'alpha (blanc opaque = vierge, comme les autres canaux).
-                    if (masks.a > 0.01)
-                        totalTransmittance *= ComputeWatercolorLayer(masks.a, _PaintColorA.rgb, _PaintColorAAlt.rgb, -organicNoise * 0.8, 1.0 - texLarge, innerDilution, 1.0 - colorBlendMask, densityMul);
+                    totalTransmittance = VertexPaletteLayers(input.color, organicNoise, texMedium, texLarge, innerDilution, colorBlendMask, densityMul);
 
                 #else
                     // Aplat (mode par defaut) : la meme quantite partout, 0 = papier nu.
