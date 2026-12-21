@@ -5,7 +5,8 @@ using UnityEngine.UIElements;
 namespace Evaveo.MRKit.Content
 {
     /// <summary>
-    /// Bulle de dialogue d'un guide : panneau UI Toolkit posé au-dessus de sa tête (au thème de la fiche), dont le texte
+    /// Bulle de dialogue d'un guide : panneau UI Toolkit posé à côté de lui, à hauteur du visage et du côté de la table
+    /// (ou au-dessus de sa tête, <see cref="m_Placement"/>), au thème de la fiche, dont le texte
     /// apparaît au rythme de la voix (<see cref="GuideCaption"/>). Posée par <see cref="ContentGuideView"/> depuis le
     /// prefab <c>Resources/PF_GuideBubble</c> (réglages modifiables là), ou à la main sous l'ancrage d'un guide pour une
     /// place ou une taille propre à ce guide.
@@ -13,6 +14,14 @@ namespace Evaveo.MRKit.Content
     [RequireComponent(typeof(UIDocument))]
     public sealed class GuideBubble : MonoBehaviour
     {
+        public enum Placement { Beside, AboveHead }
+
+        [Tooltip("À côté : à hauteur du visage, du côté de la table vu du casque (on la voit tout de suite). Au-dessus : au-dessus de la tête.")]
+        [SerializeField] Placement m_Placement = Placement.Beside;
+        [Tooltip("À côté : hauteur du centre de la bulle, en fraction de la taille du guide (0,8 ≈ le visage).")]
+        [SerializeField, Range(0.3f, 1.1f)] float m_FaceHeight = 0.8f;
+        [Tooltip("À côté : écart horizontal entre l'axe du guide et le bord de la bulle (m).")]
+        [SerializeField, Range(0f, 0.6f)] float m_SideGap = 0.22f;
         [Tooltip("Largeur de la bulle dans la scène (m).")]
         [SerializeField, Range(0.15f, 1.5f)] float m_Width = 0.45f;
         [Tooltip("Hauteur au-dessus du haut du guide (m), bas de la queue de la bulle.")]
@@ -40,6 +49,9 @@ namespace Evaveo.MRKit.Content
         const float PanelWidth = 900f, PanelHeight = 420f;
 
         public int MaxChars => m_MaxChars;
+
+        /// <summary>Centre de la table (plateau) : la bulle « à côté » se met du côté du guide qui donne vers elle.</summary>
+        public Transform TableCenter { get; set; }
         public float HoldAfter => m_HoldAfter;
 
         void Awake() => Init();
@@ -144,9 +156,21 @@ namespace Evaveo.MRKit.Content
             var scale = m_Width / (PanelWidth / 100f);   // 100 px par unité (MRPanelSettings)
             transform.localScale = Vector3.one * scale;
             var height = PanelHeight / 100f * scale;
-            var bottom = m_Guide.position + Vector3.up * (m_LocalTop + m_AboveHead);
-            transform.position = bottom + Vector3.up * (height * 0.5f);
             var cam = Camera.main;
+            if (m_Placement == Placement.Beside)
+            {
+                // Côté vu du casque : droite ou gauche du guide, celui qui va vers la table (sinon la droite).
+                var right = cam != null ? Flat(cam.transform.right) : Flat(m_Guide.right);
+                var side = 1f;
+                if (TableCenter != null && Vector3.Dot(right, Flat(TableCenter.position - m_Guide.position)) < 0f) side = -1f;
+                var center = m_Guide.position + Vector3.up * (m_LocalTop * m_FaceHeight);
+                transform.position = center + right * (side * (m_SideGap + m_Width * 0.5f));
+            }
+            else
+            {
+                var bottom = m_Guide.position + Vector3.up * (m_LocalTop + m_AboveHead);
+                transform.position = bottom + Vector3.up * (height * 0.5f);
+            }
             if (m_FaceViewer && cam != null)
             {
                 var d = transform.position - cam.transform.position;
@@ -154,6 +178,12 @@ namespace Evaveo.MRKit.Content
                 if (d.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
             }
             else transform.rotation = Quaternion.LookRotation(-m_Guide.forward, Vector3.up);
+        }
+
+        static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.right;
         }
 
         // Haut du guide au-dessus de son ancrage (m), d'après ses rendus ; la bulle elle-même n'en fait pas partie.

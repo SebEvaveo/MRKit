@@ -156,6 +156,7 @@ namespace Evaveo.MRKit.Content
                     if (prefab != null) bubble = m_OwnBubble = Instantiate(prefab, transform);
                     else MRKitLog.Warn("Content : prefab Resources/PF_GuideBubble absent du Kit, guides sans bulle.");
                 }
+                if (bubble != null) bubble.TableCenter = ctx.Board;
                 m_GuideView.Bubble = bubble;
                 m_GuideView.LineText = line => texts.Get(line, "");
             }
