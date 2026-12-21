@@ -238,6 +238,16 @@ namespace Evaveo.MRKit.DA
                 }
             });
 
+            Section("Apparition (dissous aquarelle)", () =>
+            {
+                P("_Reveal", "Piloté par le code (bloc de propriétés par renderer, ex. PaintedReveal du module Diorama) : 0 = effacé, 1 = visible. Laisser à 1 sur le matériau.");
+                P("_RevealDir", "Direction de l'objet d'où part la couleur (repère objet).");
+                P("_RevealNoise", "0 : front net qui balaie l'objet ; 1 : taches éparses.");
+                P("_RevealNoiseScale");
+                P("_RevealEdge", "Largeur du bord mouillé qui avance.");
+                P("_RevealEdgeDarken", "Pigment concentré au bord (plus sombre, plus saturé).");
+            });
+
             Section("Avancé", () =>
             {
                 P("_TRI_SPACE", "Repère du pinceau, du grain et des hachures. Plateau : collé à la maquette (si le projet publie son repère), sinon monde.");

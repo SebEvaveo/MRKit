@@ -99,6 +99,14 @@ Shader "GodMode/DA/Aquarelle"
         _HatchWobble ("Hachures : tremblement", Range(0.0, 1.0)) = 0.35
         [Toggle] _IgnoreBoardClip ("Hors decoupe du plateau (guides autour de la table)", Float) = 0
         _Fade ("Fondu (1 = visible, 0 = efface ; tramage ecran, pilote par le code)", Range(0.0, 1.0)) = 1.0
+        // Apparition « dissous aquarelle » (pilotee par le code, bloc de proprietes par renderer) : la couleur s'etale
+        // depuis une direction de l'objet, bord irregulier, front mouille plus charge en pigment. 1 = visible (aucun cout).
+        _Reveal ("Apparition : avancee (1 = visible, 0 = efface)", Range(0.0, 1.0)) = 1.0
+        _RevealDir ("Apparition : direction de depart (repere objet)", Vector) = (0, 1, 0, 0)
+        _RevealNoise ("Apparition : irregularite du bord", Range(0.0, 1.0)) = 0.45
+        _RevealNoiseScale ("Apparition : taille des bavures", Range(0.5, 12.0)) = 3.5
+        _RevealEdge ("Apparition : largeur du front mouille", Range(0.005, 0.3)) = 0.07
+        _RevealEdgeDarken ("Apparition : pigment au front", Range(0.0, 1.0)) = 0.5
         [ToggleUI] _EnableCrossHatch ("Hachures croisees (ombre profonde)", Float) = 0
         [Toggle(_ALPHATEST_ON)] _AlphaClip ("Decoupe par l'alpha de la texture couleur (anneau, feuillage)", Float) = 0
         _Cutoff ("Seuil de decoupe", Range(0.0, 1.0)) = 0.5
@@ -187,6 +195,12 @@ Shader "GodMode/DA/Aquarelle"
             float _HatchWobble;
             float _IgnoreBoardClip;
             float _Fade;
+            float _Reveal;
+            float4 _RevealDir;
+            float _RevealNoise;
+            float _RevealNoiseScale;
+            float _RevealEdge;
+            float _RevealEdgeDarken;
             float _EnableCrossHatch;
 
             float4 _LineTex_ST;
@@ -275,6 +289,42 @@ Shader "GodMode/DA/Aquarelle"
                 uint2 px = (uint2)positionCS.xy % 4u;
                 clip(_Fade - (bayer[px.y * 4u + px.x] + 0.5) / 16.0);
             }
+        }
+
+        // Apparition « dissous aquarelle » : champ = distance angulaire a la direction de depart (repere objet), melangee
+        // a un bruit de valeur pris sur la direction (taille des bavures independante de la taille de l'objet). Coupe ce
+        // qui n'est pas encore atteint ; rend la position dans le front mouille (0 = derriere, 1 = au bord).
+        float AquaRevealHash(float3 p)
+        {
+            p = frac(p * 0.1031);
+            p += dot(p, p.zyx + 31.32);
+            return frac((p.x + p.y) * p.z);
+        }
+
+        float AquaRevealNoise(float3 p)
+        {
+            float3 i = floor(p);
+            float3 f = frac(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = lerp(AquaRevealHash(i), AquaRevealHash(i + float3(1, 0, 0)), f.x);
+            float b = lerp(AquaRevealHash(i + float3(0, 1, 0)), AquaRevealHash(i + float3(1, 1, 0)), f.x);
+            float c = lerp(AquaRevealHash(i + float3(0, 0, 1)), AquaRevealHash(i + float3(1, 0, 1)), f.x);
+            float d = lerp(AquaRevealHash(i + float3(0, 1, 1)), AquaRevealHash(i + float3(1, 1, 1)), f.x);
+            return lerp(lerp(a, b, f.y), lerp(c, d, f.y), f.z);
+        }
+
+        float AquaReveal(float3 positionWS)
+        {
+            if (_Reveal >= 0.999) return 0.0;
+            float3 pOS = TransformWorldToObject(positionWS);
+            float3 dir = pOS / max(length(pOS), 1e-5);
+            float3 seed = normalize(_RevealDir.xyz + float3(0.0, 1e-4, 0.0));
+            float sweep = 0.5 - 0.5 * dot(dir, seed);
+            float n = AquaRevealNoise(dir * _RevealNoiseScale) * 0.65 + AquaRevealNoise(dir * _RevealNoiseScale * 2.7 + 7.3) * 0.35;
+            float field = lerp(sweep, n, _RevealNoise);
+            float th = _Reveal * (1.0 + _RevealEdge);
+            clip(th - field - 1e-4);
+            return smoothstep(th - _RevealEdge, th, field);
         }
 
         // Hors de la fenetre de la loupe : rien n'est dessine.
@@ -518,6 +568,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
                 AquaFade(input.positionCS);
+                float revealFront = AquaReveal(input.positionWS);
                 // Decoupe : alpha rendu net autour du seuil (largeur d'un pixel), lu par l'alpha-to-coverage.
                 float aquaAlpha = 1.0;
                 #if defined(_ALPHATEST_ON)
@@ -715,6 +766,8 @@ Shader "GodMode/DA/Aquarelle"
                 #endif
 
                 finalColor = lerp(finalColor, _LineColor.rgb, saturate(inkAlpha * paperErosion * _LineStrength));
+                // Front mouille de l'apparition : pigment concentre (plus sombre, plus sature).
+                finalColor = lerp(finalColor, finalColor * finalColor, revealFront * _RevealEdgeDarken);
                 return half4(finalColor, aquaAlpha);
             }
             ENDHLSL
@@ -792,6 +845,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
                 AquaFade(input.positionCS);
+                AquaReveal(input.positionWS);
                 return half4(lerp(_PaperColor.rgb, _LineColor.rgb, _LineStrength), 1.0);
             }
             ENDHLSL
@@ -834,6 +888,7 @@ Shader "GodMode/DA/Aquarelle"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv         : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -846,6 +901,7 @@ Shader "GodMode/DA/Aquarelle"
                 AquaFlap(input.positionOS.xyz, input.normalOS);
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.positionWS = positionWS;
 
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     float3 lightDirectionWS = normalize(_LightPosition - positionWS);
@@ -864,6 +920,7 @@ Shader "GodMode/DA/Aquarelle"
 
             half4 ShadowPassFragment(Varyings input) : SV_Target
             {
+                AquaReveal(input.positionWS);
                 AQUA_ALPHA_CLIP(input.uv);
                 return 0;
             }
@@ -923,6 +980,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
                 AquaFade(input.positionCS);
+                AquaReveal(input.positionWS);
                 AQUA_ALPHA_CLIP(input.uv);
                 return 0;
             }
