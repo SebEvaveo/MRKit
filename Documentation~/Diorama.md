@@ -49,3 +49,23 @@ Aucun.
 - **`OrbitFocusPause`** (à côté de l'horloge) : le système s'arrête (ralenti doux, `OrbitClock.Hold`) tant qu'un
   astre est visé par un rayon ou qu'une main s'en approche (`m_HandDistance`), pour pouvoir le toucher ; il repart
   `m_ReleaseDelay` après. Chaque casque pause pour lui : après une pause, les astres ne sont plus synchronisés entre casques.
+
+## Apparition en séquence (2026-12-21)
+
+**`PaintedReveal`** : allume une maquette élément par élément (système solaire : le Soleil, puis les planètes une à
+une). Pour chaque élément, à son heure de départ (`Start`) :
+
+1. son **tracé** (`Trace`, un `LineRenderer`, ex. l'orbite) se dessine en `m_TraceDuration`, en partant du point le plus
+   proche de l'objet au moment où il commence (le crayon part de lui) ;
+2. après `m_RevealDelay`, l'objet (`Target`) apparaît en `m_RevealDuration` en **dissous aquarelle** : propriété
+   `_Reveal` du shader DA_Aquarelle (bloc de propriétés par renderer, matériaux intacts ; les renderers d'un autre shader
+   sont ignorés), la couleur partant du côté tourné vers `m_Origin` (le Soleil) ;
+3. pendant ce temps ses `Lights` montent de 0 à leur intensité et ses `Grow` (allumés au départ) grandissent avec un
+   léger rebond ;
+4. à la fin, ses `ShowAfter` s'allument (étiquette).
+
+Les mouvements (`OrbitMotion`) ne sont pas touchés : les astres apparaissent déjà en train de tourner.
+
+Brancher sur un `StateTarget` : `Entered` de la valeur d'ouverture → `Play()` (rejoue depuis le début), des autres →
+`Finish()` (tout visible, tout en mouvement). `m_PlayOnStart` : essai dans une scène sans contenu. Réglages du
+dissous sur le matériau (section *Apparition* : direction, irrégularité, taille des bavures, front mouillé).

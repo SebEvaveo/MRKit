@@ -89,6 +89,7 @@ Lightmap UVs »** (actif par défaut dans le projet) ; sur une sphère dense, ce
 et grain 3 répètent le motif ~20 fois sur le tour. Sur un ciel : pinceau très large (`_TexScale` 0,07), grain
 fin (`_GrainScale` 22, finesse voisine) et nuances larges (`_ColorShiftScale` 0,12) : lavis irréguliers, plus de motif
 qui revient (essai SYSTEMESOLAIRE, 2026-12-18 ; à 0,2 / 8 les taches du pinceau revenaient encore).
+**Ciel composé (recette retenue, essai SYSTEMESOLAIRE 2026-12-21)** : le bruit du shader seul est uniforme à l'échelle d'un ciel (« générique »). Mode Texture couleur avec **« Texture couleur en triplanar »** (tuile raccordable de lavis doux, sans éclosions, espace Monde, « Casser la répétition » 1) pour la matière, et **« Pigments des sommets par-dessus la texture »** pour la composition : grand lavis bleu nuit, quelques plages claires sous le seuil, taches plus sombres, peints dans Evabox (mode « Pigments sur texture couleur » du profil) sur une sphère dense. Bruit d'eau du mode texture à 0, bords donnés par les pigments (`_EdgeDistortion` ~0,45, `_EdgeStrength` 1). Dans le VP, des rampes douces vers le seuil, jamais de marche entre deux sommets (escaliers).
 
 ## Planche de contrôle Blender
 
