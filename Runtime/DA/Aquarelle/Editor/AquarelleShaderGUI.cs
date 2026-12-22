@@ -225,6 +225,12 @@ namespace Evaveo.MRKit.DA
                 var space = Find("_TRI_SPACE");
                 if (space != null && (space.hasMixedValue || Mathf.RoundToInt(space.floatValue) == 1))
                     P("_TriRest", "Personnage animé : position et normale de repos lues dans UV2 / UV3 du maillage (Tripo Forge d'Evabox les écrit), sinon les textures glissent avec le skinning.");
+                P("_Cull", "Back : recto seul (défaut). Off : double face, pour une surface sans épaisseur vue des deux côtés (socle plat…) ; la normale est retournée au verso. Pas de calcul en plus. Penser à « Double Sided Global Illumination » si l'objet est cuit.");
+                P("_AlphaClip", "Découpe les pixels dont l'alpha de la texture couleur est sous le seuil (anneau de planète, feuillage). Rendu, ombre et profondeur. Opaque : pas de transparence partielle.");
+                P("_Cutoff", "Seuil de découpe (alpha de la texture couleur).");
+                var clip = Find("_AlphaClip");
+                if (clip != null && clip.floatValue > 0.5f && mode >= 0 && mode != TextureCouleur)
+                    Tex("_BaseMap", "Masque de découpe", "Seul l'alpha est lu (UV0, tiling de la texture de traits) : la couleur reste celle du mode choisi.");
                 P("_BakedShadowThreshold", "Seulement pour une lightmap sans Shadowmask (la DA demande le Shadowmask).");
                 m_Editor.RenderQueueField();
                 m_Editor.EnableInstancingField();

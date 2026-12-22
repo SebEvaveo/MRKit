@@ -27,19 +27,27 @@ namespace Evaveo.MRKit.Table
         float m_Wait;
         int m_Misses;
         bool m_Phone;
+        readonly ITableHeightCheck m_Height;
+        bool m_WaitingHeight;
+        string m_HeightKey;
 
-        public TableStep(TableStartup state, ITableDriver driver, float searchSeconds, Func<string, string> text)
+        public TableStep(TableStartup state, ITableDriver driver, float searchSeconds, Func<string, string> text,
+            ITableHeightCheck height = null)
         {
             m_State = state ?? throw new ArgumentNullException(nameof(state));
             m_Driver = driver ?? throw new ArgumentNullException(nameof(driver));
             m_SearchSeconds = searchSeconds;
             m_Text = text ?? (key => key);
+            m_Height = height;
         }
 
         public string Id => StepId;
 
-        /// <summary>Téléphone : l'utilisateur pose la maquette à son rythme, guidé ; jamais de sorties « bloqué ».</summary>
-        public bool WaitsForUser => m_Phone;
+        /// <summary>
+        /// Téléphone : l'utilisateur pose la maquette à son rythme, guidé ; hauteur à vérifier : il pose la main sur la table
+        /// (ou passe). Jamais de sorties « bloqué ».
+        /// </summary>
+        public bool WaitsForUser => m_Phone || m_WaitingHeight;
 
         public StartupPhase Phase => StartupPhase.Space;
 
@@ -58,6 +66,8 @@ namespace Evaveo.MRKit.Table
             m_Wait = 0f;
             m_Misses = 0;
             m_Phone = false;
+            m_WaitingHeight = false;
+            m_HeightKey = null;
             // Téléphone : l'utilisateur pose lui-même le plateau, guidé à l'écran (PhoneTableGuide) ; l'étape attend
             // qu'il valide. Jamais de plateau deviné, donc ni délai ni « devant moi ».
             if (Evaveo.MRKit.Phone.PhoneMode.Active)
@@ -94,9 +104,19 @@ namespace Evaveo.MRKit.Table
             }
             if (m_Driver.OnTable)
             {
-                Finish();
+                // Table trouvée : sa hauteur est vérifiée à la main avant de montrer quoi que ce soit dessus.
+                m_WaitingHeight = m_Height != null && m_Height.Needed;
+                if (!m_WaitingHeight)
+                {
+                    Finish();
+                    return;
+                }
+                var key = m_Height.Progress > 0.15f ? "kit.height.hold" : "kit.height.hand";
+                if (key != m_HeightKey)
+                    m_Handle.Status(m_Text(m_HeightKey = key));
                 return;
             }
+            m_WaitingHeight = false;
             m_Wait += dt;
             if (m_Wait < m_SearchSeconds)
                 return;

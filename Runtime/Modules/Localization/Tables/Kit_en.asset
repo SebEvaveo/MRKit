@@ -188,6 +188,19 @@ MonoBehaviour:
     m_Localized: Participant
     m_Metadata:
       m_Items: []
+  - m_Id: 13050644426948608
+    m_Localized: Lay one hand flat on the table and keep it still for a second. The
+      model will settle at the right height.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13050644468891648
+    m_Localized: "Keep still\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13050644468891649
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

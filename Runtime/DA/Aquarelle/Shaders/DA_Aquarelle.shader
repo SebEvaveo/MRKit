@@ -90,7 +90,10 @@ Shader "GodMode/DA/Aquarelle"
         _HatchWobble ("Hachures : tremblement", Range(0.0, 1.0)) = 0.35
         [Toggle] _IgnoreBoardClip ("Hors decoupe du plateau (guides autour de la table)", Float) = 0
         _Fade ("Fondu (1 = visible, 0 = efface ; tramage ecran, pilote par le code)", Range(0.0, 1.0)) = 1.0
+        [HideInInspector] _StateTint ("Teinte d'etat (multiplie la couleur finale, posee par StateTarget)", Color) = (1, 1, 1, 1)
         [ToggleUI] _EnableCrossHatch ("Hachures croisees (ombre profonde)", Float) = 0
+        [Toggle(_ALPHATEST_ON)] _AlphaClip ("Decoupe par l'alpha de la texture couleur (anneau, feuillage)", Float) = 0
+        _Cutoff ("Seuil de decoupe", Range(0.0, 1.0)) = 0.5
         _BakedShadowThreshold ("Lumière cuite (lightmap sans shadowmask, light probes) : seuil d'ombre", Range(0.1, 1.5)) = 0.65
 
         // Occlusion (lightmap)
@@ -105,6 +108,11 @@ Shader "GodMode/DA/Aquarelle"
         // Objet + personnage anime : position et normale de repos lues dans UV2 / UV3 (ecrites par l'outil qui
         // produit le maillage, ex. Tripo Forge d'Evabox), sinon le skinning fait glisser les textures sur le corps
         [Toggle(_TRI_REST)] _TriRest ("Pose de repos (UV2 / UV3, maillage anime)", Float) = 0
+
+        // Faces affichees : Back = recto seul (defaut), Off = double face (surface sans epaisseur vue des deux
+        // cotes, ex. socle plat). Aucun cout de calcul en plus : seules les faces vues sont dessinees ; au verso
+        // la normale est retournee dans le fragment (eclairage et hachures justes).
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Faces affichees", Float) = 2
 
         // Battement d'ailes (oiseaux en vol : avant = +Z, ailes le long de X)
         [Toggle(_FLAP)] _Flap ("Battement d'ailes", Float) = 0
@@ -193,7 +201,17 @@ Shader "GodMode/DA/Aquarelle"
             float _BodyHalf;
             float _WingHalfSpan;
             float _Phase;
+            float _Cutoff;
+            float4 _StateTint;
         CBUFFER_END
+
+        // Decoupe par l'alpha de _BaseMap (option _ALPHATEST_ON), meme UV que le rendu (tiling de _LineTex).
+        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        #if defined(_ALPHATEST_ON)
+            #define AQUA_ALPHA_CLIP(uv) clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a - _Cutoff)
+        #else
+            #define AQUA_ALPHA_CLIP(uv)
+        #endif
 
         // Globals : repere plateau (AquarelleBoardSpace, XP) et loupe (BoardZoomPan, Kit).
         float _AquaBoardOn;
@@ -303,6 +321,9 @@ Shader "GodMode/DA/Aquarelle"
         {
             Name "ForwardLitWatercolor"
             Tags { "LightMode"="UniversalForward" }
+            Cull [_Cull]
+            // Decoupe par l'alpha : alpha-to-coverage, le MSAA lisse aussi le bord decoupe (sans MSAA : seuil a 0,5).
+            AlphaToMask [_AlphaClip]
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -312,6 +333,7 @@ Shader "GodMode/DA/Aquarelle"
             #pragma shader_feature_local _TRI_SPACE_PLATEAU _TRI_SPACE_OBJET _TRI_SPACE_MONDE
             #pragma shader_feature_local_fragment _OUTLINE_AUCUN _OUTLINE_TEXTURE _OUTLINE_COQUE
             #pragma shader_feature_local_fragment _ENABLE_HATCHING
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_vertex _FLAP
             #pragma shader_feature_local_vertex _TRI_REST
             // Global, pose par l'outil Vertex Paint d'Evabox (Editor seulement : jamais sur un materiau).
@@ -319,6 +341,8 @@ Shader "GodMode/DA/Aquarelle"
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _LIGHT_LAYERS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile _ LIGHTMAP_ON
@@ -358,7 +382,6 @@ Shader "GodMode/DA/Aquarelle"
             TEXTURE2D(_BrushTex);   SAMPLER(sampler_BrushTex);
             TEXTURE2D(_LineTex);    SAMPLER(sampler_LineTex);
             TEXTURE2D(_GrainTex);   SAMPLER(sampler_GrainTex);
-            TEXTURE2D(_BaseMap);    SAMPLER(sampler_BaseMap);
 
             // Encre lue dans la couleur de base : sombre ET peu saturee (les bruns fonces des bottes restent du pigment).
             float BaseInkMask(float3 c)
@@ -495,18 +518,26 @@ Shader "GodMode/DA/Aquarelle"
                 return output;
             }
 
-            half4 frag(Varyings input) : SV_Target
+            half4 frag(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
                 AquaFade(input.positionCS);
+                // Decoupe : alpha rendu net autour du seuil (largeur d'un pixel), lu par l'alpha-to-coverage.
+                float aquaAlpha = 1.0;
+                #if defined(_ALPHATEST_ON)
+                    float aquaA = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvLine).a;
+                    aquaAlpha = saturate((aquaA - _Cutoff) / max(fwidth(aquaA), 1e-4) + 0.5);
+                    clip(aquaAlpha - 0.01);
+                #endif
 
                 #if defined(_DEBUG_RAW_VERTEX_COLOR)
                     return half4(input.color.rgb, 1.0);
                 #endif
 
                 float3 normalWS = normalize(input.normalWS);
+                normalWS = IS_FRONT_VFACE(face, normalWS, -normalWS);   // verso (double face) : normale retournee
                 float3 triP = input.triPos;
                 float3 triB = TriBlend(normalize(input.triNrm));
 
@@ -615,14 +646,31 @@ Shader "GodMode/DA/Aquarelle"
                         float lightFactor = lerp(probeFactor, directLit, sunOn);
                     #endif
 
-                    #ifdef _ADDITIONAL_LIGHTS
+                    #if defined(_ADDITIONAL_LIGHTS) || USE_CLUSTER_LIGHT_LOOP
+                        // Lumieres additionnelles, en Forward (boucle) comme en Forward+ (clusters) ; calques de
+                        // lumiere respectes (_LIGHT_LAYERS) : une lumiere n'eclaire que les renderers de son calque.
+                        uint meshLayers = GetMeshRenderingLayer();
+                        InputData inputData = (InputData)0;
+                        inputData.positionWS = input.positionWS;
+                        inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                        #if USE_CLUSTER_LIGHT_LOOP
+                            [loop] for (uint dirIndex = 0; dirIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); dirIndex++)
+                            {
+                                Light dirLight = GetAdditionalLight(dirIndex, input.positionWS, shadowMask);
+                                #ifdef _LIGHT_LAYERS
+                                if (IsMatchingLightLayer(dirLight.layerMask, meshLayers))
+                                #endif
+                                    lightFactor += saturate(dot(normalWS, dirLight.direction)) * dirLight.distanceAttenuation * dirLight.shadowAttenuation;
+                            }
+                        #endif
                         uint pixelLightCount = GetAdditionalLightsCount();
-                        for (uint lightIndex = 0u; lightIndex < pixelLightCount; ++lightIndex)
-                        {
+                        LIGHT_LOOP_BEGIN(pixelLightCount)
                             Light addLight = GetAdditionalLight(lightIndex, input.positionWS, shadowMask);
-                            float addNdotL = saturate(dot(normalWS, addLight.direction));
-                            lightFactor += addNdotL * addLight.distanceAttenuation * addLight.shadowAttenuation;
-                        }
+                            #ifdef _LIGHT_LAYERS
+                            if (IsMatchingLightLayer(addLight.layerMask, meshLayers))
+                            #endif
+                                lightFactor += saturate(dot(normalWS, addLight.direction)) * addLight.distanceAttenuation * addLight.shadowAttenuation;
+                        LIGHT_LOOP_END
                         lightFactor = saturate(lightFactor);
                     #endif
 
@@ -662,7 +710,7 @@ Shader "GodMode/DA/Aquarelle"
                 #endif
 
                 finalColor = lerp(finalColor, _LineColor.rgb, saturate(inkAlpha * paperErosion * _LineStrength));
-                return half4(AquaRisePaper(finalColor, input.positionWS), 1.0);
+                return half4(AquaRisePaper(finalColor, input.positionWS) * _StateTint.rgb, aquaAlpha);
             }
             ENDHLSL
         }
@@ -740,7 +788,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
                 AquaFade(input.positionCS);
-                return half4(AquaRisePaper(lerp(_PaperColor.rgb, _LineColor.rgb, _LineStrength), input.positionWS), 1.0);
+                return half4(AquaRisePaper(lerp(_PaperColor.rgb, _LineColor.rgb, _LineStrength), input.positionWS) * _StateTint.rgb, 1.0);
             }
             ENDHLSL
         }
@@ -752,6 +800,7 @@ Shader "GodMode/DA/Aquarelle"
         {
             Name "ShadowCaster"
             Tags { "LightMode"="ShadowCaster" }
+            Cull [_Cull]
             ZWrite On
             ZTest LEqual
             ColorMask 0
@@ -761,6 +810,7 @@ Shader "GodMode/DA/Aquarelle"
             #pragma fragment ShadowPassFragment
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma shader_feature_local_vertex _FLAP
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
@@ -772,12 +822,14 @@ Shader "GodMode/DA/Aquarelle"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -786,6 +838,7 @@ Shader "GodMode/DA/Aquarelle"
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
+                output.uv = TRANSFORM_TEX(input.uv, _LineTex);
                 AquaFlap(input.positionOS.xyz, input.normalOS);
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 AquaRisePosition(positionWS);
@@ -808,6 +861,7 @@ Shader "GodMode/DA/Aquarelle"
 
             half4 ShadowPassFragment(Varyings input) : SV_Target
             {
+                AQUA_ALPHA_CLIP(input.uv);
                 return 0;
             }
             ENDHLSL
@@ -820,6 +874,7 @@ Shader "GodMode/DA/Aquarelle"
         {
             Name "DepthOnly"
             Tags { "LightMode"="DepthOnly" }
+            Cull [_Cull]
             ZWrite On
             ColorMask R
 
@@ -828,10 +883,12 @@ Shader "GodMode/DA/Aquarelle"
             #pragma fragment DepthOnlyFragment
             #pragma multi_compile_instancing
             #pragma shader_feature_local_vertex _FLAP
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -839,6 +896,7 @@ Shader "GodMode/DA/Aquarelle"
             {
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
+                float2 uv         : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -853,6 +911,7 @@ Shader "GodMode/DA/Aquarelle"
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 AquaRisePosition(output.positionWS);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.uv = TRANSFORM_TEX(input.uv, _LineTex);
                 return output;
             }
 
@@ -862,6 +921,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
                 AquaFade(input.positionCS);
+                AQUA_ALPHA_CLIP(input.uv);
                 return 0;
             }
             ENDHLSL
@@ -894,7 +954,6 @@ Shader "GodMode/DA/Aquarelle"
                 float2 uv2        : TEXCOORD2;
             };
 
-            TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
             struct Varyings
             {

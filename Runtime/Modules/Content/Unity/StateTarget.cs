@@ -41,6 +41,8 @@ namespace Evaveo.MRKit.Content
 
         static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int k_Color = Shader.PropertyToID("_Color");
+        // Shader aquarelle (pack DA) : sa couleur vient des pigments ou d'une texture, il a sa propre teinte d'état.
+        static readonly int k_StateTint = Shader.PropertyToID("_StateTint");
         static readonly int k_Emission = Shader.PropertyToID("_EmissionColor");
         MaterialPropertyBlock m_Block;
 
@@ -106,6 +108,7 @@ namespace Evaveo.MRKit.Content
                 r.GetPropertyBlock(m_Block);
                 m_Block.SetColor(k_BaseColor, color.Value);
                 m_Block.SetColor(k_Color, color.Value);
+                m_Block.SetColor(k_StateTint, color.Value);
                 // matériau émissif : l'émission est teintée aussi, sinon un objet « assombri » resterait lumineux
                 var mat = r.sharedMaterial;
                 if (mat != null && mat.HasProperty(k_Emission) && mat.IsKeywordEnabled("_EMISSION"))

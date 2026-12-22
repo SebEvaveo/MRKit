@@ -80,6 +80,35 @@ namespace Evaveo.MRKit.Table.Tests
             Assert.IsFalse(state.SceneGranted);
         }
 
+        sealed class FakeHeight : ITableHeightCheck
+        {
+            public bool Needed { get; set; } = true;
+            public float Progress { get; set; }
+            public void Skip() => Needed = false;
+        }
+
+        [Test]
+        public void Table_Found_WaitsForTheHand_WithoutGettingStuck()
+        {
+            var driver = new FakeTableDriver { OnTable = true };
+            var height = new FakeHeight();
+            var state = new TableStartup { SceneGranted = true };
+            var pipeline = new StartupPipeline(new IStartupStep[] { new TableStep(state, driver, k_Search, Text, height) }, new ExitPolicy(), 20f);
+            pipeline.Start();
+            Assert.AreEqual("T:kit.height.hand", pipeline.StatusText);
+            height.Progress = 0.5f;
+            pipeline.Tick(0.1f);
+            Assert.AreEqual("T:kit.height.hold", pipeline.StatusText);
+            height.Progress = 0f;
+            pipeline.Tick(60f);
+            Assert.AreEqual("table", pipeline.Current.Id);
+            Assert.AreEqual(0, pipeline.OfferedExits.Count, "attendre la main n'est pas un blocage");
+            Assert.AreEqual(0, driver.FrontPlacements.Count);
+            height.Skip();
+            pipeline.Tick(0.1f);
+            Assert.IsTrue(pipeline.Finished);
+        }
+
         [Test]
         public void Table_Found_Done()
         {

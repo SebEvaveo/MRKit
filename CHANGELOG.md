@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Table / Platform.Pico (2026-12-22) : hauteur de table vérifiée à chaque lancement (`TableHeightCheck`, étape « table » du Hub et des XP) : une main posée à plat sur la table une seconde, le plateau s'y cale ; bouton « Passer », redemandé si le sol du casque bouge. Réglages : `Table/Unity/Resources/TableHeightSettings`. PICO seulement (scan par `IRoomSource`, qui gagne `AlternateHeight`).
+- Platform.Pico (2026-12-22) : plateau 33 cm sous la table quand le sol réglé sur le casque diffère du sol scanné : l'écart n'est plus « corrigé » que s'il dépasse `m_MaxFloorGap` (0,6 m).
+- Content / DA Aquarelle (2026-12-22) : la teinte d'un `StateTarget` agit aussi sur les matériaux aquarelle (`_StateTint`, multiplie la couleur finale ; blanc = sans effet).
 - UI (2026-12-22) : `MRPanelBlur`, flou derrière les panneaux et les bulles (maquette, personnages) ; un composant par scène, rien quand aucun panneau n'est dans le champ, renderer inchangé. `IMRRoomImage` : image de la pièce réelle, fournie sur Quest 3 / 3S par `Platform.Meta` `MetaRoomImage` (autorisation caméra du casque, option OpenXR « Camera Image Support »).
 - Content (2026-12-22) : `GuideBubble` d'un guide sans personnage (voix off) : la bulle prend la pose de son ancrage au lieu de flotter à côté de la table.
 - Table (2026-12-22) : `BoardDive` passe derrière un fondu court (`m_FadeSeconds`, voile `Resources/PF_ViewFade`) au lieu de faire grandir la maquette autour du joueur (0 = ancien effet) ; le sol de la ville se pose sur le sol scanné quand il est connu.
@@ -11,14 +14,6 @@ Une ligne par changement, rangée par module ; une rupture de contrat = version 
 - DA Aquarelle (2026-12-22) : `DA_Aquarelle` sait rabattre la maquette derrière un front circulaire (globales `_AquaRise*`, sans effet quand `_AquaRiseOn` = 0).
 - UI (2026-12-22) : quiz de la fiche d'étape (`MRStepPanel`) jamais comprimé : l'explication ne passe plus sous les réponses, la fiche grandit avec elle.
 - Plateau3D (2026-12-22) : un pas qui nomme ses points (`IPointFilter.ShowOnly`) les montre même hors de leurs époques ; cartel court en option (`Plateau3DVisit.m_CartelBrief`, `CartelText.PaginateBrief` : première phrase seule, la suite aux pages suivantes).
-- Content (2026-12-21) : quiz posé au milieu de la table, au-dessus du plateau, face au joueur, sans trait (`DataXpContent.m_QuizLift`) ; la fiche du quiz prend la hauteur de son contenu (plus de vide en haut et en bas).
-- Content (2026-12-21) : bulle de dialogue refaite : nom de qui parle en tête (`guide.name`, clé de texte ou texte), plus large (0,62 m), texte 46 px aligné à gauche, liseré d'accent, pointe vers le guide quand elle est à côté ; pages de 170 caractères.
-- Content (2026-12-21) : `ZoomBubble3D`, bulle de zoom 3D : à l'activation, l'objet quitte son astre / point et flotte agrandi au milieu de la table au-dessus du plateau, tourne lentement, relié par un trait facultatif.
-- Content (2026-12-21) : « Couper le son » coupe tout le son du casque (voix, ambiance, vidéos), plus seulement les vidéos ; remis à la sortie de l'XP.
-- Poi (2026-12-21) : `PoiPath`, un tiret hors de la fenêtre de découpe du zoom (`_GMBoardClip`) ne se dessine plus (trajets qui continuaient dans le vide).
-- Content (2026-12-21) : bulle de dialogue des guides à côté du guide, à hauteur du visage et du côté de la table vu du casque (`GuideBubble.m_Placement` = À côté, défaut ; Au-dessus = ancien placement ; `DataXpContent` lui donne le plateau).
-- Diorama (2026-12-21) : pause de l'horloge (`OrbitClock.Hold`, ralenti doux `m_EaseSeconds`) et `OrbitFocusPause` : tout le système s'arrête tant qu'un astre est visé par un rayon ou qu'une main s'en approche, pour pouvoir le toucher ; repart après `m_ReleaseDelay`.
-- Content (2026-12-21) : `RevealSequence`, objets montrés à tour de rôle (cumulatif ou un à la fois, délai et écart réglables), déclenchée par l'`Entered` d'un `StateTarget` (`Play`, `ShowAll`, `HideAll`).
 - Content (2026-12-21) : la teinte d'un `StateTarget` s'applique aussi à `_EmissionColor` d'un matériau émissif (un objet « assombri » ne reste plus lumineux).
 - Localization (2026-12-21) : `LocTmpLabel`, étiquette TextMeshPro posée dans la scène (table + clé dans l'Inspector, `LocTmp`, suit le changement de langue).
 - Diorama (2026-12-18) : orbites, `OrbitClock` (horloge commune, durées réelles compressées par un exposant, temps UTC partagé entre casques) et `OrbitMotion` (révolution autour d'un centre mobile, rotation sur soi, rétrograde, synchrone, inclinaison d'axe, objets inclinés sans tourner) ; tests `OrbitClockTests`.

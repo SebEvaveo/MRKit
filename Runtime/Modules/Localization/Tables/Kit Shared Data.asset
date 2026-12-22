@@ -179,6 +179,18 @@ MonoBehaviour:
     m_Key: kit.role.participant
     m_Metadata:
       m_Items: []
+  - m_Id: 13050644426948608
+    m_Key: kit.height.hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13050644468891648
+    m_Key: kit.height.hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13050644468891649
+    m_Key: kit.height.skip
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

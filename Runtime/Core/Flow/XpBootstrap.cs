@@ -80,6 +80,7 @@ namespace Evaveo.MRKit.Flow
         ISharedSession m_Session;
         IRoleChoice m_Roles;
         ICornerPicking m_Coloc;
+        ITableHeightCheck m_Height;
         IBoardSurface m_Surface;
 
         // Panel.
@@ -161,6 +162,7 @@ namespace Evaveo.MRKit.Flow
             m_Services.TryGet(out m_Session);
             m_Services.TryGet(out m_Roles);
             m_Services.TryGet(out m_Coloc);
+            m_Services.TryGet(out m_Height);
             m_Services.TryGet(out m_Surface);
 
             m_Context = new XpContext(m_Definition, m_Services);

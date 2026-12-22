@@ -51,6 +51,9 @@ namespace Evaveo.MRKit.Table
             var placement = GetOrAdd<SharedTablePlacement>(host.Root);
             var driver = host.Ensure<TablePlacementDriver>();
             driver.Bind(room, table, settings);
+            var height = host.Ensure<TableHeightCheck>();
+            height.Bind(table);
+            ctx.Register<ITableHeightCheck>(height);
 
             var state = new TableStartup();
             var measure = new TableMeasure(() => driver.Board);
@@ -66,7 +69,7 @@ namespace Evaveo.MRKit.Table
 
             var permissions = ctx.TryGet<RequiredPermissions>(out var p) ? p : new RequiredPermissions();
             steps.Add(new PermissionStep(state, answer => RequestPermissions(permissions, answer), host.Text));
-            steps.Add(new TableStep(state, driver, settings.SearchSeconds, host.Text));
+            steps.Add(new TableStep(state, driver, settings.SearchSeconds, host.Text, height));
         }
 
         /// <summary>

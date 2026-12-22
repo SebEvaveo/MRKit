@@ -28,6 +28,20 @@ namespace Evaveo.MRKit.Table
 
         static void Read(ARBoundingBoxManager boxes, List<ScannedTable> tables, bool tablesOnly)
         {
+            ReadScan(boxes, tables, tablesOnly);
+            // Height measured on the real table (hand laid on it).
+            if (TableHeights.Offset == 0f)
+                return;
+            for (var i = 0; i < tables.Count; i++)
+            {
+                var t = tables[i];
+                t.TopY += TableHeights.Offset;
+                tables[i] = t;
+            }
+        }
+
+        static void ReadScan(ARBoundingBoxManager boxes, List<ScannedTable> tables, bool tablesOnly)
+        {
             tables.Clear();
             // Casque sans AR Foundation pour le scan (PICO) : sa source donne déjà les formes plates.
             if (RoomSources.Current is { } source)

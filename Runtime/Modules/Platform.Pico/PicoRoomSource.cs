@@ -26,6 +26,10 @@ namespace Evaveo.MRKit.Platform.Pico
         // Avant (2026-12-04) : z de la boîte inversé + rotation nulle composée = orientation de l'ancre perdue, table
         // relevée à 2,08 m du sol scanné.
 
+        [SerializeField, Min(0f), Tooltip("Écart (m) entre le sol du scan et celui du casque au-delà duquel le scan est lu dans un autre " +
+            "repère que l'app et ramené sur le sol du casque. En dessous, les deux sols sont juste réglés différemment : le scan fait foi.")]
+        float m_MaxFloorGap = 0.6f;
+
         readonly List<ulong> m_Anchors = new();
         readonly HashSet<ulong> m_LoggedTables = new();
         bool m_Starting;
@@ -268,15 +272,21 @@ namespace Evaveo.MRKit.Platform.Pico
         /// Le SDK lit le scan dans son propre espace (<c>baseSpace = 0</c>), pas celui de l'app : à plat les positions
         /// collent, mais la hauteur est décalée (table relevée à 2,55 m, tête à 1,58 m, 2026-12-04). La hauteur prise
         /// au-dessus du sol scanné est reportée au-dessus du sol de l'XROrigin, quel que soit l'espace du SDK.
+        /// Seulement pour un grand écart (<see cref="m_MaxFloorGap"/>) : un petit écart vient du sol réglé sur le casque, et la
+        /// correction enfonçait la table (sols à 33 cm l'un de l'autre, plateau 33 cm sous la table, 2026-12-22).
         /// </summary>
         bool TryAnchorPose(ulong handle, out Vector3 position, out Quaternion rotation)
         {
             if (!TryRawPose(handle, out position, out rotation))
                 return false;
-            if (TryFloorCorrection(out var dy))
+            if (TryFloorCorrection(out var dy) && Corrects(dy))
                 position.y += dy;
             return true;
         }
+
+        bool Corrects(float dy) => Mathf.Abs(dy) > m_MaxFloorGap;
+
+        public float AlternateHeight => TryFloorCorrection(out var dy) ? (Corrects(dy) ? -dy : dy) : 0f;
 
         float m_LoggedCorrection = float.NaN;
 
@@ -295,10 +305,12 @@ namespace Evaveo.MRKit.Platform.Pico
                 if (!TryRawPose(h, out var floor, out _))
                     continue;
                 dy = m_Origin.transform.position.y - floor.y;
+                if (TableHeights.FloorGap(dy))
+                    MRKitLog.Info("pico room: the floor moved, table height to check again");
                 if (float.IsNaN(m_LoggedCorrection) || Mathf.Abs(dy - m_LoggedCorrection) > 0.05f)
                 {
                     m_LoggedCorrection = dy;
-                    MRKitLog.Info($"pico room: scanned floor at y {floor.y:F2}, app floor at y {m_Origin.transform.position.y:F2}: heights moved by {dy:+0.00;-0.00} m");
+                    MRKitLog.Info($"pico room: scanned floor at y {floor.y:F2}, app floor at y {m_Origin.transform.position.y:F2}: {(Corrects(dy) ? "heights moved by" : "scan kept, gap")} {dy:+0.00;-0.00} m");
                 }
                 return true;
             }

@@ -28,6 +28,19 @@ namespace Evaveo.MRKit.Core.Modules
         void Reorient();
     }
 
+    /// <summary>Hauteur de la table vérifiée sur la vraie, une main posée à plat dessus (module de table).</summary>
+    public interface ITableHeightCheck
+    {
+        /// <summary>Le plateau est sur une table scannée dont la hauteur n'a pas été vérifiée depuis le lancement.</summary>
+        bool Needed { get; }
+
+        /// <summary>Main tenue sur la table, de 0 à 1.</summary>
+        float Progress { get; }
+
+        /// <summary>Garder la hauteur du scan, sans la vérifier.</summary>
+        void Skip();
+    }
+
     /// <summary>Où le plateau est posé (module de table) : « Table », « Front »… ; null tant qu'il ne l'est pas.</summary>
     public interface IBoardSurface
     {

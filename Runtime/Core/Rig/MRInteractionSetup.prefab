@@ -3210,6 +3210,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GodMode.Kit.Rig::GodMode.Kit.Rig.RayLineToHit
   m_PinchDot: {fileID: 0}
+  m_Reticle: {fileID: 970104325325896711, guid: 14bdd57f117a2df4c873cf1e88129277,
+    type: 3}
+  m_ReticleSize: 0.012
 --- !u!4 &1299095488316995055 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4820869512531294039, guid: d6878e1999eb4b44a9f5a263af86c185,
@@ -3265,6 +3268,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GodMode.Kit.Rig::GodMode.Kit.Rig.RayLineToHit
   m_PinchDot: {fileID: 0}
+  m_Reticle: {fileID: 970104325325896711, guid: 14bdd57f117a2df4c873cf1e88129277,
+    type: 3}
+  m_ReticleSize: 0.012
 --- !u!4 &3034273211769807402 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8861848601329377426, guid: d6878e1999eb4b44a9f5a263af86c185,
@@ -3356,6 +3362,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GodMode.Kit.Rig::GodMode.Kit.Rig.RayLineToHit
   m_PinchDot: {fileID: 0}
+  m_Reticle: {fileID: 970104325325896711, guid: 14bdd57f117a2df4c873cf1e88129277,
+    type: 3}
+  m_ReticleSize: 0.012
 --- !u!4 &5632266133985503989 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2218496723442559053, guid: d6878e1999eb4b44a9f5a263af86c185,
@@ -3506,6 +3515,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GodMode.Kit.Rig::GodMode.Kit.Rig.RayLineToHit
   m_PinchDot: {fileID: 0}
+  m_Reticle: {fileID: 970104325325896711, guid: 14bdd57f117a2df4c873cf1e88129277,
+    type: 3}
+  m_ReticleSize: 0.012
 --- !u!4 &8113465974801271192 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2339806236364360480, guid: d6878e1999eb4b44a9f5a263af86c185,

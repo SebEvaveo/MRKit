@@ -27,6 +27,12 @@ namespace Evaveo.MRKit.Table
 
         void ReadWalls(List<WallSegment> walls);
 
+        /// <summary>
+        /// Écart (m) vers l'autre hauteur possible des tables, quand le sol du scan et celui du casque ne sont pas au même
+        /// niveau ; 0 si une seule est possible. La main posée sur la table tranche (<see cref="HandHeightProbe"/>).
+        /// </summary>
+        float AlternateHeight { get; }
+
         /// <summary>Lance le scan système du casque ; faux si impossible.</summary>
         bool RequestScan();
 

@@ -190,6 +190,19 @@ MonoBehaviour:
     m_Localized: Participant
     m_Metadata:
       m_Items: []
+  - m_Id: 13050644426948608
+    m_Localized: "Pose une main bien \xE0 plat sur la table et ne bouge plus pendant
+      une seconde. La maquette se calera \xE0 la bonne hauteur."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13050644468891648
+    m_Localized: "Ne bouge plus\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13050644468891649
+    m_Localized: Passer
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

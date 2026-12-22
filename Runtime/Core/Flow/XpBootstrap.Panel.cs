@@ -20,6 +20,9 @@ namespace Evaveo.MRKit.Flow
 
         bool NeedsCorners => m_Coloc != null && m_Coloc.NeedsCorners;
 
+        bool NeedsHeight => m_Height != null && m_Height.Needed &&
+                            (Running || CurrentStepId == StartupStepIds.Table);
+
         void UpdatePanel()
         {
             if (m_WelcomePanel == null)
@@ -29,7 +32,7 @@ namespace Evaveo.MRKit.Flow
             var role = m_Context.Role;
             var admin = running && role == NetRole.Host && m_Definition.AdminPanel != null;
             // A participant that lost the host's table while running sees why its board is gone.
-            var welcome = !running || NeedsCorners;
+            var welcome = !running || NeedsCorners || NeedsHeight;
 
             var active = admin || welcome;
             // One start-up panel: the welcome panel shows the step and its exits, the status bar waits (browser:
@@ -125,7 +128,11 @@ namespace Evaveo.MRKit.Flow
                 Bind(root, "role-admin", m_Roles?.HostLabel, () => m_Roles?.Choose(NetRole.Host));
                 Bind(root, "role-participant", m_Roles?.ParticipantLabel, () => m_Roles?.Choose(NetRole.Participant));
             }
-            Bind(root, "corners-restart", null, () => m_Coloc?.RestartCorners());
+            Bind(root, "corners-restart", null, () =>
+            {
+                if (NeedsHeight) m_Height.Skip();
+                else m_Coloc?.RestartCorners();
+            });
             if (root.Q<Label>("title") is { } title)
                 title.text = m_Definition.DisplayName;
         }
@@ -149,7 +156,7 @@ namespace Evaveo.MRKit.Flow
         {
             if (root.Q<Label>("step") is { } step)
                 step.text = Message();
-            Text(root, "corners-restart", "kit.corners.restart");
+            Text(root, "corners-restart", NeedsHeight ? "kit.height.skip" : "kit.corners.restart");
             var direction = TextSources.Current.IsRtl ? LanguageDirection.RTL : LanguageDirection.LTR;
             if (root.languageDirection != direction)
                 root.languageDirection = direction;
@@ -170,7 +177,7 @@ namespace Evaveo.MRKit.Flow
             Show(root, "languages", askLanguage);
             Show(root, "roles", atRole && !askLanguage);
             RefreshExits(root);
-            Show(root, "corner-actions", NeedsCorners);
+            Show(root, "corner-actions", NeedsCorners || NeedsHeight);
         }
 
         bool m_LanguageChosen;
@@ -246,6 +253,8 @@ namespace Evaveo.MRKit.Flow
         string Message()
         {
             var id = CurrentStepId;
+            if (NeedsHeight)
+                return L(m_Height.Progress > 0.15f ? "kit.height.hold" : "kit.height.hand");
             if (Running || id == "coloc")
                 return CornerMessage();
             if (id == StartupStepIds.Role && m_ChooseLanguage && !m_LanguageChosen

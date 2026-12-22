@@ -57,6 +57,9 @@ namespace Evaveo.MRKit.Table
 
         public Source Current { get; private set; }
 
+        /// <summary>The board is driven by someone else (<see cref="Release"/>).</summary>
+        public bool Released => m_Released;
+
         /// <summary>Raised once, when the board is first spawned.</summary>
         public event System.Action<Transform> BoardSpawned;
 

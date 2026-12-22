@@ -46,6 +46,7 @@ namespace Evaveo.MRKit.Colocation
         CornerBoard m_SharedBoard;   // Placed once; read again only on a wake, a recentre or a new scan.
         TableHeadingMemory m_Headings;
         TableCornerPicker m_Corners;
+        ITableHeightCheck m_Height;
         float m_NextScan;
         float m_RecheckAt;
         float m_FollowUntil;
@@ -60,6 +61,16 @@ namespace Evaveo.MRKit.Colocation
         public int Picked => m_Corners != null ? m_Corners.Picked : 0;
 
         public ColocStep Step => m_Step;
+
+        /// <summary>The height is known: the shared board goes to it at once.</summary>
+        void OnHeightChanged()
+        {
+            if (m_Shared)
+            {
+                m_SharedBoard.Recheck();
+                m_NextScan = 0f;
+            }
+        }
 
         public void Bind(MRContext context, ColocStep step, ColocationSettings settings, Func<string, string> text)
         {
@@ -99,6 +110,8 @@ namespace Evaveo.MRKit.Colocation
             m_Corners = GetOrAdd<TableCornerPicker>();
             m_Corners.Configure(m_Settings.CornerSnap, m_Settings.CornerTarget, m_Settings.CornerTargetScale, m_Settings.CornerColor);
             m_Corners.Done += OnCornersPinched;
+            m_Context.TryGet(out m_Height);
+            TableHeights.Changed += OnHeightChanged;
             if (!VrMode.Active)
                 GetOrAdd<TableTopColliders>();   // The lasers stop on the real table (shared-board XPs).
             WatchWorldMoves(true);
@@ -113,6 +126,7 @@ namespace Evaveo.MRKit.Colocation
                 m_Step.UnalignedChanged -= ShowUnaligned;
             if (m_Corners != null)
                 m_Corners.Done -= OnCornersPinched;
+            TableHeights.Changed -= OnHeightChanged;
             WatchWorldMoves(false);
         }
 
@@ -189,6 +203,11 @@ namespace Evaveo.MRKit.Colocation
             // hid a participant's board for good. Once TablePlacement puts it on a table (AutoTable), the corners are asked.
             if (!m_Shared && m_Table.Current != TablePlacement.Source.Table)
                 return;
+            if (m_Height != null && m_Height.Needed)
+            {
+                m_Corners.End();   // The targets would stand at the wrong height.
+                return;
+            }
             if (!m_SharedBoard.NeedsReading)
             {
                 if (Time.time < m_FollowUntil)

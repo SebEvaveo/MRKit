@@ -20,13 +20,13 @@ namespace Evaveo.MRKit.Content
         [Tooltip("À côté : à hauteur du visage, du côté de la table vu du casque (on la voit tout de suite). Au-dessus : au-dessus de la tête.")]
         [SerializeField] Placement m_Placement = Placement.Beside;
         [Tooltip("À côté : hauteur du centre de la bulle, en fraction de la taille du guide (0,8 ≈ le visage).")]
-        [SerializeField, Range(0.3f, 1.1f)] float m_FaceHeight = 0.8f;
+        [SerializeField, Range(0.3f, 1.1f)] float m_FaceHeight = 0.75f;
         [Tooltip("À côté : écart horizontal entre l'axe du guide et le bord de la bulle (m).")]
-        [SerializeField, Range(0f, 0.6f)] float m_SideGap = 0.22f;
+        [SerializeField, Range(0f, 1.2f)] float m_SideGap = 0.85f;
         [Tooltip("Largeur de la bulle dans la scène (m).")]
         [SerializeField, Range(0.15f, 1.5f)] float m_Width = 0.62f;
         [Tooltip("Hauteur au-dessus du haut du guide (m), bas de la queue de la bulle.")]
-        [SerializeField, Range(0f, 0.5f)] float m_AboveHead = 0.06f;
+        [SerializeField, Range(0f, 0.5f)] float m_AboveHead = 0.10f;
         [Tooltip("Nombre de caractères au plus par page de texte ; au-delà la réplique défile en plusieurs pages.")]
         [SerializeField, Range(40, 300)] int m_MaxChars = 170;
         [Tooltip("Avance du texte sur la voix (fraction d'une page) : l'œil ne doit jamais être en retard sur l'oreille.")]
@@ -35,6 +35,8 @@ namespace Evaveo.MRKit.Content
         [SerializeField, Range(0f, 1f)] float m_FadeSeconds = 0.25f;
         [Tooltip("Tourner la bulle vers le casque (autour de la verticale seulement). Sinon elle garde l'orientation du guide.")]
         [SerializeField] bool m_FaceViewer = true;
+        [Tooltip("Avance de la bulle vers le casque (m) : elle passe devant le guide, jamais cachée par sa tête ou son bras.")]
+        [SerializeField, Range(0f, 0.8f)] float m_TowardViewer = 0.12f;
         [Tooltip("Garder la bulle affichée tant que la réplique n'est pas finie, même texte entièrement apparu.")]
         [SerializeField, Range(0f, 3f)] float m_HoldAfter = 0.4f;
 
@@ -96,7 +98,7 @@ namespace Evaveo.MRKit.Content
             m_Tail = new VisualElement { pickingMode = PickingMode.Ignore };
             m_Tail.AddToClassList("mr-bubble__tail");
             m_Box.Add(m_Tail);
-            m_Side = 0f;
+            m_Side = float.NaN;   // arbre neuf : la pointe et l alignement seront reposés au prochain placement
             m_Root.Add(m_Box);
             m_Root.style.opacity = m_Alpha;
             m_Page = -2;
@@ -198,6 +200,14 @@ namespace Evaveo.MRKit.Content
                 var bottom = m_Guide.position + Vector3.up * (m_LocalTop + m_AboveHead);
                 transform.position = bottom + Vector3.up * (height * 0.5f);
                 SetTailSide(0f);
+            }
+            if (cam != null && m_TowardViewer > 0f)
+            {
+                // À plat : la bulle s'avance vers le casque sans descendre sur la tête du guide.
+                var toCam = cam.transform.position - transform.position;
+                toCam.y = 0f;
+                var dist = toCam.magnitude;
+                if (dist > 0.3f) transform.position += toCam / dist * Mathf.Min(m_TowardViewer, dist - 0.3f);
             }
             if (m_FaceViewer && cam != null)
             {

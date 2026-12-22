@@ -179,6 +179,19 @@ MonoBehaviour:
     m_Localized: "Issa mess il-kantuniera l-o\u0127ra tal-istess tarf"
     m_Metadata:
       m_Items: []
+  - m_Id: 13050644426948608
+    m_Localized: "Po\u0121\u0121i id wa\u0127da \u010Batta fuq il-mejda u \u017Commha
+      wieqfa g\u0127al sekonda. Il-mudell jie\u0127u l-g\u0127oli t-tajjeb."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13050644468891648
+    m_Localized: "Ti\u010B\u010Baqlaqx\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13050644468891649
+    m_Localized: "Aqbe\u017C"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

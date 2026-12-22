@@ -143,7 +143,7 @@ namespace Evaveo.MRKit.Content
                     });
             m_StateView = new ContentStateView(Runtime, ctx.Board, viewProblems);
             m_TouchView = new ContentTouchView(Runtime);
-            m_GuideView = new ContentGuideView(Runtime, viewProblems) { FadeSeconds = m_GuideFadeSeconds };
+            m_GuideView = new ContentGuideView(Runtime, viewProblems) { FadeSeconds = m_GuideFadeSeconds, Board = ctx.Board };
             if (m_MissingLineClip != null)
             {
                 m_GuideView.Placeholder = PlayMissingLine;

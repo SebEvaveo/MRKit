@@ -12,6 +12,15 @@ Pose le plateau de l'XP sur la table scannée (mis à la taille du dessus), sino
 
 Étapes `permissions` puis `table`. Sorties de `table` choisies par la fiche : `virtual` (table virtuelle), `front` (devant soi), `retry`.
 
+## Hauteur de la table (PICO, 2026-12-22)
+
+Le sol réglé sur le casque et le sol scanné peuvent différer de dizaines de centimètres. À chaque lancement, une fois la
+table trouvée, l'étape `table` demande de poser une main à plat dessus (`TableHeightCheck`) : quatre bouts de doigts au
+même niveau, immobiles 1 s (2,5 s loin des hauteurs du scan). L'écart (`TableHeights.Offset`) s'ajoute à toute lecture du
+scan (`PlateRoomScan`), pour le Hub puis ses XP. Redemandé si l'écart entre les deux sols change de plus de 5 cm. « Passer »
+garde la hauteur du scan. Réglages : `Runtime/Modules/Table/Unity/Resources/TableHeightSettings.asset` (pas sur la fiche :
+un champ de plus rendrait incompatibles les XP publiées). Pas demandé sur Quest (aucun `IRoomSource`).
+
 ## Services
 
 `IBoardSurface` ; en VR complète, pièce du module `VR`.

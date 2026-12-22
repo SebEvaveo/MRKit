@@ -24,9 +24,14 @@ namespace Evaveo.MRKit.Content
             public bool Shown;          // voulu visible (l'objet reste actif pendant le fondu de sortie)
             public float Fade = -1f;    // 0 = effacé, 1 = visible ; -1 = pas encore posé
             public Renderer[] Renderers;
+            public bool ClipSet;
+            public bool PoseSaved;
+            public Vector3 HomePosition;
+            public Quaternion HomeRotation;
         }
 
         static readonly int FadeId = Shader.PropertyToID("_Fade");
+        static readonly int IgnoreClipId = Shader.PropertyToID("_IgnoreBoardClip");
         readonly MaterialPropertyBlock m_Block = new MaterialPropertyBlock();
 
         /// <summary>
@@ -61,6 +66,12 @@ namespace Evaveo.MRKit.Content
 
         /// <summary>Texte traduit d'une réplique (identifiant = clé), vide s'il n'y en a pas.</summary>
         public Func<string, string> LineText;
+
+        /// <summary>
+        /// Plateau (son centre). Posé : un guide qui apparaît du côté où se tient le casque, entre lui et la maquette, passe
+        /// de l'autre côté de la table (symétrique par rapport au centre) ; il ne cache plus le plateau ni sa bulle.
+        /// </summary>
+        public Transform Board;
 
         IContentSpeakerClock m_Clock;
         bool m_HeardVoice;
@@ -155,7 +166,8 @@ namespace Evaveo.MRKit.Content
         void StepFade(Guide g)
         {
             var goal = g.Shown ? (Near(g) ? NearFade : 1f) : 0f;
-            if (g.Fade == goal) return;
+            if (g.Fade == goal && g.ClipSet) return;
+            g.ClipSet = true;
             if (g.Fade < 0f) g.Fade = goal;   // premier passage : état posé sans fondu
             else g.Fade = FadeSeconds <= 0f ? goal : Mathf.MoveTowards(g.Fade, goal, Time.deltaTime / FadeSeconds);
             if (g.Shown && !g.Anchor.gameObject.activeSelf) g.Anchor.gameObject.SetActive(true);
@@ -165,9 +177,46 @@ namespace Evaveo.MRKit.Content
                 if (r == null) continue;
                 r.GetPropertyBlock(m_Block);
                 m_Block.SetFloat(FadeId, g.Fade);
+                // Un guide se tient autour de la table : jamais découpé par la fenêtre du zoom (sinon son corps
+                // disparaît et seule sa main tendue vers la zone reste). Par rendu, pas par matériau : les figurants de
+                // la maquette partagent souvent ses matériaux et, eux, doivent rester découpés.
+                m_Block.SetFloat(IgnoreClipId, 1f);
                 r.SetPropertyBlock(m_Block);
             }
             if (!g.Shown && g.Fade <= 0f && g.Anchor.gameObject.activeSelf) g.Anchor.gameObject.SetActive(false);
+        }
+
+        // Le guide reprend sa place d'origine, ou la place symétrique de l'autre côté de la table si l'origine est entre le
+        // casque et le plateau. Seulement à l'apparition : il ne saute jamais pendant qu'on le regarde.
+        void PlaceAwayFromViewer(Guide g)
+        {
+            var cam = Camera.main;
+            if (Board == null || cam == null || g.Anchor == null) return;
+
+            if (!g.PoseSaved)
+            {
+                g.HomePosition = g.Anchor.localPosition;
+                g.HomeRotation = g.Anchor.localRotation;
+                g.PoseSaved = true;
+            }
+            g.Anchor.localPosition = g.HomePosition;
+            g.Anchor.localRotation = g.HomeRotation;
+            var center = Board.position;
+            var toGuide = Vector3.ProjectOnPlane(g.Anchor.position - center, Board.up);
+            var toViewer = Vector3.ProjectOnPlane(cam.transform.position - center, Board.up);
+            if (toGuide.sqrMagnitude < 1e-4f || toViewer.sqrMagnitude < 1e-4f) return;
+            var angle = Vector3.Angle(toGuide, toViewer);
+            // Voix seule (aucun personnage) : son ancrage porte le sous-titre, qui se lit de près. C'est l'inverse d'un
+            // guide : il vient du côté du casque.
+            if (g.Anchor.GetComponentInChildren<Renderer>(true) == null)
+            {
+                if (angle <= 90f) return;
+            }
+            // Plus de 60° d'écart avec la direction du casque : il est déjà sur le côté ou en face.
+            else if (angle > 60f) return;
+            var mirrored = center - toGuide + Vector3.Project(g.Anchor.position - center, Board.up);
+            g.Anchor.position = mirrored;
+            g.Anchor.rotation = Quaternion.AngleAxis(180f, Board.up) * g.Anchor.rotation;
         }
 
         void Refresh()
@@ -176,6 +225,7 @@ namespace Evaveo.MRKit.Content
             foreach (var g in m_Guides.Values)
             {
                 var show = GuideSpec.IsVisible(g.Entity, state);
+                if (show && !g.Shown) PlaceAwayFromViewer(g);
                 g.Shown = show;
                 if (show && !g.Anchor.gameObject.activeSelf) g.Anchor.gameObject.SetActive(true);
                 if (g.Fade < 0f) StepFade(g);
