@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Outils (2026-12-22) : `Tools~/Check-Secrets.ps1` supprimé (contrôle des secrets avant push, trop lent).
 - Lighting (2026-12-22) : `BakedSkies.Bake` capture deux fois et garde la seconde : cuite juste après un import, la première face du ciel sortait vide ou sans ses traits de crayon.
 - Lighting (2026-12-22) : le contrôle « Ciel cuit » ne bloque plus un build quand seul un shader du Kit (ou un réglage d'import) a changé : il avertit. Il compare le contenu relevé à la cuisson, entrée par entrée (`BakedSkyInputs`, `BakedSky.m_BakedInputs` remplace `m_BakedHash`), donne le même résultat sur tous les postes et plateformes, et nomme ce qui a changé.
 - Table / Platform.Pico (2026-12-22) : hauteur de table vérifiée à chaque lancement (`TableHeightCheck`, étape « table » du Hub et des XP) : une main posée à plat sur la table une seconde, le plateau s'y cale ; bouton « Passer », redemandé si le sol du casque bouge. Réglages : `Table/Unity/Resources/TableHeightSettings`. PICO seulement (scan par `IRoomSource`, qui gagne `AlternateHeight`).

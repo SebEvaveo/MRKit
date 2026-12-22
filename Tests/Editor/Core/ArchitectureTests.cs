@@ -159,7 +159,7 @@ namespace Evaveo.MRKit.Core.Tests
         static List<(string file, string secret)> Secrets() =>
             Directory.EnumerateFiles("Packages/com.evaveo.mrkit", "*", SearchOption.AllDirectories)
                 .Where(f => k_TextExtensions.Contains(Path.GetExtension(f)))
-                .Where(f => Path.GetFileName(f) != "ArchitectureTests.cs" && Path.GetFileName(f) != "Check-Secrets.ps1")   // les motifs eux-mêmes
+                .Where(f => Path.GetFileName(f) != "ArchitectureTests.cs")   // les motifs eux-mêmes
                 .Where(f => !f.Replace('\\', '/').Contains("/.git/"))
                 .SelectMany(f =>
                 {

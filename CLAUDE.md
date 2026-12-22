@@ -27,12 +27,12 @@ Paquet UPM `com.evaveo.mrkit`, namespaces `Evaveo.MRKit.*`. Unity 6, URP, OpenXR
 - Jamais `Assets/Plugins/Android/AndroidManifest.xml` : post-processeur `IPostGenerateGradleAndroidProject`.
 - Stack : `com.unity.xr.meta-openxr` + AR Foundation ; **jamais** OVR (`OVRManager`, `OVRSpatialAnchor`) ni MRUK.
 - Texte TextMeshPro : passer par `ArabicShaper.ForTmp` (module Localization) ; panneaux en UI Toolkit.
-- Aucun secret, hôte, jeton ni chemin de poste dans le paquet ; `Tools~/Check-Secrets.ps1` tourne avant chaque push.
+- Aucun secret, hôte, jeton ni chemin de poste dans le paquet.
 - Aucun chemin d'un projet hôte (`Assets/...`) dans le code du paquet : `MRKitPaths.Root` pour le paquet.
 
 ## Travailler
 
-- `git pull` avant ; une ligne de `CHANGELOG.md` par changement ; commit + push du paquet (distant GitHub `SebEvaveo/MRKit`, `main` ; `Tools~/Check-Secrets.ps1 -RepoPath <paquet>` d'abord), puis commit du projet hôte.
+- `git pull` avant ; une ligne de `CHANGELOG.md` par changement ; commit + push du paquet (distant GitHub `SebEvaveo/MRKit`, `main`), puis commit du projet hôte.
 - Panneaux d'une XP : attachés au plateau (`MRPanelAnchor.AttachToEdge`), jamais à la tête ; billboard seulement en option.
 - Commandes : `unity command eval '<C#>'` ; tout ce qui recompile : `unity command eval --detach '…'`, puis attendre.
 - Tests : `unity command run_tests --mode EditMode --filter Evaveo.MRKit` ; console à 0 erreur / 0 warning.
