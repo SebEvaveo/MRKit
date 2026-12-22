@@ -9,7 +9,8 @@ namespace Evaveo.MRKit.Content
     /// (ou au-dessus de sa tête, <see cref="m_Placement"/>), au thème de la fiche, dont le texte
     /// apparaît au rythme de la voix (<see cref="GuideCaption"/>). Posée par <see cref="ContentGuideView"/> depuis le
     /// prefab <c>Resources/PF_GuideBubble</c> (réglages modifiables là), ou à la main sous l'ancrage d'un guide pour une
-    /// place ou une taille propre à ce guide.
+    /// place ou une taille propre à ce guide. Un guide sans personnage (voix seule) : la bulle prend la pose de son
+    /// ancrage, posé et incliné à la main dans la maquette.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class GuideBubble : MonoBehaviour
@@ -42,6 +43,7 @@ namespace Evaveo.MRKit.Content
         Label m_Label, m_Name;
         string m_NameText = "";
         float m_Side;
+        bool m_VoiceOnly;    // guide sans aucun rendu : la bulle est à la place de l'ancrage
         Transform m_Guide;
         GuideCaption m_Caption;
         float m_Alpha, m_Goal, m_LocalTop = -1f;
@@ -168,10 +170,18 @@ namespace Evaveo.MRKit.Content
 
         void Place()
         {
-            if (m_LocalTop < 0f) m_LocalTop = TopOf(m_Guide);
+            if (m_LocalTop < 0f) m_LocalTop = TopOf(m_Guide, out m_VoiceOnly);
             var scale = m_Width / (PanelWidth / 100f);   // 100 px par unité (MRPanelSettings)
             transform.localScale = Vector3.one * scale;
             var height = PanelHeight / 100f * scale;
+            if (m_VoiceOnly)
+            {
+                transform.SetPositionAndRotation(m_Guide.position, m_Guide.rotation);
+                SetTailSide(0f);
+                if (m_Tail != null) m_Tail.style.display = DisplayStyle.None;   // personne à désigner
+                return;
+            }
+            if (m_Tail != null) m_Tail.style.display = StyleKeyword.Null;
             var cam = Camera.main;
             if (m_Placement == Placement.Beside)
             {
@@ -216,7 +226,7 @@ namespace Evaveo.MRKit.Content
         }
 
         // Haut du guide au-dessus de son ancrage (m), d'après ses rendus ; la bulle elle-même n'en fait pas partie.
-        float TopOf(Transform guide)
+        float TopOf(Transform guide, out bool voiceOnly)
         {
             var found = false;
             var top = 0f;
@@ -227,6 +237,8 @@ namespace Evaveo.MRKit.Content
                 top = found ? Mathf.Max(top, y) : y;
                 found = true;
             }
+            // Inactif compris : un personnage caché n'est pas une voix seule.
+            voiceOnly = !found && guide.GetComponentInChildren<Renderer>(true) == null;
             return found ? Mathf.Max(0f, top) : 0.3f;
         }
     }

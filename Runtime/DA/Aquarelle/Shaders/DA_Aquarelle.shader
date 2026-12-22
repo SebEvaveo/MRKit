@@ -250,6 +250,40 @@ Shader "GodMode/DA/Aquarelle"
             }
         }
 
+        // Changement d'epoque (EpochWave, Kit Plateau3D) : la maquette pousse depuis un centre, derriere un front qui avance.
+        // En avant du front, elle est rabattue au sol et redevenue papier : ce qui change dessous ne se voit pas.
+        // _AquaRise : xy = centre (repere plateau, x et z), z = rayon du front, w = largeur du front.
+        float _AquaRiseOn;
+        float _AquaRiseOvershoot;
+        float4 _AquaRise;
+        float4 _AquaRiseHalfSize;    // emprise de la maquette (x, z) : au-dela, rien ne bouge (guides autour de la table)
+
+        bool AquaRiseActive() { return _AquaRiseOn > 0.5 && _AquaBoardOn > 0.5 && _IgnoreBoardClip < 0.5; }
+
+        // 0 = rabattu, 1 = debout.
+        float AquaRiseAmount(float2 xz)
+        {
+            if (any(abs(xz) > _AquaRiseHalfSize.xy)) return 1.0;
+            return saturate((_AquaRise.z - distance(xz, _AquaRise.xy)) / max(1e-4, _AquaRise.w));
+        }
+
+        void AquaRisePosition(inout float3 positionWS)
+        {
+            if (!AquaRiseActive()) return;
+            float3 p = mul(_AquaBoardWorldToLocal, float4(positionWS, 1.0)).xyz;
+            float k = AquaRiseAmount(p.xz) - 1.0;
+            float height = max(0.02, 1.0 + (1.0 + _AquaRiseOvershoot) * k * k * k + _AquaRiseOvershoot * k * k);   // depasse puis se pose
+            float3 up = _AquaBoardWorldToLocal[1].xyz;
+            positionWS -= up / max(1e-12, dot(up, up)) * max(p.y, 0.0) * (1.0 - height);
+        }
+
+        float3 AquaRisePaper(float3 color, float3 positionWS)
+        {
+            if (!AquaRiseActive()) return color;
+            float2 xz = mul(_AquaBoardWorldToLocal, float4(positionWS, 1.0)).xz;
+            return lerp(_PaperColor.rgb, color, smoothstep(0.0, 0.7, AquaRiseAmount(xz)));
+        }
+
         // Hors de la fenetre de la loupe : rien n'est dessine.
         void AquaBoardClip(float3 positionWS)
         {
@@ -421,7 +455,8 @@ Shader "GodMode/DA/Aquarelle"
                 VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
                 VertexNormalInputs normInputs = GetVertexNormalInputs(input.normalOS);
 
-                output.positionCS = posInputs.positionCS;
+                AquaRisePosition(posInputs.positionWS);
+                output.positionCS = TransformWorldToHClip(posInputs.positionWS);
                 output.positionWS = posInputs.positionWS;
                 output.normalWS   = normInputs.normalWS;
                 output.uvLine     = TRANSFORM_TEX(input.uv, _LineTex);
@@ -627,7 +662,7 @@ Shader "GodMode/DA/Aquarelle"
                 #endif
 
                 finalColor = lerp(finalColor, _LineColor.rgb, saturate(inkAlpha * paperErosion * _LineStrength));
-                return half4(finalColor, 1.0);
+                return half4(AquaRisePaper(finalColor, input.positionWS), 1.0);
             }
             ENDHLSL
         }
@@ -690,6 +725,7 @@ Shader "GodMode/DA/Aquarelle"
                     // Tremblement stable (par position objet au repos) : trait a main levee, pas de scintillement.
                     float wobble = lerp(1.0, 0.4 + 1.2 * Hash13(restOS * 97.0), _OutlineWobble);
                     positionWS += normalWS * _OutlineWidth * wobble * AquaBoardScale();
+                    AquaRisePosition(positionWS);
                     output.positionWS = positionWS;
                     output.positionCS = TransformWorldToHClip(positionWS);
                 #else
@@ -704,7 +740,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 AquaBoardClip(input.positionWS);
                 AquaFade(input.positionCS);
-                return half4(lerp(_PaperColor.rgb, _LineColor.rgb, _LineStrength), 1.0);
+                return half4(AquaRisePaper(lerp(_PaperColor.rgb, _LineColor.rgb, _LineStrength), input.positionWS), 1.0);
             }
             ENDHLSL
         }
@@ -752,6 +788,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 AquaFlap(input.positionOS.xyz, input.normalOS);
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                AquaRisePosition(positionWS);
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
 
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -814,6 +851,7 @@ Shader "GodMode/DA/Aquarelle"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 AquaFlapPos(input.positionOS.xyz);
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                AquaRisePosition(output.positionWS);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 return output;
             }

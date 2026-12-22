@@ -133,6 +133,9 @@ namespace Evaveo.MRKit.Plateau3D
         [Header("Cartel")]
         [Tooltip("Caractères au plus par page (guide UI : 350, pas de défilement en VR).")]
         [SerializeField, Range(120, 600)] int m_CartelMaxChars = CartelText.DefaultMax;
+        [Tooltip("Coché : la première page du cartel ne porte que la première phrase, le reste du texte suit aux pages " +
+                 "suivantes. Pour une XP dont la voix off est sous-titrée : on ne lit pas un texte en en écoutant un autre.")]
+        [SerializeField] bool m_CartelBrief;
 
         [Header("Partage")]
         [Tooltip("Clé de l'état partagé qui porte le parcours choisi (id du pack).")]
@@ -572,7 +575,7 @@ namespace Evaveo.MRKit.Plateau3D
             RefreshTimeline();
             RefreshPois();
             if (m_Open == null) return;
-            if (m_Open.VisibleAt(epoch)) RefreshCartel();
+            if (IsShown(m_Open, epoch)) RefreshCartel();
             else CloseCartel();
         }
 
@@ -630,13 +633,18 @@ namespace Evaveo.MRKit.Plateau3D
             m_Pois.Clear();
         }
 
+        // Un pas qui nomme ses points les montre même hors de leurs époques (ex. toucher un monument abandonné) : sinon la
+        // consigne demanderait un geste impossible. Sans liste, chaque point suit ses époques.
+        bool IsShown(Pack.Point point, string epoch) =>
+            m_ShowOnly != null ? m_ShowOnly.Contains(point.Id) : point.VisibleAt(epoch);
+
         void RefreshPois()
         {
             var epoch = m_Board != null ? m_Board.Epoch : null;
             foreach (var e in m_Pois)
             {
                 if (e.Poi == null) continue;
-                var shown = epoch != null && e.Point.VisibleAt(epoch) && (m_ShowOnly == null || m_ShowOnly.Contains(e.Point.Id));
+                var shown = epoch != null && IsShown(e.Point, epoch);
                 if (e.Poi.gameObject.activeSelf != shown)
                     e.Poi.gameObject.SetActive(shown);
                 if (shown) Place(e);
@@ -699,7 +707,7 @@ namespace Evaveo.MRKit.Plateau3D
         {
             if (point == null || m_CartelRoot == null) return;
             m_Open = point;
-            m_Pages = CartelText.Paginate(point.Text, m_CartelMaxChars);
+            m_Pages = m_CartelBrief ? CartelText.PaginateBrief(point.Text, m_CartelMaxChars) : CartelText.Paginate(point.Text, m_CartelMaxChars);
             m_Page = 0;
             var r = m_CartelRoot;
             SetText(r, "title", point.Title);

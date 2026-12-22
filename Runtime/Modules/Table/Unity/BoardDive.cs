@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 
 namespace Evaveo.MRKit.Table
 {
@@ -11,6 +13,8 @@ namespace Evaveo.MRKit.Table
     /// <c>Entered</c> → <see cref="DiveAt"/> / <see cref="Surface"/>) pour que tout le groupe plonge ensemble.
     /// Pendant la plongée : objets de <see cref="m_HideDuring"/> cachés (guides, pupitre, panneaux), découpe de la table
     /// coupée (<c>_GMBoardClipOn</c>), plan lointain de la caméra repoussé.
+    /// Confort : par défaut le passage se fait derrière un fondu court (<see cref="m_FadeSeconds"/>), le monde ne bouge
+    /// jamais autour du joueur ; le sol de la ville est posé une fois, sur le vrai sol quand le scan le donne.
     /// </summary>
     public sealed class BoardDive : MonoBehaviour
     {
@@ -21,13 +25,20 @@ namespace Evaveo.MRKit.Table
                  "×6,2 à cet endroit : 830 / 6,2 ≈ 134 (830 donnerait des maisons 6 fois trop grandes).")]
         [SerializeField, Min(1f)] float m_Scale = 830f;
 
-        [Tooltip("Durée de la descente et de la remontée (s).")]
+        [Tooltip("Fondu avant et après le passage (s) : la vue se couvre, la ville change d'échelle derrière, la vue s'ouvre. " +
+                 "0 = pas de fondu, la maquette grandit autour du joueur (spectaculaire mais peut donner la nausée).")]
+        [SerializeField, Range(0f, 2f)] float m_FadeSeconds = 0.35f;
+
+        [Tooltip("Couleur du fondu.")]
+        [SerializeField] Color m_FadeColor = new(0.80f, 0.77f, 0.70f, 1f);
+
+        [Tooltip("Sans fondu : durée de la descente et de la remontée (s).")]
         [SerializeField, Range(0.1f, 10f)] float m_Duration = 2.5f;
 
         [Tooltip("Tourner la maquette pour que l'avant (Z) du repère soit devant le joueur.")]
         [SerializeField] bool m_FaceMarker = true;
 
-        [Tooltip("Sol du joueur, si on le connaît (transform au sol). Vide : hauteur des yeux ci-dessous sous la caméra.")]
+        [Tooltip("Sol du joueur, si on le connaît (transform au sol). Vide : le sol scanné, sinon hauteur des yeux ci-dessous sous la caméra.")]
         [SerializeField] Transform m_Floor;
 
         [Tooltip("Hauteur des yeux au-dessus du sol de la scène plongée (m) : un adulte debout ≈ 1,7.")]
@@ -79,6 +90,15 @@ namespace Evaveo.MRKit.Table
         Material m_SkyInstance;   // copie du ciel (rotation propre à cette plongée, l'asset n'est pas modifié)
         static readonly int k_SkyRotation = Shader.PropertyToID("_Rotation");
 
+        const string k_FadeResource = "PF_ViewFade";
+        static readonly int k_Color = Shader.PropertyToID("_Color");
+        Renderer m_Fade;
+        MaterialPropertyBlock m_FadeBlock;
+        float m_FadeAlpha;
+        bool m_Jump;              // un passage attend que la vue soit couverte
+
+        bool UsesFade => m_FadeSeconds > 0f;
+
         Transform Content => m_Content != null ? m_Content : transform;
 
         /// <summary>Plongé, ou en train de descendre / remonter.</summary>
@@ -98,6 +118,21 @@ namespace Evaveo.MRKit.Table
                 Debug.LogWarning("BoardDive : pas de caméra principale.");
                 return;
             }
+            m_Marker = marker;
+            m_Goal = 1f;
+            if (UsesFade)
+            {
+                m_Jump = true;   // mesuré et posé quand la vue est couverte : le joueur a pu bouger d'ici là
+                return;
+            }
+            Aim(marker);
+            Pose(m_T);
+            Enter();
+        }
+
+        /// <summary>Relève la maquette au repos et l'arrivée : le repère sous les pieds du joueur, face à lui.</summary>
+        void Aim(Transform marker)
+        {
             var c = Content;
             if (!m_HasRest || m_T <= 0f)
             {
@@ -107,7 +142,6 @@ namespace Evaveo.MRKit.Table
                 m_HasRest = true;
             }
             Pose(0f);   // mesures sur la maquette au repos
-            m_Marker = marker;
             var settings = marker.GetComponent<BoardDiveMarker>();
             m_DiveScale = settings != null && settings.Scale >= 1f ? settings.Scale : m_Scale;
             m_DiveOversized = settings != null && settings.OversizedFactor > 0f ? settings.OversizedFactor : m_OversizedFactor;
@@ -116,7 +150,7 @@ namespace Evaveo.MRKit.Table
             var cam = m_Camera.transform;
             // Les yeux du joueur restent à leur hauteur : le sol de la scène est posé m_EyeHeight plus bas. (L'origine du rig
             // n'est pas fiable : en suivi « Device » elle est à hauteur de tête, le joueur aurait le visage au ras du sol.)
-            var floor = m_Floor != null ? m_Floor.position.y : cam.position.y - m_EyeHeight;
+            var floor = m_Floor != null ? m_Floor.position.y : ScannedFloor(cam.position) ?? cam.position.y - m_EyeHeight;
             m_Target = new Vector3(cam.position.x, floor, cam.position.z);
             Debug.Log($"BoardDive : plongée sur {marker.name}, facteur {m_DiveScale:0}, caméra y {cam.position.y:0.00}, sol de la scène y {floor:0.00} " +
                       $"(yeux à {cam.position.y - floor:0.00} m), repère au départ y {marker.position.y:0.00}" + (m_Floor != null ? $", sol donné {m_Floor.name}" : ""));
@@ -127,9 +161,25 @@ namespace Evaveo.MRKit.Table
                 var to = Vector3.ProjectOnPlane(cam.forward, Vector3.up);
                 if (from.sqrMagnitude > 1e-6f && to.sqrMagnitude > 1e-6f) m_Yaw = Vector3.SignedAngle(from, to, Vector3.up);
             }
-            Pose(m_T);
-            m_Goal = 1f;
-            Enter();
+        }
+
+        /// <summary>
+        /// Hauteur du vrai sol sous <paramref name="eye"/> d'après le scan de la pièce (plan classé « sol »), null sans
+        /// scan ou si la valeur n'est pas plausible. Le sol de la ville tombe alors sous les pieds, même assis ou penché.
+        /// </summary>
+        static float? ScannedFloor(Vector3 eye)
+        {
+            var planes = FindFirstObjectByType<ARPlaneManager>();
+            if (planes == null || !planes.isActiveAndEnabled) return null;
+            float? best = null;
+            foreach (var plane in planes.trackables)
+            {
+                if ((plane.classifications & PlaneClassifications.Floor) == 0 || plane.trackingState == TrackingState.None) continue;
+                var y = plane.transform.position.y;
+                if (eye.y - y is < 0.7f or > 2.3f) continue;
+                if (best == null || y > best) best = y;
+            }
+            return best;
         }
 
         /// <summary>Remonte : la maquette revient sur la table.</summary>
@@ -137,11 +187,54 @@ namespace Evaveo.MRKit.Table
         {
             if (m_Goal <= 0f && m_T <= 0f) return;
             m_Goal = 0f;
+            m_Jump = UsesFade;
+        }
+
+        void UpdateFade()
+        {
+            if (!m_Jump && m_FadeAlpha <= 0f) return;
+            // Une image longue (premier affichage de la ville) ne doit pas faire sauter le fondu.
+            var step = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / m_FadeSeconds;
+            m_FadeAlpha = Mathf.MoveTowards(m_FadeAlpha, m_Jump ? 1f : 0f, step);
+            ShowFade(m_FadeAlpha);
+            if (!m_Jump || m_FadeAlpha < 1f) return;
+            m_Jump = false;
+            if (m_Goal > 0f)
+            {
+                Aim(m_Marker);
+                Enter();
+                Pose(m_T = 1f);
+                return;
+            }
+            Pose(m_T = 0f);
+            Leave();
+        }
+
+        /// <summary>Voile devant les yeux (prefab du Kit, plein écran pour les deux yeux).</summary>
+        void ShowFade(float alpha)
+        {
+            if (m_Fade == null)
+            {
+                var prefab = Resources.Load<GameObject>(k_FadeResource);
+                if (prefab == null || m_Camera == null) return;
+                m_Fade = Instantiate(prefab, m_Camera.transform, false).GetComponent<Renderer>();
+            }
+            m_FadeBlock ??= new MaterialPropertyBlock();
+            var color = m_FadeColor;
+            color.a = Mathf.SmoothStep(0f, 1f, alpha);
+            m_FadeBlock.SetColor(k_Color, color);
+            m_Fade.SetPropertyBlock(m_FadeBlock);
+            m_Fade.gameObject.SetActive(alpha > 0f);
         }
 
         void Update()
         {
             if (m_Marker == null) return;
+            if (UsesFade)
+            {
+                UpdateFade();
+                return;
+            }
             if (Mathf.Approximately(m_T, m_Goal))
             {
                 // Remonté avant même d'avoir commencé à descendre : ce que la plongée cachait revient quand même.
@@ -251,6 +344,9 @@ namespace Evaveo.MRKit.Table
 
         void OnDisable()
         {
+            m_Jump = false;
+            m_FadeAlpha = 0f;
+            if (m_Fade != null) Destroy(m_Fade.gameObject);
             if (!m_HasRest) return;
             m_T = m_Goal = 0f;
             Pose(0f);

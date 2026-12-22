@@ -639,15 +639,17 @@
 }
 
 /* Quiz: the answers take the place of the video. */
+/* Jamais comprimé : la fiche grandit avec l'explication (MRPanelColliders), qui ne passe plus sous les réponses. */
 .mr-step-quiz {
     flex-grow: 1;
-    min-height: 0;
-    justify-content: center;
+    flex-shrink: 0;
+    justify-content: flex-start;
     margin-bottom: 12px;
 }
 
 .mr-step-answers {
     flex-direction: column;
+    flex-shrink: 0;
 }
 
 /* Long answers wrap onto more lines instead of running off the panel. */
@@ -676,6 +678,7 @@
 }
 
 .mr-step-result {
+    flex-shrink: 0;
     font-size: 36px;
     white-space: normal;
     color: var(--mr-text);

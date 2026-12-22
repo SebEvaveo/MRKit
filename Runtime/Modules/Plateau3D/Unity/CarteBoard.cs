@@ -33,6 +33,7 @@ namespace Evaveo.MRKit.Plateau3D
         readonly Dictionary<string, AnchorView> m_Views = new();
         readonly List<EpochFilter> m_Filters = new();
         XpContext m_Context;
+        string m_Next;    // époque demandée, montrée quand la ville est repliée (EpochWave)
 
         public Carte Data => m_Data ??= Load();
         public string Epoch { get; private set; }
@@ -122,10 +123,32 @@ namespace Evaveo.MRKit.Plateau3D
             return false;
         }
 
-        /// <summary>Montre une époque ici seulement (sans passer par l'état partagé).</summary>
+        /// <summary>
+        /// Montre une époque ici seulement (sans passer par l'état partagé). Avec un <see cref="EpochWave"/> à côté, en
+        /// Play, elle n'est montrée (et <see cref="EpochChanged"/> levé) qu'une fois l'ancienne ville repliée.
+        /// </summary>
         public void ShowEpoch(string epochId)
         {
             if (Data == null || Data.EpochIndex(epochId) < 0) return;
+            if (Application.isPlaying && !string.IsNullOrEmpty(Epoch) && (m_Next ?? Epoch) != epochId &&
+                TryGetComponent<EpochWave>(out var wave) && wave.isActiveAndEnabled)
+            {
+                m_Next = epochId;
+                wave.Run(ShowNext);
+                return;
+            }
+            if (m_Next == null) ShowNow(epochId);
+        }
+
+        void ShowNext()
+        {
+            var next = m_Next;
+            m_Next = null;
+            if (next != null && this != null) ShowNow(next);
+        }
+
+        void ShowNow(string epochId)
+        {
             if (m_Views.Count == 0 || HasDestroyedView()) Collect();
             Epoch = epochId;
             foreach (var kv in m_Views)
@@ -167,7 +190,7 @@ namespace Evaveo.MRKit.Plateau3D
 
         void OnState(string key, string value)
         {
-            if (key == m_StateKey && value != Epoch) ShowEpoch(value);
+            if (key == m_StateKey && value != (m_Next ?? Epoch)) ShowEpoch(value);
         }
     }
 }

@@ -4,6 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-22) : `GuideBubble` d'un guide sans personnage (voix off) : la bulle prend la pose de son ancrage au lieu de flotter à côté de la table.
+- Table (2026-12-22) : `BoardDive` passe derrière un fondu court (`m_FadeSeconds`, voile `Resources/PF_ViewFade`) au lieu de faire grandir la maquette autour du joueur (0 = ancien effet) ; le sol de la ville se pose sur le sol scanné quand il est connu.
+- Plateau3D (2026-12-22) : `EpochWave`, à poser à côté du `CarteBoard` : l'ancienne ville se replie et redevient papier, l'époque change à plat, la nouvelle pousse depuis un centre. `CarteBoard.EpochChanged` est alors levé au moment du changement, pas à la demande.
+- DA Aquarelle (2026-12-22) : `DA_Aquarelle` sait rabattre la maquette derrière un front circulaire (globales `_AquaRise*`, sans effet quand `_AquaRiseOn` = 0).
+- UI (2026-12-22) : quiz de la fiche d'étape (`MRStepPanel`) jamais comprimé : l'explication ne passe plus sous les réponses, la fiche grandit avec elle.
+- Plateau3D (2026-12-22) : un pas qui nomme ses points (`IPointFilter.ShowOnly`) les montre même hors de leurs époques ; cartel court en option (`Plateau3DVisit.m_CartelBrief`, `CartelText.PaginateBrief` : première phrase seule, la suite aux pages suivantes).
 - Content (2026-12-21) : quiz posé au milieu de la table, au-dessus du plateau, face au joueur, sans trait (`DataXpContent.m_QuizLift`) ; la fiche du quiz prend la hauteur de son contenu (plus de vide en haut et en bas).
 - Content (2026-12-21) : bulle de dialogue refaite : nom de qui parle en tête (`guide.name`, clé de texte ou texte), plus large (0,62 m), texte 46 px aligné à gauche, liseré d'accent, pointe vers le guide quand elle est à côté ; pages de 170 caractères.
 - Content (2026-12-21) : `ZoomBubble3D`, bulle de zoom 3D : à l'activation, l'objet quitte son astre / point et flotte agrandi au milieu de la table au-dessus du plateau, tourne lentement, relié par un trait facultatif.

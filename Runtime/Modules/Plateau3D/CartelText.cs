@@ -13,6 +13,9 @@ namespace Evaveo.MRKit.Plateau3D
     {
         public const int DefaultMax = 350;
 
+        /// <summary>Page courte : en dessous de cette longueur, la phrase suivante s'ajoute (« Ici, pas de comédiens. »).</summary>
+        public const int BriefMin = 30;
+
         /// <summary>Découpe <paramref name="text"/> en pages d'au plus <paramref name="max"/> caractères (au moins une page).</summary>
         public static List<string> Paginate(string text, int max = DefaultMax)
         {
@@ -61,6 +64,23 @@ namespace Evaveo.MRKit.Plateau3D
             }
             if (page.Length > 0)
                 pages.Add(page.ToString());
+            return pages;
+        }
+
+        /// <summary>
+        /// Comme <see cref="Paginate"/>, mais la première page ne porte que la première phrase (et la suivante si elle est
+        /// trop courte pour dire quelque chose seule, <see cref="BriefMin"/>) : à lire d'un coup d'œil pendant la voix off. Le reste suit aux pages suivantes, rien n'est perdu.
+        /// </summary>
+        public static List<string> PaginateBrief(string text, int max = DefaultMax)
+        {
+            var first = new StringBuilder();
+            var rest = new StringBuilder();
+            foreach (var sentence in Sentences(Normalise(text)))
+            {
+                Append(rest.Length == 0 && first.Length < BriefMin ? first : rest, sentence);
+            }
+            var pages = Paginate(first.ToString(), max);
+            if (rest.Length > 0) pages.AddRange(Paginate(rest.ToString(), max));
             return pages;
         }
 
