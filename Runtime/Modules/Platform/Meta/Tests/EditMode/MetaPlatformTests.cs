@@ -38,6 +38,17 @@ namespace Evaveo.MRKit.Platform.Meta.Tests
         }
 
         [Test]
+        public void RoomCamera_SeesWhatIsInFrontOfTheHead()
+        {
+            // Tête tournée à droite, sans décalage : un point 2 m devant elle est au centre de l'image, à 2 m.
+            var head = Matrix4x4.TRS(new Vector3(1f, 1.6f, -2f), Quaternion.Euler(0f, 90f, 0f), Vector3.one);
+            var p = MetaRoomImage.WorldToCamera(head, Vector3.zero, 0f).MultiplyPoint3x4(new Vector3(3f, 1.6f, -2f));
+            Assert.Less(Vector3.Distance(p, new Vector3(0f, 0f, 2f)), 1e-4f);
+            // Caméra inclinée vers le bas : ce même point passe en haut de l'image.
+            Assert.Greater(MetaRoomImage.WorldToCamera(head, Vector3.zero, 11f).MultiplyPoint3x4(new Vector3(3f, 1.6f, -2f)).y, 0.1f);
+        }
+
+        [Test]
         public void MetaAssemblies_AreConstrained()
         {
             var files = Directory.GetFiles("Packages/com.evaveo.mrkit", "*.asmdef", SearchOption.AllDirectories)

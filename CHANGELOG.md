@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- UI (2026-12-22) : `MRPanelBlur`, flou derrière les panneaux et les bulles (maquette, personnages) ; un composant par scène, rien quand aucun panneau n'est dans le champ, renderer inchangé. `IMRRoomImage` : image de la pièce réelle, fournie sur Quest 3 / 3S par `Platform.Meta` `MetaRoomImage` (autorisation caméra du casque, option OpenXR « Camera Image Support »).
 - Content (2026-12-22) : `GuideBubble` d'un guide sans personnage (voix off) : la bulle prend la pose de son ancrage au lieu de flotter à côté de la table.
 - Table (2026-12-22) : `BoardDive` passe derrière un fondu court (`m_FadeSeconds`, voile `Resources/PF_ViewFade`) au lieu de faire grandir la maquette autour du joueur (0 = ancien effet) ; le sol de la ville se pose sur le sol scanné quand il est connu.
 - Plateau3D (2026-12-22) : `EpochWave`, à poser à côté du `CarteBoard` : l'ancienne ville se replie et redevient papier, l'époque change à plat, la nouvelle pousse depuis un centre. `CarteBoard.EpochChanged` est alors levé au moment du changement, pas à la demande.
