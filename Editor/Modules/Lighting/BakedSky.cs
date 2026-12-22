@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Evaveo.MRKit.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,7 +12,8 @@ namespace Evaveo.MRKit.Lighting.Editor
     /// Ciel cuit : une skybox Cubemap tirée d'une reflection probe placée au centre d'un dôme peint (scène de cuisson),
     /// avec un soleil peint dans la direction d'une lumière du plateau. Cette fiche relie les trois et sait dire si le
     /// cubemap est encore juste : lumière déplacée, soleil peint ailleurs, dôme / matériau / scène changés depuis la
-    /// cuisson. Le contrôle de build (<see cref="BakedSkyBuildCheck"/>) refuse un ciel qui ne l'est plus.
+    /// cuisson. Le contrôle de build (<see cref="BakedSkyBuildCheck"/>) refuse un ciel qui ne l'est plus ; un shader qui a
+    /// évolué depuis ne fait qu'avertir.
     /// <para>Le soleil est repéré dans le repère <see cref="m_FramePath"/> du plateau (la maquette) : le ciel est cuit
     /// dans ce repère et <c>BoardDive</c> le fait tourner avec elle.</para>
     /// </summary>
@@ -45,9 +45,9 @@ namespace Evaveo.MRKit.Lighting.Editor
         public float m_SunAzimuth;
         [Tooltip("Élévation de la lumière (degrés au-dessus de l'horizon).")]
         public float m_SunElevation;
-        [Tooltip("Empreinte de ce que la cuisson a vu (scène, dôme, matériaux, shaders, textures).")]
-        public string m_BakedHash;
         public string m_BakedDate;
+        [Tooltip("Ce que la cuisson a vu (scène, dôme, valeurs des matériaux, textures, shaders), pour nommer ce qui change ensuite.")]
+        public BakedSkyInputs.Entry[] m_BakedInputs = Array.Empty<BakedSkyInputs.Entry>();
     }
 
     /// <summary>Outils du ciel cuit (appelables en CLI : <c>BakedSkies.Survey/Bake/Status("&lt;chemin de la fiche&gt;")</c>).</summary>
@@ -93,20 +93,9 @@ namespace Evaveo.MRKit.Lighting.Editor
 
         [Serializable] class PaintInfo { public float[] sun; }
 
-        /// <summary>Empreinte de ce que voit la cuisson : dépendances de la scène (hors cubemap produit et scripts).</summary>
-        public static string InputsHash(BakedSky sky)
-        {
-            if (sky.m_BakeScene == null) return "";
-            var scene = AssetDatabase.GetAssetPath(sky.m_BakeScene);
-            var cube = sky.m_Cubemap != null ? AssetDatabase.GetAssetPath(sky.m_Cubemap) : null;
-            var sb = new StringBuilder();
-            foreach (var dep in AssetDatabase.GetDependencies(scene, true).OrderBy(p => p, StringComparer.Ordinal))
-            {
-                if (dep == cube || dep.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || dep.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) continue;
-                sb.Append(dep).Append('=').Append(AssetDatabase.GetAssetDependencyHash(dep)).Append(';');
-            }
-            return Hash128.Compute(sb.ToString()).ToString();
-        }
+        /// <summary>Relevé de ce que voit la cuisson aujourd'hui (<see cref="BakedSkyInputs"/>).</summary>
+        static List<BakedSkyInputs.Entry> Inputs(BakedSky sky) => BakedSkyInputs.Collect(
+            AssetDatabase.GetAssetPath(sky.m_BakeScene), sky.m_Cubemap != null ? AssetDatabase.GetAssetPath(sky.m_Cubemap) : null);
 
         /// <summary>Relève la direction de la lumière dans la fiche (le script de peinture du dôme la lit).</summary>
         public static string Survey(string skyPath)
@@ -125,7 +114,7 @@ namespace Evaveo.MRKit.Lighting.Editor
 
         /// <summary>
         /// Cuit le cubemap : ouvre la scène de cuisson en additif si besoin (refermée ensuite), cuit sa reflection probe,
-        /// note l'empreinte. Refuse si le soleil peint n'est pas sur la lumière.
+        /// note ce qu'elle a vu. Refuse si le soleil peint n'est pas sur la lumière.
         /// </summary>
         public static string Bake(string skyPath)
         {
@@ -153,7 +142,9 @@ namespace Evaveo.MRKit.Lighting.Editor
                 var asyncShaders = ShaderUtil.allowAsyncCompilation;
                 ShaderUtil.allowAsyncCompilation = false;   // sinon un matériau neuf manque à la capture
                 bool ok;
-                try { ok = Lightmapping.BakeReflectionProbe(probe, cubePath); }
+                // Deux captures : à froid (après un import), la première face est prise avant que le shader et les textures du
+                // dôme soient prêts (face vide, ou sans ses traits de crayon). La première chauffe, la seconde est gardée.
+                try { ok = Lightmapping.BakeReflectionProbe(probe, cubePath) && Lightmapping.BakeReflectionProbe(probe, cubePath); }
                 finally { ShaderUtil.allowAsyncCompilation = asyncShaders; }
                 if (!ok) return "ERREUR cuisson refusée par Unity";
                 ConfigureCubemapImport(cubePath);
@@ -164,7 +155,7 @@ namespace Evaveo.MRKit.Lighting.Editor
                     EditorUtility.SetDirty(sky.m_SkyMaterial);
                     AssetDatabase.SaveAssetIfDirty(sky.m_SkyMaterial);
                 }
-                sky.m_BakedHash = InputsHash(sky);
+                sky.m_BakedInputs = Inputs(sky).ToArray();
                 sky.m_BakedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                 EditorUtility.SetDirty(sky);
                 AssetDatabase.SaveAssetIfDirty(sky);
@@ -339,17 +330,39 @@ namespace Evaveo.MRKit.Lighting.Editor
             return "OK scène ouverte en additif : " + path;
         }
 
-        /// <summary>Ce qui ne va pas (vide = ciel à jour).</summary>
+        /// <summary>Ce qui ne va pas et bloque le build (vide = ciel juste).</summary>
         public static List<string> Problems(BakedSky sky)
         {
             var list = new List<string>();
             if (sky.m_BakeScene == null) { list.Add("pas de scène de cuisson"); return list; }
             var sun = SunProblem(sky);
             if (sun != null) list.Add(sun);
-            if (sky.m_Cubemap == null || string.IsNullOrEmpty(sky.m_BakedHash)) list.Add("jamais cuit par l'outil (BakedSkies.Bake)");
-            else if (sky.m_BakedHash != InputsHash(sky)) list.Add("dôme, matériau ou scène modifiés depuis la cuisson du " + sky.m_BakedDate + " : recuire");
+            if (sky.m_Cubemap == null || string.IsNullOrEmpty(sky.m_BakedDate)) list.Add("jamais cuit par l'outil (BakedSkies.Bake)");
+            else if (Changes(sky).blocking is { Count: > 0 } changed)
+                list.Add("modifié depuis la cuisson du " + sky.m_BakedDate + " : " + Names(changed) + " ; recuire");
             return list;
         }
+
+        /// <summary>
+        /// Ce qui mérite une nouvelle cuisson sans bloquer le build : shader ou réglages d'import changés depuis (le shader de
+        /// la DA vit dans le Kit et évolue sans que le ciel change), ou fiche cuite avant le relevé par entrée.
+        /// </summary>
+        public static List<string> Warnings(BakedSky sky)
+        {
+            var list = new List<string>();
+            if (sky.m_BakeScene == null || sky.m_Cubemap == null || string.IsNullOrEmpty(sky.m_BakedDate)) return list;
+            if (sky.m_BakedInputs == null || sky.m_BakedInputs.Length == 0)
+                list.Add("cuit le " + sky.m_BakedDate + " sans relevé des entrées : recuire pour suivre les changements");
+            else if (Changes(sky).warnings is { Count: > 0 } changed)
+                list.Add("a évolué depuis la cuisson du " + sky.m_BakedDate + " : " + Names(changed) + " ; recuire si le rendu du dôme a changé");
+            return list;
+        }
+
+        static (List<string> blocking, List<string> warnings) Changes(BakedSky sky) =>
+            BakedSkyInputs.Compare(sky.m_BakedInputs ?? Array.Empty<BakedSkyInputs.Entry>(), Inputs(sky));
+
+        static string Names(List<string> names) =>
+            string.Join(", ", names.Take(5)) + (names.Count > 5 ? $" et {names.Count - 5} autre(s)" : "");
 
         public static string SunProblem(BakedSky sky)
         {
@@ -369,7 +382,9 @@ namespace Evaveo.MRKit.Lighting.Editor
             var sky = AssetDatabase.LoadAssetAtPath<BakedSky>(skyPath);
             if (sky == null) return "ERREUR fiche de ciel introuvable : " + skyPath;
             var problems = Problems(sky);
-            return problems.Count == 0 ? "OK ciel à jour (cuit le " + sky.m_BakedDate + ")" : "ERREUR " + string.Join(" ; ", problems);
+            if (problems.Count > 0) return "ERREUR " + string.Join(" ; ", problems);
+            var warnings = Warnings(sky);
+            return warnings.Count == 0 ? "OK ciel à jour (cuit le " + sky.m_BakedDate + ")" : "OK ATTENTION " + string.Join(" ; ", warnings);
         }
 
         /// <summary>Fiches de ciel dont le plateau est celui donné.</summary>
@@ -379,7 +394,7 @@ namespace Evaveo.MRKit.Lighting.Editor
                 .Where(s => s != null && s.m_Board != null && AssetDatabase.GetAssetPath(s.m_Board) == boardPath);
     }
 
-    /// <summary>Contrôle avant build : un ciel cuit pour le plateau de l'XP doit être à jour, sinon le build est bloqué.</summary>
+    /// <summary>Contrôle avant build : un ciel cuit pour le plateau de l'XP doit être juste, sinon le build est bloqué.</summary>
     public sealed class BakedSkyBuildCheck : IXpBuildCheck
     {
         public IEnumerable<Check> Run(string xpId)
@@ -389,9 +404,15 @@ namespace Evaveo.MRKit.Lighting.Editor
             foreach (var sky in BakedSkies.ForBoard(board))
             {
                 var problems = BakedSkies.Problems(sky);
-                yield return problems.Count == 0
+                if (problems.Count > 0)
+                {
+                    yield return new Check("Ciel cuit", CheckLevel.Block, sky.name + " : " + string.Join(" ; ", problems));
+                    continue;
+                }
+                var warnings = BakedSkies.Warnings(sky);
+                yield return warnings.Count == 0
                     ? new Check("Ciel cuit", CheckLevel.Ok, sky.name + " à jour (" + sky.m_BakedDate + ")")
-                    : new Check("Ciel cuit", CheckLevel.Block, sky.name + " : " + string.Join(" ; ", problems));
+                    : new Check("Ciel cuit", CheckLevel.Warn, sky.name + " : " + string.Join(" ; ", warnings));
             }
         }
     }

@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Lighting (2026-12-22) : `BakedSkies.Bake` capture deux fois et garde la seconde : cuite juste après un import, la première face du ciel sortait vide ou sans ses traits de crayon.
+- Lighting (2026-12-22) : le contrôle « Ciel cuit » ne bloque plus un build quand seul un shader du Kit (ou un réglage d'import) a changé : il avertit. Il compare le contenu relevé à la cuisson, entrée par entrée (`BakedSkyInputs`, `BakedSky.m_BakedInputs` remplace `m_BakedHash`), donne le même résultat sur tous les postes et plateformes, et nomme ce qui a changé.
 - Table / Platform.Pico (2026-12-22) : hauteur de table vérifiée à chaque lancement (`TableHeightCheck`, étape « table » du Hub et des XP) : une main posée à plat sur la table une seconde, le plateau s'y cale ; bouton « Passer », redemandé si le sol du casque bouge. Réglages : `Table/Unity/Resources/TableHeightSettings`. PICO seulement (scan par `IRoomSource`, qui gagne `AlternateHeight`).
 - Platform.Pico (2026-12-22) : plateau 33 cm sous la table quand le sol réglé sur le casque diffère du sol scanné : l'écart n'est plus « corrigé » que s'il dépasse `m_MaxFloorGap` (0,6 m).
 - Content / DA Aquarelle (2026-12-22) : la teinte d'un `StateTarget` agit aussi sur les matériaux aquarelle (`_StateTint`, multiplie la couleur finale ; blanc = sans effet).

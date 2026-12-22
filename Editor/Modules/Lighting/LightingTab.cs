@@ -388,6 +388,7 @@ namespace Evaveo.MRKit.Editor
             {
                 var path = AssetDatabase.GetAssetPath(sky);
                 var problems = BakedSkies.Problems(sky);
+                if (problems.Count == 0) problems = BakedSkies.Warnings(sky);
                 var light = BakedSkies.LightDirection(sky, out _);
                 var painted = BakedSkies.PaintedSun(sky);
                 var hooked = BakedSkies.IsHooked(sky);

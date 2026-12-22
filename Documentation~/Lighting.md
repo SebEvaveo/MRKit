@@ -102,14 +102,17 @@ est cuit dans le repère de la maquette, un soleil peint y reste aligné sur sa 
   `Survey(fiche)` relève la direction de la lumière (le script de peinture la lit) ; `Bake(fiche)` cuit la probe
   (scène ouverte en additif si besoin, dôme passé en *Reflection Probe Static* si besoin, compilation de shaders
   synchrone), crée `TX_Sky_<nom>.exr` à la première cuisson, le règle (Cube, sans convolution ni mips, ASTC 6x6 sur
-  Android), le pose dans le matériau et note l'empreinte ; `Hook(fiche)` pose le matériau sur `BoardDive` ;
+  Android), le pose dans le matériau et note ce qu'elle a vu (`m_BakedInputs`) ; `Hook(fiche)` pose le matériau sur `BoardDive` ;
   `OpenBakeScene`, `Status`. Peinture du dôme dans la DA : recette « Ciel » du pack (DA Aquarelle :
   `Tools~/Blender/da_aquarelle_sky*.py`, matériau `M_DA_Aquarelle_Ciel`). Sans soleil peint (`m_PaintInfo` vide), rien
   n'est aligné.
 - **Contrôle de build** (`BakedSkyBuildCheck`, **bloquant**) : lumière déplacée depuis le relevé, soleil peint ailleurs
-  que la lumière (tolérance `m_Tolerance`, 1°), ou scène / dôme / matériaux / shaders / textures changés depuis la
-  cuisson. `XpBuild.Build`, `BuildWebGL`, `BuildDesktop` et la publication en données refusent alors l'XP
+  que la lumière (tolérance `m_Tolerance`, 1°), ou scène / dôme / valeurs du matériau / textures changés depuis la
+  cuisson (le message nomme ce qui a changé). **Avertit sans bloquer** : shader ou réglages d'import changés depuis (le
+  shader de la DA évolue avec le Kit ; recuire si le rendu du dôme a changé). Le relevé (`BakedSkyInputs`) lit le contenu
+  des fichiers, jamais `GetAssetDependencyHash`, qui varie avec la plateforme, le poste et le code des shaders. `XpBuild.Build`, `BuildWebGL`, `BuildDesktop` et la publication en données refusent alors l'XP
   (`BuildChecks.BlockingModuleProblems`), comme l'onglet Build.
 - **Pièges** (traités par `Bake`) : dôme pas *Reflection Probe Static* = cubemap uni, couleur de fond de la probe ;
-  cubemap avec convolution ou mips = flou.
+  cubemap avec convolution ou mips = flou ; première capture après un import = première face vide ou sans ses traits
+  (shader et textures pas encore prêts), d'où deux captures par cuisson.
 - Exemple : GalloRomaine, `Art/Environments/Sky/` (recette dans son `Art/CLAUDE.md`).
