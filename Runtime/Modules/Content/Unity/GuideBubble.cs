@@ -9,8 +9,13 @@ namespace Evaveo.MRKit.Content
     /// côté de lui, ou au-dessus de sa tête (<see cref="m_Placement"/>), au thème de la fiche, dont le texte
     /// apparaît au rythme de la voix (<see cref="GuideCaption"/>). Posée par <see cref="ContentGuideView"/> depuis le
     /// prefab <c>Resources/PF_GuideBubble</c> (réglages modifiables là), ou à la main sous l'ancrage d'un guide pour une
-    /// place ou une taille propre à ce guide. Un guide sans personnage (voix seule) : la bulle prend la pose de son
-    /// ancrage, posé et incliné à la main dans la maquette.
+    /// place ou une taille propre à ce guide. Un guide sans personnage (voix seule) : au-dessus de la table aussi, ou à la
+    /// place de son ancrage (<see cref="m_VoiceAtAnchor"/>).
+    /// <para>
+    /// Quand c'est au visiteur de jouer, la même bulle porte la consigne et les réponses à toucher (<see cref="SetPrompt"/>,
+    /// rempli par <see cref="ContentPromptView"/>) : on répond là où on regarde. Ses boutons sont touchés au doigt et au
+    /// rayon par la <see cref="MRKeyLayer"/> du prefab (boutons plats).
+    /// </para>
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class GuideBubble : MonoBehaviour
@@ -41,6 +46,8 @@ namespace Evaveo.MRKit.Content
         [SerializeField] bool m_FaceViewer = true;
         [Tooltip("Avance de la bulle vers le casque (m) : elle passe devant le guide, jamais cachée par sa tête ou son bras.")]
         [SerializeField, Range(0f, 0.8f)] float m_TowardViewer = 0.12f;
+        [Tooltip("Voix sans personnage : garder la bulle à la place de son ancrage (ex. près de la barre). Décoché : au-dessus de la table comme les autres, on lit sans baisser la tête.")]
+        [SerializeField] bool m_VoiceAtAnchor;
         [Tooltip("Garder la bulle affichée tant que la réplique n'est pas finie, même texte entièrement apparu.")]
         [SerializeField, Range(0f, 3f)] float m_HoldAfter = 0.4f;
 
@@ -59,7 +66,26 @@ namespace Evaveo.MRKit.Content
         int m_Page = -2, m_Visible = -1;
 
         /// <summary>Largeur des pages en pixels du panneau (le panneau est mis à l'échelle de <see cref="m_Width"/>).</summary>
-        const float PanelWidth = 1100f, PanelHeight = 560f;
+        const float PanelWidth = 1100f, PanelHeight = 900f;
+        /// <summary>Hauteur pour laquelle les ancrages des voix sans personnage ont été posés à la main.</summary>
+        const float AuthoredHeight = 560f;
+        /// <summary>Écart (m) entre l'axe du regard vers un guide et le centre de la table, au-delà duquel la bulle ne le cache pas.</summary>
+        const float SideClear = 0.55f;
+        /// <summary>Le visiteur a changé de côté (degrés, secondes) : la bulle s'efface et revient face à lui, sans pivoter.</summary>
+        const float TurnedAway = 65f, TurnedSeconds = 1f;
+
+        VisualElement m_Choices;
+        Button m_Skip;
+        string m_Prompt;
+        string[] m_ChoiceTexts = System.Array.Empty<string>();
+        string m_ChoicesBuilt;
+        bool m_CanSkip, m_Moving;
+        float m_AwaySince = -1f;
+
+        /// <summary>Une réponse de la bulle a été touchée (index dans <see cref="SetPrompt"/>).</summary>
+        public event System.Action<int> ChoiceClicked;
+        /// <summary>Le texte de la bulle a été touché pendant une réplique.</summary>
+        public event System.Action Skipped;
 
         public int MaxChars => m_MaxChars;
 
@@ -93,22 +119,96 @@ namespace Evaveo.MRKit.Content
             m_Root.pickingMode = PickingMode.Ignore;
             m_Root.style.justifyContent = Justify.FlexEnd;
             m_Root.style.alignItems = Align.Center;
-            m_Box = new VisualElement { pickingMode = PickingMode.Ignore };
+            // « panel » : la carte que MRKeyLayer prend pour la profondeur du panneau.
+            m_Box = new VisualElement { name = "panel", pickingMode = PickingMode.Ignore };
             m_Box.AddToClassList("mr-bubble");
+            var body = new VisualElement { pickingMode = PickingMode.Ignore };
+            body.AddToClassList("mr-bubble__body");
             m_Name = new Label(m_NameText) { pickingMode = PickingMode.Ignore };
             m_Name.AddToClassList("mr-bubble__name");
             m_Name.style.display = string.IsNullOrEmpty(m_NameText) ? DisplayStyle.None : DisplayStyle.Flex;
-            m_Box.Add(m_Name);
+            body.Add(m_Name);
             m_Label = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
             m_Label.AddToClassList("mr-bubble__text");
-            m_Box.Add(m_Label);
+            body.Add(m_Label);
+            // Toucher le texte passe la fin de la réplique : une zone sur tout le texte, son signe dans le coin.
+            m_Skip = new Button(() => { if (m_CanSkip && m_Goal > 0f) Skipped?.Invoke(); }) { text = "»" };
+            m_Skip.AddToClassList("mr-bubble__skip");
+            body.Add(m_Skip);
+            m_Box.Add(body);
+            m_Choices = new VisualElement { pickingMode = PickingMode.Ignore };
+            m_Choices.AddToClassList("mr-bubble__choices");
+            m_Box.Add(m_Choices);
+            m_ChoicesBuilt = null;
+            ShowSkip();
             m_Tail = new VisualElement { pickingMode = PickingMode.Ignore };
             m_Tail.AddToClassList("mr-bubble__tail");
             m_Box.Add(m_Tail);
             m_Side = float.NaN;   // arbre neuf : la pointe et l alignement seront reposés au prochain placement
             m_Root.Add(m_Box);
             m_Root.style.opacity = m_Alpha;
+            m_Root.style.visibility = m_Alpha > 0f ? Visibility.Visible : Visibility.Hidden;
             m_Page = -2;
+            Apply();
+        }
+
+        bool Speaking => m_Caption != null && !m_Caption.IsEmpty;
+
+        /// <summary>La réplique en cours peut être passée : le texte de la bulle devient une zone à toucher.</summary>
+        public bool CanSkip
+        {
+            get => m_CanSkip;
+            set
+            {
+                if (m_CanSkip == value) return;
+                m_CanSkip = value;
+                ShowSkip();
+            }
+        }
+
+        void ShowSkip()
+        {
+            if (m_Skip != null) m_Skip.style.display = m_CanSkip ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        /// <summary>
+        /// À au visiteur de jouer : consigne (montrée quand aucun guide n'écrit dans la bulle) et réponses à toucher, sous le
+        /// texte. Null et vide : plus rien à proposer, la bulle suit les guides seuls.
+        /// </summary>
+        public void SetPrompt(string text, System.Collections.Generic.IReadOnlyList<string> choices)
+        {
+            Init();
+            m_Prompt = string.IsNullOrWhiteSpace(text) ? null : text;
+            m_ChoiceTexts = choices == null || choices.Count == 0 ? System.Array.Empty<string>() : System.Linq.Enumerable.ToArray(choices);
+            Apply();
+        }
+
+        // Ce que la bulle montre maintenant. Plus rien à montrer : elle s'efface telle quelle, sans se vider d'abord.
+        void Apply()
+        {
+            m_Goal = Speaking || m_Prompt != null || m_ChoiceTexts.Length > 0 ? 1f : 0f;
+            if (m_Goal <= 0f || m_Label == null) return;
+            if (m_Alpha <= 0f) m_TablePoseSet = false;   // bulle neuve : on regarde où est le casque
+            if (!Speaking && (m_Prompt != null || m_Alpha <= 0f))
+            {
+                m_Label.text = m_Prompt != null ? Escape(m_Prompt) : "";
+                m_NameText = "";
+            }
+            m_Name.style.display = string.IsNullOrEmpty(m_NameText) ? DisplayStyle.None : DisplayStyle.Flex;
+            m_Label.style.display = !Speaking && string.IsNullOrEmpty(m_Label.text) ? DisplayStyle.None : DisplayStyle.Flex;
+            var wanted = string.Join("\n", m_ChoiceTexts);
+            if (wanted == m_ChoicesBuilt) return;
+            m_ChoicesBuilt = wanted;
+            m_Choices.Clear();
+            for (var i = 0; i < m_ChoiceTexts.Length; i++)
+            {
+                var index = i;
+                var button = new Button(() => { if (m_Goal > 0f) ChoiceClicked?.Invoke(index); }) { text = m_ChoiceTexts[i] };
+                button.AddToClassList("mr-button");
+                button.AddToClassList("mr-bubble__choice");
+                m_Choices.Add(button);
+            }
+            m_Choices.style.display = m_ChoiceTexts.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>Accroche la bulle au guide (son ancrage) : elle se place au-dessus de lui.</summary>
@@ -127,18 +227,13 @@ namespace Evaveo.MRKit.Content
         public void Say(string text, string speakerName)
         {
             Init();
-            m_NameText = speakerName ?? "";
-            if (m_Name != null)
-            {
-                m_Name.text = m_NameText;
-                m_Name.style.display = string.IsNullOrEmpty(m_NameText) ? DisplayStyle.None : DisplayStyle.Flex;
-            }
+            m_NameText = string.IsNullOrWhiteSpace(text) ? "" : speakerName ?? "";
+            if (m_Name != null) m_Name.text = m_NameText;
             m_Caption = string.IsNullOrWhiteSpace(text) ? null : new GuideCaption(text, m_MaxChars);
             m_Page = -2;
             m_Visible = -1;
-            m_Goal = m_Caption == null || m_Caption.IsEmpty ? 0f : 1f;
-            if (m_Alpha <= 0f) m_TablePoseSet = false;   // bulle neuve : on regarde où est le casque
-            if (m_Goal > 0f) Show(0f);
+            if (Speaking) Show(0f);
+            Apply();
         }
 
         /// <summary>Durée estimée de la réplique sans voix (s).</summary>
@@ -162,45 +257,78 @@ namespace Evaveo.MRKit.Content
         /// <summary>Réplique finie ou coupée : la bulle s'efface.</summary>
         public void Hide()
         {
-            m_Goal = 0f;
             m_Caption = null;
+            Apply();
         }
 
         static string Escape(string s) => s.Replace("<", "<noparse><</noparse>");
 
         void LateUpdate()
         {
-            if (m_Alpha != m_Goal)
+            var goal = m_Moving ? 0f : m_Goal;
+            if (m_Alpha != goal)
             {
-                m_Alpha = m_FadeSeconds <= 0f ? m_Goal : Mathf.MoveTowards(m_Alpha, m_Goal, Time.deltaTime / m_FadeSeconds);
-                if (m_Root != null) m_Root.style.opacity = m_Alpha;
+                m_Alpha = m_FadeSeconds <= 0f ? goal : Mathf.MoveTowards(m_Alpha, goal, Time.deltaTime / m_FadeSeconds);
+                if (m_Root != null)
+                {
+                    m_Root.style.opacity = m_Alpha;
+                    // Effacée = cachée : ses zones à toucher et sa profondeur ne restent pas devant la maquette.
+                    m_Root.style.visibility = m_Alpha > 0f ? Visibility.Visible : Visibility.Hidden;
+                }
             }
-            if (m_Alpha <= 0f || m_Guide == null) return;
+            if (m_Alpha <= 0f)
+            {
+                if (m_Moving) m_TablePoseSet = m_Moving = false;
+                return;
+            }
+            if (m_Guide == null && TableCenter == null) return;
             Place();
+        }
+
+        // Une consigne attend longtemps : si le visiteur passe de l'autre côté de la table, la bulle le rejoint en fondu.
+        void WatchViewer()
+        {
+            var cam = Camera.main;
+            if (m_Moving || cam == null) return;
+            var away = Vector3.ProjectOnPlane(transform.position - cam.transform.position, Vector3.up);
+            if (away.sqrMagnitude < 1e-4f || Vector3.Angle(away, m_TableFacing * Vector3.forward) < TurnedAway)
+            {
+                m_AwaySince = -1f;
+                return;
+            }
+            if (m_AwaySince < 0f) m_AwaySince = Time.time;
+            if (Time.time - m_AwaySince < TurnedSeconds) return;
+            m_AwaySince = -1f;
+            m_Moving = true;
         }
 
         void Place()
         {
-            if (m_LocalTop < 0f) m_LocalTop = TopOf(m_Guide, out m_VoiceOnly);
+            if (m_LocalTop < 0f && m_Guide != null) m_LocalTop = TopOf(m_Guide, out m_VoiceOnly);
             var scale = m_Width / (PanelWidth / 100f);   // 100 px par unité (MRPanelSettings)
             transform.localScale = Vector3.one * scale;
             var height = PanelHeight / 100f * scale;
-            if (m_VoiceOnly)
+            if (m_VoiceOnly && Speaking && (m_VoiceAtAnchor || TableCenter == null))
             {
-                transform.SetPositionAndRotation(m_Guide.position, m_Guide.rotation);
+                m_TablePoseSet = false;
+                var lift = (PanelHeight - AuthoredHeight) * 0.5f / 100f * scale;   // le bas de la bulle reste où il a été posé
+                transform.SetPositionAndRotation(m_Guide.position + m_Guide.up * lift, m_Guide.rotation);
                 SetTailSide(0f);
                 if (m_Tail != null) m_Tail.style.display = DisplayStyle.None;   // personne à désigner
                 return;
             }
-            if (m_Placement == Placement.AboveTable && TableCenter != null)
+            // Une consigne n'est dite par personne, une voix sans personnage n'a pas de place : au-dessus de la table.
+            if (TableCenter != null && (m_Placement == Placement.AboveTable || m_Guide == null || m_VoiceOnly || !Speaking))
             {
                 if (!m_TablePoseSet)
                 {
                     var head = Camera.main != null ? Camera.main.transform.position : (Vector3?)null;
                     m_TableFacing = SideFacing(TableCenter, head);
-                    m_TableHeight = HeightOver(TableCenter.position, m_Guide.position + Vector3.up * m_LocalTop, head, m_AboveTable, m_AboveTableMax);
+                    m_TableHeight = m_Guide == null || m_VoiceOnly ? m_AboveTable
+                        : HeightOver(TableCenter.position, m_Guide.position + Vector3.up * m_LocalTop, head, m_AboveTable, m_AboveTableMax);
                     m_TablePoseSet = true;
                 }
+                WatchViewer();
                 transform.SetPositionAndRotation(TableCenter.position + Vector3.up * (m_TableHeight + height * 0.5f), m_TableFacing);
                 SetTailSide(0f);
                 if (m_Tail != null) m_Tail.style.display = DisplayStyle.None;   // le nom en tête de bulle dit qui parle
@@ -268,6 +396,9 @@ namespace Evaveo.MRKit.Content
             var toTable = new Vector2(table.x - h.x, table.z - h.z).magnitude;
             var toGuide = new Vector2(guideTop.x - h.x, guideTop.z - h.z).magnitude;
             if (toGuide <= toTable) return min;   // le guide est devant la bulle : elle ne le cache pas
+            // Guide sur le côté : la bulle ne passe pas devant lui, elle reste à hauteur des yeux.
+            var aside = Mathf.Abs((guideTop.x - h.x) * (table.z - h.z) - (guideTop.z - h.z) * (table.x - h.x)) / toGuide;
+            if (aside > SideClear) return min;
             return Mathf.Clamp(Mathf.Lerp(h.y, guideTop.y, toTable / toGuide) - table.y + 0.02f, min, Mathf.Max(min, max));
         }
 

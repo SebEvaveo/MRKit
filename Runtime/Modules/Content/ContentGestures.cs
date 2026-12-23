@@ -14,9 +14,12 @@ namespace Evaveo.MRKit.Content
         public const string KindSelect = "select";
         public const string KindButton = "button";
         public const string KindQuiz = "quiz";
+        public const string KindSkip = "skip";
 
         public static string Select(string entity) => Encode(KindSelect, entity, null);
         public static string Button(string id, string entity) => Encode(KindButton, id, entity);
+        /// <summary>Réplique passée : la ligne dit laquelle, deux casques qui la passent ensemble n'en sautent qu'une.</summary>
+        public static string Skip(string guide, string line) => Encode(KindSkip, guide, line);
         /// <summary>Réponse au quiz : « true » / « false », suivi de « :n » (index de la réponse choisie) si connu.</summary>
         public static string Quiz(string entity, bool right, int answer = -1) =>
             Encode(KindQuiz, entity, (right ? "true" : "false") + (answer >= 0 ? ":" + answer : ""));
@@ -33,7 +36,7 @@ namespace Evaveo.MRKit.Content
             kind = parts[0];
             a = parts[1].Length == 0 ? null : parts[1];
             b = parts[2].Length == 0 ? null : parts[2];
-            return kind == KindSelect || kind == KindButton || kind == KindQuiz;
+            return kind == KindSelect || kind == KindButton || kind == KindQuiz || kind == KindSkip;
         }
 
         static string Esc(string s) => string.IsNullOrEmpty(s) ? "" : s.Replace("\\", "\\\\").Replace("|", "\\p");

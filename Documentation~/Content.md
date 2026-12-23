@@ -192,6 +192,18 @@ pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_
   `DataXpContent.m_GuideBubble`. Réglages (place, hauteur au-dessus de la table, largeur, page, fondu) sur le prefab.
 - Arabe : texte entier d'un coup (pas d'apparition mot à mot), UI Toolkit avec le générateur avancé.
 
+### Répondre dans la bulle (2026-12-23)
+
+Règle : **on répond là où on regarde**. La barre est un secours, pas le chemin normal.
+
+- Bouton du `controlPanel` avec `"bubble": true` (ou `"bubble": { condition }`) : proposé aussi dans la bulle, sous le texte. À mettre
+  sur les réponses et sur le geste attendu, pas sur la navigation ni sur une action facultative qui resterait affichée.
+- Consigne (`hints`) : montrée dans la bulle après la voix ; elle s'efface après `DataXpContent.m_BubbleHintSeconds` (10 s) s'il
+  n'y a rien à toucher dans la bulle. Rien pendant un quiz ou une vidéo 360, ni quand le pas enchaîne en moins de 2,5 s.
+- Toucher le texte pendant une voix (signe « » ») : la réplique se termine maintenant, le scénario suit son cours (`lineEnd`, file, `auto`).
+- Écrire un pas : la voix ou la réponse fait avancer (`auto`), jamais un « Suivant » obligatoire ; après un quiz, `auto.delay` = le temps de lire
+  l'explication (environ 1 s + 1 s pour 17 caractères).
+
 ## Guides qui désignent, points qui attirent l'œil (2026-12-14)
 
 - `point` : `{ "do": "point", "entity": "sextus", "target": "D04" }` (`target` vide = baisse le bras ; `$entity` = le
@@ -207,7 +219,7 @@ pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_
 
 `controlPanel` (une barre) et / ou `controlPanels` (liste, une barre chacun) : `bar` (chemin d'une barre `MRTabBar` dans la maquette, ou `DataXpContent.m_ControlBar`), `buttons` :
 
-`id`, `label` (clé, défaut `btn.<id>`), `for` (`presenter` par défaut, ou `actors` = qui peut agir), `when` (condition :
+`bubble` (aussi dans la bulle, voir plus haut), `id`, `label` (clé, défaut `btn.<id>`), `for` (`presenter` par défaut, ou `actors` = qui peut agir), `when` (condition :
 montré), `active` (condition : allumé), `class` (style du thème). Un appui = déclencheur `button`. Barre cachée sans
 bouton ; panneaux (barre, fiche) au thème de la fiche. Bouton réservé `mute` : local, coupe / remet le son sur ce
 casque (libellés `btn.mute` / `btn.unmute`). Un `PoiPath` posé dans la maquette relie les points des pas visibles.

@@ -73,6 +73,10 @@ namespace Evaveo.MRKit.Content
         /// </summary>
         public Transform Board;
 
+        /// <summary>Un guide parle et sa réplique est écrite dans la bulle.</summary>
+        public bool WritesInBubble => m_Playing != null && m_Written;
+
+        bool m_Written;
         IContentSpeakerClock m_Clock;
         bool m_HeardVoice;
         float m_Progress;
@@ -265,6 +269,7 @@ namespace Evaveo.MRKit.Content
             var offset = m_FromStart ? 0f : Math.Max(0, state.NowMs - ContentNumbers.Long(start)) / 1000f;
             m_FromStart = false;
             var text = Bubble != null && LineText != null && GuideSpec.HasBubble(speaker.Entity) ? LineText(line) : null;
+            m_Written = !string.IsNullOrWhiteSpace(text);
             if (Bubble != null)
             {
                 Bubble.Follow(speaker.Anchor);

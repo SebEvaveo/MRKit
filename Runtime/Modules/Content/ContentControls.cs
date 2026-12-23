@@ -24,6 +24,12 @@ namespace Evaveo.MRKit.Content
             public ContentCondition Attention;
             /// <summary>Classe de style (thème de l'XP).</summary>
             public string Class;
+            /// <summary>
+            /// Aussi proposé dans la bulle, à hauteur des yeux (<c>"bubble": true</c>, ou une condition de plus) : les réponses et
+            /// le geste attendu. Il reste sur la barre.
+            /// </summary>
+            public bool InBubble;
+            public ContentCondition BubbleWhen;
         }
 
         /// <summary>Ligne de consigne montrée sur la barre quand sa condition tient (la première qui tient).</summary>
@@ -66,7 +72,9 @@ namespace Evaveo.MRKit.Content
                         When = Cond(MiniJson.Obj(item, "when")),
                         Active = Cond(MiniJson.Obj(item, "active")),
                         Attention = Cond(MiniJson.Obj(item, "attention")),
+                        BubbleWhen = Cond(MiniJson.Obj(item, "bubble")),
                     };
+                    b.InBubble = b.BubbleWhen != null || (item is Dictionary<string, object> raw && raw.TryGetValue("bubble", out var on) && on is true);
                     if (b.For != "presenter" && b.For != "actors")
                         problems.Add($"controlPanel : bouton {id}, « for » inconnu « {b.For} ».");
                     c.Buttons.Add(b);

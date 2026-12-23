@@ -146,10 +146,31 @@ namespace Evaveo.MRKit.UI
         /// <summary>A finger or a ray is on the key (for panels that show the press on their own flat button).</summary>
         public bool Hovered => m_Hovered;
 
-        /// <summary>Centre of the key's front face, in world space (where a pinned laser ends).</summary>
-        public Vector3 Front => m_Collider != null
-            ? transform.TransformPoint(m_Collider.center - new Vector3(0f, 0f, m_Collider.size.z * 0.5f))
-            : transform.position;
+        /// <summary>How far past the key's edge (metres) the laser is still held on it during a pinch.</summary>
+        internal const float k_HoldSlack = 0.04f;
+
+        /// <summary>
+        /// Where the laser ends while this key is being pinched: the very point <paramref name="ray"/> aims at on the front
+        /// face, so nothing jumps when the pinch starts and the laser keeps following the hand. Closing the fingers drags
+        /// the aim a little: just past the edge the end stays on the edge; further than <see cref="k_HoldSlack"/> the
+        /// hand has really left, the laser is free again (null).
+        /// </summary>
+        public Vector3? HeldPoint(Ray ray)
+        {
+            if (m_Collider == null)
+                return null;
+            var centre = m_Collider.center - new Vector3(0f, 0f, m_Collider.size.z * 0.5f);
+            var face = new Plane(transform.forward, transform.TransformPoint(centre));
+            if (!face.Raycast(ray, out var distance))
+                return null;
+            var aimed = ray.GetPoint(distance);
+            var local = transform.InverseTransformPoint(aimed);
+            var half = m_Collider.size * 0.5f;
+            var held = transform.TransformPoint(new Vector3(
+                Mathf.Clamp(local.x, centre.x - half.x, centre.x + half.x),
+                Mathf.Clamp(local.y, centre.y - half.y, centre.y + half.y), centre.z));
+            return (held - aimed).sqrMagnitude <= k_HoldSlack * k_HoldSlack ? held : null;
+        }
 
         /// <summary>Cap travel, 0 = up, 1 = bottom (for tests and debugging).</summary>
         public float Pressed => m_Pressed;
@@ -576,10 +597,11 @@ namespace Evaveo.MRKit.UI
                     state.Owner = AimedBefore(state, now - k_PinchLookBack) ?? state.Current;
                     state.OwnedFrame = Time.frameCount;
                     LogPinch(state);
-                    // The laser stays on the key being clicked while the pinch lasts (pinching drags the aim away).
+                    // The laser is kept from slipping off the key while the pinch lasts (pinching drags the aim), but it
+                    // ends where the hand aims, never on the key's centre: it used to jump there on every click (Seb, 2026-12-23).
                     var owner = state.Owner;
                     if (owner != null)
-                        Evaveo.MRKit.Rig.RayLineToHit.Pin(ray, () => owner != null ? owner.Front : null);
+                        Evaveo.MRKit.Rig.RayLineToHit.Pin(ray, () => owner != null && Aim(ray) is { } aim ? owner.HeldPoint(aim) : null);
                 }
                 else if (!selecting && state.Selecting)
                 {
@@ -592,6 +614,12 @@ namespace Evaveo.MRKit.UI
                 }
                 state.Selecting = selecting;
             }
+
+            static Ray? Aim(NearFarInteractor ray) =>
+                ray != null && ray.farInteractionCaster is UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.CurveInteractionCaster caster
+                && caster.effectiveCastOrigin != null
+                    ? new Ray(caster.effectiveCastOrigin.position, caster.effectiveCastOrigin.forward)
+                    : null;
 
             /// <summary>The key the ray was on at <paramref name="time"/> (the latest sample not after it).</summary>
             static MRKey AimedBefore(State state, float time)

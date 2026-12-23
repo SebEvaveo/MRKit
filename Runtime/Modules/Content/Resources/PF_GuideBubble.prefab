@@ -11,6 +11,8 @@ GameObject:
   - component: {fileID: 7573412637206319061}
   - component: {fileID: 1432261804166568228}
   - component: {fileID: 451058302491394456}
+  - component: {fileID: 5355630115206395117}
+  - component: {fileID: 7812252083162669414}
   m_Layer: 0
   m_Name: PF_GuideBubble
   m_TagString: Untagged
@@ -80,4 +82,51 @@ MonoBehaviour:
   m_FadeSeconds: 0.25
   m_FaceViewer: 1
   m_TowardViewer: 0.12
+  m_VoiceAtAnchor: 0
   m_HoldAfter: 0.4
+--- !u!114 &5355630115206395117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1021455942504708484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66ac05f02d188ac49b91f0023505393d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Evaveo.MRKit.UI::Evaveo.MRKit.UI.MRKeyLayer
+  m_KeyPrefab: {fileID: 0}
+  m_PanelDepthMaterial: {fileID: 0}
+  m_PanelDepthOffset: 0.002
+  m_FlatButtons: 1
+--- !u!114 &7812252083162669414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1021455942504708484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f20bb90c2bb8a847b8be1d6d4b99545, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Evaveo.MRKit.UI::Evaveo.MRKit.UI.MRPanelLayout
+  m_Layout:
+    m_Screen:
+      m_Slot: 4
+      m_Order: 0
+      m_LayoutWidth: 0
+      m_ScreenAnchor: {x: 0.5, y: 1}
+      m_Pivot: {x: 0.5, y: 1}
+      m_Offset: {x: 0, y: 0}
+      m_MaxScreenSize: {x: 0.5, y: 0.34}
+    m_PhoneOwn: 0
+    m_Phone:
+      m_Slot: 4
+      m_Order: 0
+      m_LayoutWidth: 0
+      m_ScreenAnchor: {x: 0.5, y: 0}
+      m_Pivot: {x: 0.5, y: 0}
+      m_Offset: {x: 0, y: 0}
+      m_MaxScreenSize: {x: 0.4, y: 0.25}

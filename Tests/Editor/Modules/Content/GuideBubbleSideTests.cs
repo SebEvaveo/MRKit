@@ -40,6 +40,10 @@ namespace Evaveo.MRKit.Content.Tests
             Assert.AreEqual(bottom, GuideBubble.HeightOver(Vector3.zero, new Vector3(0f, 1.09f, 1.15f), new Vector3(0f, eye, -0.95f), 0.7f, 1.15f), 0.015f);
 
         [Test]
+        public void StaysAtEyeLevelWhenTheGuideStandsAside() =>
+            Assert.AreEqual(0.7f, GuideBubble.HeightOver(Vector3.zero, new Vector3(-1.15f, 1.09f, 0.1f), new Vector3(0f, 0.7f, -1.2f), 0.7f, 1.15f), 1e-4f);
+
+        [Test]
         public void StaysAboveTheModelWhenTheGuideIsCloser() =>
             Assert.AreEqual(0.7f, GuideBubble.HeightOver(Vector3.zero, new Vector3(0f, 1f, -0.5f), new Vector3(0f, 0.9f, -1f), 0.7f, 1.15f), 1e-4f);
     }

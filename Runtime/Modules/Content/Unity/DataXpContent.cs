@@ -65,6 +65,10 @@ namespace Evaveo.MRKit.Content
         [SerializeField] bool m_GuideBubbles = true;
         [Tooltip("Bulle à utiliser (vide : celle du Kit, Resources/PF_GuideBubble).")]
         [SerializeField] GuideBubble m_GuideBubble;
+        [Tooltip("Consignes et réponses dans la bulle, au-dessus de la table, en plus de la barre (boutons « bubble » du contenu) ; toucher la bulle passe la fin d'une réplique.")]
+        [SerializeField] bool m_BubblePrompts = true;
+        [Tooltip("Une consigne sans réponse à toucher s'efface de la bulle après ce délai (s).")]
+        [SerializeField, Min(2f)] float m_BubbleHintSeconds = 10f;
         [Tooltip("Lecteur 360 du Kit (objet « Video 360 » de la scène). Vide : pas de vidéo 360.")]
         [SerializeField] Evaveo.MRKit.Video360.MRVideo360Player m_Video360;
         [Tooltip("Cacher la maquette pendant une vidéo 360.")]
@@ -85,6 +89,7 @@ namespace Evaveo.MRKit.Content
         ContentTouchView m_TouchView;
         ContentGuideView m_GuideView;
         GuideBubble m_OwnBubble;
+        ContentPromptView m_PromptView;
         readonly List<ContentControlView> m_ControlViews = new List<ContentControlView>();
         XpContextContentState m_Shared;
         ScenarioRunner m_Runner;
@@ -161,6 +166,9 @@ namespace Evaveo.MRKit.Content
                 if (bubble != null) bubble.TableCenter = ctx.Board;
                 m_GuideView.Bubble = bubble;
                 m_GuideView.LineText = line => texts.Get(line, "");
+                if (bubble != null && m_BubblePrompts && doc.ControlPanels.Count > 0)
+                    m_PromptView = new ContentPromptView(Runtime, doc.ControlPanels[0], texts, bubble, () => IsPresenter || !Led,
+                        () => Runtime.CanAct || ParticipantsAct, Role, () => m_GuideView != null && m_GuideView.WritesInBubble) { HintSeconds = m_BubbleHintSeconds };
             }
             m_CardView = new ContentCardView(Runtime, texts, transform, ctx.Definition != null ? ctx.Definition.Theme : null);
             if (m_CardView.Card != null) MRPanelLayout.Apply(m_CardView.Card, m_CardOnScreen);
@@ -314,6 +322,7 @@ namespace Evaveo.MRKit.Content
             HookPointSource();
             Runtime.Tick();
             m_GuideView?.Tick();
+            m_PromptView?.Tick();
             m_TouchView?.Tick();
             if (m_MissingEnded != null && m_MissingSource != null && !m_MissingSource.isPlaying)
             {
@@ -379,6 +388,8 @@ namespace Evaveo.MRKit.Content
             m_CardView = null;
             m_TouchView?.Dispose();
             m_TouchView = null;
+            m_PromptView?.Dispose();
+            m_PromptView = null;
             m_GuideView?.Dispose();
             m_GuideView = null;
             if (m_OwnBubble != null) Destroy(m_OwnBubble.gameObject);

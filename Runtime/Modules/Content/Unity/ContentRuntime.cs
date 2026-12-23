@@ -92,6 +92,19 @@ namespace Evaveo.MRKit.Content
             m_Runner.Fire(ContentVocabulary.QuizAnswered, ("entity", entity), ("right", right ? "true" : "false"),
                 ("answer", answer >= 0 ? answer.ToString(System.Globalization.CultureInfo.InvariantCulture) : null));
 
+        /// <summary>
+        /// Le visiteur a lu, il passe la fin de la réplique en cours : comme si la voix se terminait maintenant (file
+        /// suivante, <c>lineEnd</c>, pas autonome). Ne saute jamais une activité.
+        /// </summary>
+        public void SkipLine()
+        {
+            var guide = State.Get(ContentKeys.Speaker);
+            var line = State.Get(ContentKeys.Line);
+            if (string.IsNullOrEmpty(guide) || string.IsNullOrEmpty(line)) return;
+            if (CanAct) m_Runner.LineEnded(guide, line);
+            else Forward?.Invoke(ContentGestures.Skip(guide, line));
+        }
+
         /// <summary>Hôte : joue le geste d'un participant (ligne <see cref="ContentGestures"/>). Vrai si la ligne en était un.</summary>
         public bool ApplyGesture(string line)
         {
@@ -104,6 +117,9 @@ namespace Evaveo.MRKit.Content
                     break;
                 case ContentGestures.KindButton:
                     if (!string.IsNullOrEmpty(a)) m_Runner.Button(a, b);
+                    break;
+                case ContentGestures.KindSkip:
+                    m_Runner.LineEnded(a, b);   // sans effet si ce n'est plus la réplique en cours
                     break;
                 case ContentGestures.KindQuiz:
                     if (Document.Find(a) != null)

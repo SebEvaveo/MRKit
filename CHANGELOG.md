@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-23) : bulle interactive (`ContentPrompt`, `ContentPromptView`, `GuideBubble.SetPrompt`) : la consigne et les réponses (boutons `"bubble": true` ou `{condition}` du `controlPanel`) s'affichent dans la bulle au-dessus de la table, à hauteur des yeux ; la barre garde tous ses boutons. Toucher le texte pendant une voix passe la fin de la réplique (`ContentRuntime.SkipLine`, geste réseau `skip`), jamais une activité. Une bulle affichée rejoint en fondu un visiteur qui change de côté. Désactivable : `DataXpContent.m_BubblePrompts`. La bulle ne monte plus que si elle cacherait le visage du guide (guide sur le côté : hauteur des yeux).
+- Content (2026-12-23) : la bulle d'une voix sans personnage est aussi au-dessus de la table (avant : à son ancrage, près de la barre). Ancien placement : `GuideBubble.m_VoiceAtAnchor`.
+- UI (2026-12-23) : pendant un pincement sur un bouton, le laser reste au point visé et suit la main (`MRKey.HeldPoint`) ; il sautait au centre du bouton. Juste au-delà du bord il est retenu au bord, à plus de 4 cm il est libre.
 - Platform.Pico (2026-12-23) : pincement fiable (`PinchLatch`) : pince dès 4,2 cm entre pouce et index (il fallait 3,3 à 3,7 cm, doigts collés = 3 cm) ou dès 0,6 de valeur système, lâche à 5,5 cm, tenu 0,2 s si la main est perdue. La prise à pleine main ne tient plus « Select » enfoncé (`PicoAimHands.UseOnlyThisPinch`). Seuils dans l'Inspector.
 - Content (2026-12-23) : un objet touchable invisible n'arrête plus le rayon ni le doigt (`ContentTouchView`) ; composant `"touch": { "when": "used" }` : il ne l'arrête que lorsqu'une règle `select` lui répond.
 - Content (2026-12-23) : `auto.if`, condition de plus pour qu'un pas avance seul (ex. personne en plongée).
