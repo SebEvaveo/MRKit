@@ -133,9 +133,10 @@ namespace Evaveo.MRKit.Plateau3D
         [Header("Cartel")]
         [Tooltip("Caractères au plus par page (guide UI : 350, pas de défilement en VR).")]
         [SerializeField, Range(120, 600)] int m_CartelMaxChars = CartelText.DefaultMax;
-        [Tooltip("Coché : la première page du cartel ne porte que la première phrase, le reste du texte suit aux pages " +
-                 "suivantes. Pour une XP dont la voix off est sous-titrée : on ne lit pas un texte en en écoutant un autre.")]
-        [SerializeField] bool m_CartelBrief;
+        [Tooltip("Texte propre à une époque : le même cartel, avec ce texte à la place de celui du pack (ex. le théâtre abandonné).")]
+        [SerializeField] List<EpochText> m_EpochTexts = new();
+        [Tooltip("Table de textes des clés ci-dessus.")]
+        [SerializeField] string m_EpochTextTable;
 
         [Header("Partage")]
         [Tooltip("Clé de l'état partagé qui porte le parcours choisi (id du pack).")]
@@ -575,7 +576,7 @@ namespace Evaveo.MRKit.Plateau3D
             RefreshTimeline();
             RefreshPois();
             if (m_Open == null) return;
-            if (IsShown(m_Open, epoch)) RefreshCartel();
+            if (IsShown(m_Open, epoch)) FillCartel();
             else CloseCartel();
         }
 
@@ -651,6 +652,22 @@ namespace Evaveo.MRKit.Plateau3D
             }
         }
 
+        /// <summary>Ce que dit le cartel d'un point à une époque donnée (<see cref="m_EpochTexts"/>).</summary>
+        [Serializable]
+        public sealed class EpochText
+        {
+            [Tooltip("Identifiant du point dans le pack, ex. « D04 ».")]
+            public string Point;
+            [Tooltip("Identifiant de l'époque, ex. « repli ».")]
+            public string Epoch;
+            public string TitleKey, TextKey, SourcesKey;
+            [Tooltip("Chiffre clé (vide = pas de chiffre).")]
+            public string Figure;
+            public string FigureCaptionKey;
+            [Tooltip("Coché : porte la mention « Version de travail ».")]
+            public bool Working;
+        }
+
         /// <summary>Un point à relever (<see cref="m_PoiRaised"/>).</summary>
         [Serializable]
         public sealed class RaisedPoi
@@ -707,22 +724,37 @@ namespace Evaveo.MRKit.Plateau3D
         {
             if (point == null || m_CartelRoot == null) return;
             m_Open = point;
-            m_Pages = m_CartelBrief ? CartelText.PaginateBrief(point.Text, m_CartelMaxChars) : CartelText.Paginate(point.Text, m_CartelMaxChars);
-            m_Page = 0;
-            var r = m_CartelRoot;
-            SetText(r, "title", point.Title);
-            Show(r.Q("figure"), !string.IsNullOrEmpty(point.KeyFigure));
-            SetText(r, "figure-value", point.KeyFigure);
-            SetText(r, "figure-caption", point.KeyFigureCaption);
-            SetText(r, "working", CartelText.IsWorkingVersion(point, m_FactsData) ? m_WorkingVersion : "");
-            var sources = CartelText.Sources(point, m_FactsData);
-            SetText(r, "sources", sources.Count > 0 ? m_SourcesPrefix + string.Join(" · ", sources) : "");
-            RefreshCartel();
+            FillCartel();
             Select(m_Pois.Find(e => e.Point == point));
             ShowCartel(true);
             PointOpened?.Invoke(point);
             PointSelected?.Invoke(point.Id);
         }
+
+        /// <summary>Textes du cartel ouvert : ceux de l'époque courante s'il y en a, sinon ceux du pack.</summary>
+        void FillCartel()
+        {
+            var r = m_CartelRoot;
+            var point = m_Open;
+            if (r == null || point == null) return;
+            var epoch = m_Board != null ? m_Board.Epoch : null;
+            var own = m_EpochTexts.Find(e => e.Point == point.Id && e.Epoch == epoch);
+            m_Pages = CartelText.Paginate(own != null ? Text(own.TextKey) : point.Text, m_CartelMaxChars);
+            m_Page = 0;
+            SetText(r, "title", own != null ? Text(own.TitleKey) : point.Title);
+            var figure = own != null ? own.Figure : point.KeyFigure;
+            Show(r.Q("figure"), !string.IsNullOrEmpty(figure));
+            SetText(r, "figure-value", figure);
+            SetText(r, "figure-caption", own != null ? Text(own.FigureCaptionKey) : point.KeyFigureCaption);
+            SetText(r, "working", (own != null ? own.Working : CartelText.IsWorkingVersion(point, m_FactsData)) ? m_WorkingVersion : "");
+            var sources = own != null ? null : CartelText.Sources(point, m_FactsData);
+            SetText(r, "sources", own != null ? Text(own.SourcesKey)
+                : sources.Count > 0 ? m_SourcesPrefix + string.Join(" · ", sources) : "");
+            RefreshCartel();
+        }
+
+        string Text(string key) => string.IsNullOrEmpty(key) ? ""
+            : Evaveo.MRKit.Core.Modules.TextSources.Current.Get(m_EpochTextTable, key, key);
 
         /// <summary>Ferme le cartel (croix) : retour à la vue d'ensemble de la maquette.</summary>
         public void CloseCartel()

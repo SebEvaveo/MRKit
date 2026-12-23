@@ -76,6 +76,21 @@ namespace Evaveo.MRKit.Content
             Fire(ContentVocabulary.Select, ("entity", entity));
         }
 
+        /// <summary>
+        /// Toucher cette entité ferait quelque chose maintenant : bascule d'état, ou une règle <c>select</c> dont la condition tient.
+        /// </summary>
+        public bool Answers(string entity)
+        {
+            var e = m_Doc.Find(entity);
+            if (e == null) return false;
+            if (e.SelectToggles) return true;
+            var map = new Dictionary<string, string> { ["entity"] = entity };
+            foreach (var rule in m_Doc.Scenario.Rules)
+                if (rule.On == ContentVocabulary.Select && Matches(rule.Filters, map) && ContentConditions.Holds(rule.If, m_State, m_Role()))
+                    return true;
+            return false;
+        }
+
         /// <summary>Un bouton (panneau de contrôle, fiche) a été pressé.</summary>
         public void Button(string id, string entity = null) =>
             Fire(ContentVocabulary.Button, ("id", id), ("entity", entity ?? m_State.Get(ContentKeys.Panel)));
@@ -525,6 +540,7 @@ namespace Evaveo.MRKit.Content
             var ready = auto != null
                         && (auto.Always || m_State.Get(ContentKeys.Lead) != "1")
                         && m_AutoWaitDone
+                        && ContentConditions.Holds(auto.If, m_State, m_Role())
                         && auto.Points.All(SeenPoints.Contains)
                         && string.IsNullOrEmpty(m_State.Get(ContentKeys.Speaker))
                         && m_State.Get(ContentKeys.Playing) != "1";

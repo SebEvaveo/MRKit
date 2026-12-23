@@ -196,7 +196,9 @@ namespace Evaveo.MRKit.Editor
                 }
 
                 SelectActiveGroup();
-                AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult result);
+                AddressablesPlayerBuildResult result;
+                using (XpBuild.UsePipelineOf(def))
+                    AddressableAssetSettings.BuildPlayerContent(out result);
                 if (!string.IsNullOrEmpty(result.Error)) return $"ERREUR publication de {id} : {result.Error}";
 
                 var catalog = Directory.Exists(output)

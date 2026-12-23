@@ -55,3 +55,10 @@ build (`appID` vide accepté) ; il plante si ce fichier manque, le garder dans l
 - Les modules Space et Table dépendent encore du paquet Meta OpenXR pour compiler : il reste installé dans un projet PICO.
 
 Version minimale du socle : 0.2.2.
+
+## Pincement (2026-12-23)
+
+`PicoAimHands` + `PinchLatch` (logique pure, testée). Le système **ou** la distance pouce-index suffit : pince à
+`m_PinchPress` (4,2 cm), lâche à `m_PinchRelease` (5,5 cm), jamais au-delà de `m_PinchOpen` (6,5 cm). Main perdue pendant le
+geste : tenu `m_LostHold` (0,2 s). Les liaisons directes aux mains du système (pincement brut, prise à pleine main) sont coupées sur
+les actions du rig : une main refermée pour viser tenait « Select » et le pincement suivant ne comptait pas.

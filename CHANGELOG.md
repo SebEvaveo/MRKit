@@ -4,6 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Platform.Pico (2026-12-23) : pincement fiable (`PinchLatch`) : pince dès 4,2 cm entre pouce et index (il fallait 3,3 à 3,7 cm, doigts collés = 3 cm) ou dès 0,6 de valeur système, lâche à 5,5 cm, tenu 0,2 s si la main est perdue. La prise à pleine main ne tient plus « Select » enfoncé (`PicoAimHands.UseOnlyThisPinch`). Seuils dans l'Inspector.
+- Content (2026-12-23) : un objet touchable invisible n'arrête plus le rayon ni le doigt (`ContentTouchView`) ; composant `"touch": { "when": "used" }` : il ne l'arrête que lorsqu'une règle `select` lui répond.
+- Content (2026-12-23) : `auto.if`, condition de plus pour qu'un pas avance seul (ex. personne en plongée).
+- Table (2026-12-23) : `TablePlacement` centre le plateau sur ce qui est visible, sans les personnages ni les objets cachés (la ville gallo-romaine était à 59 cm du centre).
+- Studio (2026-12-23) : une XP publiée en données l'est avec le pipeline de rendu de sa fiche (`XpBuild.UsePipelineOf`) : ses variantes de shader (calques de lumière, Forward+) étaient retirées. **Republier les XP qui ont leur propre pipeline.**
+- Plateau3D (2026-12-23) : texte de cartel propre à une époque (`Plateau3DVisit.m_EpochTexts`), dans le même cartel ; chiffre clé sous le texte. **Retiré** : cartel court (`m_CartelBrief`, `CartelText.PaginateBrief`).
 - Net / Flow (2026-12-23) : menu de partie à la place du choix présentateur / participant (`IPartyMenu` remplace `IRoleChoice`) : « Jouer à plusieurs », « Rejoindre la table bleue » (casques présents, déjà commencée), « Jouer seul » ; le créateur attend les autres, choisit s'il guide la séance, puis commence. Sans Wi-Fi, le menu le dit et ne propose que « Jouer seul ». Dessiné par `XpBootstrap` : une XP publiée avant ce menu l'a avec un nouveau Hub, sans être republiée.
 - Net (2026-12-23) : parties séparées (`PartyTag`, `PartyBeacon`, `PartyBrowser`) : deux groupes sur la même XP et le même Wi-Fi ne se mélangent plus. **Les casques d'un groupe doivent avoir la même version** : un Hub d'avant ce changement ne voit pas les parties, et inversement.
 - Net (2026-12-23) : reprise de l'hôte sans retour en arrière : chaque reprise a un mandat plus élevé (`NetToken.Term`) ; celui qui guidait revient, prend l'état du groupe, puis reprend la main. Un casque isolé rejoint le groupe, jamais l'inverse (`PartyInfo.Beats`).

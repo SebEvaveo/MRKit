@@ -213,17 +213,6 @@ namespace Evaveo.MRKit.Plateau3D.Tests
         }
 
         [Test]
-        public void BriefPutsTheFirstSentenceAlone()
-        {
-            Assert.AreEqual(new List<string> { "Le forum est la grande place de la ville.", "Deux. Trois !" },
-                CartelText.PaginateBrief(" Le forum est la  grande place de la ville. Deux. Trois ! "));
-            Assert.AreEqual(new List<string> { "Pas de comédiens. On vient voir des chasses.", "À Nîmes." },
-                CartelText.PaginateBrief("Pas de comédiens. On vient voir des chasses. À Nîmes."), "phrase trop courte : la suivante avec");
-            Assert.AreEqual(new List<string> { "Une seule." }, CartelText.PaginateBrief("Une seule."));
-            Assert.AreEqual(new List<string> { "" }, CartelText.PaginateBrief(null));
-        }
-
-        [Test]
         public void LongSentenceCutsBetweenWords()
         {
             var words = new List<string>();

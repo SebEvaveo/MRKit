@@ -47,6 +47,7 @@ orbite, panneaux à plat, rig XR coupé), qui reste chargé quand le Hub charge 
   qu'il sait remplacer (`Degrades` + `FallbackNote`, ex. `Net` → solo). Le PC a le réseau local et des fichiers, le web
   rien de tout ça, le casque tout (`PlatformSupport.Provides`). `XpCli.Doctor(id)` affiche « supports : » et compte
   comme problème un module injouable sur un support visé ; publication et build refusent ce support.
+- **Pipeline de rendu** : publiée avec celui de sa fiche (module `Lighting`), sinon ses variantes de shader manquent au casque.
 - **Publication** : `XpDataPublisher.Publish(id)` publie pour la cible **active** (`Builds/XpData/<BuildTarget>/`, un
   `xps.json` par support) ; `PublishEverywhere(id)` publie sur chaque support visé, même numéro de version, en basculant
   la cible entre deux et en revenant à la fin. **File** `XpDataPublishQueue` (survit aux rechargements ; `Status` /

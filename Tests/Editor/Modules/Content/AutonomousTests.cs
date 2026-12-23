@@ -300,5 +300,36 @@ namespace Evaveo.MRKit.Content.Tests
                                          "\"scenario\":{\"steps\":[{\"id\":\"x\",\"enter\":[" + json + "]}]}}").Document;
             return doc.Scenario.FindStep("x").Enter[0];
         }
+
+        const string IfJson = @"{
+  ""schemaVersion"": 1, ""board"": ""PF_Test"", ""globals"": { ""plongee"": ""on"" },
+  ""entities"": [ { ""id"": ""D01"" }, { ""id"": ""D02"", ""touch"": { ""when"": ""used"" } } ],
+  ""scenario"": {
+    ""steps"": [ { ""id"": ""s01"", ""auto"": { ""delay"": 0, ""if"": { ""global.plongee"": ""!on"" } } }, { ""id"": ""s02"" } ],
+    ""rules"": [ { ""on"": ""select"", ""entity"": ""D01"", ""if"": { ""step"": ""s02"" }, ""do"": [ { ""do"": ""closePanel"" } ] } ]
+  }
+}";
+
+        [Test]
+        public void Auto_WaitsForItsCondition_AndAnswersFollowsTheRules()
+        {
+            var r = ContentLoader.Load(IfJson);
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Problems));
+            var state = new MemoryContentState(() => m_Now);
+            var runner = new ScenarioRunner(r.Document, state, () => "presenter");
+            runner.Begin();
+            runner.GoToStep("s01");
+            for (var i = 0; i < 3; i++) { m_Now += 5000; runner.Tick(); }
+            Assert.AreEqual("s01", state.Get(ContentKeys.Step), "quelqu'un est en plongée : on n'avance pas");
+            Assert.IsFalse(runner.Answers("D01"), "aucune règle ne répond dans ce pas");
+
+            state.Set(ContentKeys.Global("plongee"), "off");
+            for (var i = 0; i < 3; i++) { m_Now += 5000; runner.Tick(); }
+            Assert.AreEqual("s02", state.Get(ContentKeys.Step));
+            Assert.IsTrue(runner.Answers("D01"));
+            Assert.IsFalse(runner.Answers("D02"), "personne ne l'écoute");
+            Assert.IsTrue(TouchSpec.Read(r.Document.Find("D02")).OnlyWhenUsed);
+            Assert.IsFalse(TouchSpec.Read(r.Document.Find("D01")).OnlyWhenUsed);
+        }
     }
 }

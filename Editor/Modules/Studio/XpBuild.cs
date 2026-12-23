@@ -670,6 +670,31 @@ namespace Evaveo.MRKit.Editor
             }
         }
 
+        /// <summary>
+        /// Pose le pipeline de rendu de la fiche sur tout le projet, le remet en sortant. Sans pipeline propre : ne fait rien.
+        /// Les variantes de shader d'un build ou d'une publication sont triées d'après lui : une XP publiée sous celui du
+        /// projet perdait ses calques de lumière et son Forward+ au casque (grande Vénus noire, 2026-12-23).
+        /// </summary>
+        internal static IDisposable UsePipelineOf(Evaveo.MRKit.Core.ExperienceDefinition def) => new PipelineScope(def.RenderPipelineOf());
+
+        sealed class PipelineScope : IDisposable
+        {
+            readonly string[] m_Saved;
+
+            public PipelineScope(UnityEngine.Rendering.RenderPipelineAsset pipeline)
+            {
+                if (pipeline == null) return;
+                m_Saved = SnapshotPipelines();
+                UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline = pipeline;
+                WriteQualityPipelines(Enumerable.Repeat(pipeline, m_Saved.Length - 1).ToArray());
+            }
+
+            public void Dispose()
+            {
+                if (m_Saved != null) RestorePipelines(m_Saved);
+            }
+        }
+
         // Pipelines du projet sauvés par CHEMIN d'asset ([0] = Graphics, puis un par niveau de qualité), pas par
         // référence : le build recharge les assets, les objets lus avant deviennent « null » et la restauration
         // écrivait alors None partout (2026-11-25 : tous les matériaux roses, cs:605 puis cs:607).

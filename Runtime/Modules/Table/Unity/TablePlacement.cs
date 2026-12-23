@@ -396,20 +396,35 @@ namespace Evaveo.MRKit.Table
             return true;
         }
 
-        /// <summary>Horizontal centre of the board's meshes, in its own space (the root is not assumed centred).</summary>
-        static Vector3 MeasureCentre(Transform root)
+        /// <summary>
+        /// Horizontal centre of what the board shows when it appears, in its own space (the root is not assumed centred).
+        /// Hidden objects do not count, nor do characters (skinned meshes), effects and lines: they stand around the model
+        /// or come and go. Counting them put the gallo-roman town 59 cm off the table (hidden guides, 2026-12-23).
+        /// </summary>
+        public static Vector3 MeasureCentre(Transform root)
         {
-            var renderers = root.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0)
+            var any = false;
+            var bounds = new Bounds();
+            foreach (var r in root.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r.enabled || r is not MeshRenderer || HeldByCharacter(r))
+                    continue;
+                if (!any) { bounds = r.bounds; any = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+            if (!any)
                 return Vector3.zero;
-
-            var bounds = renderers[0].bounds;
-            foreach (var r in renderers)
-                bounds.Encapsulate(r.bounds);
 
             var local = root.InverseTransformPoint(bounds.center);
             local.y = 0f;
             return local;
+        }
+
+        /// <summary>An object in a character's hand (under an Animator that also drives a skinned mesh).</summary>
+        static bool HeldByCharacter(Renderer r)
+        {
+            var animator = r.GetComponentInParent<Animator>();
+            return animator != null && animator.GetComponentInChildren<SkinnedMeshRenderer>(true) != null;
         }
 
         /// <summary>Height of the lowest visible point above the board's pivot (board's local space), for the logs.</summary>

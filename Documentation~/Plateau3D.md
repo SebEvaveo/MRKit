@@ -65,6 +65,9 @@ carte, des packs et des faits. Tous les réglages sont des champs de l'Inspector
   (`m_EdgeMargin`, `m_MenuAlong`, `m_MenuHeight`, `m_TimelineHeight`, `m_MenuTilt` 20°, `m_TimelineTilt` 25° comme
   Experis), attachés à la **racine** du plateau : fixes dans son repère, ils ne suivent ni la tête ni le zoom.
   Billboard en option (`m_PanelsFaceViewer`, décoché par défaut).
+- **Un seul cartel** pour tous les points : même place, croix, fil vers le point. Texte propre à une époque : `m_EpochTexts`
+  (point, époque, clés de texte) + `m_EpochTextTable` ; jamais une seconde fiche à côté. Une page au-delà de
+  `m_CartelMaxChars` caractères seulement (600 = pas de page en pratique).
 - **Cartel** : attaché à la racine du point ouvert (immobile), son bas `m_CartelHeight` au-dessus du haut de l'étiquette ;
   un fil le relie au point (`m_TetherMaterial`, vide = matériau de la tige ; `m_TetherWidth`). Fermé (croix) : panneau,
   fil, poignée et colliders disparaissent.

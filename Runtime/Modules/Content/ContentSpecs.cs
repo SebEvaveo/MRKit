@@ -5,6 +5,21 @@ using Evaveo.MRKit.Json;
 
 namespace Evaveo.MRKit.Content
 {
+    /// <summary>Composant <c>touch</c> d'une entité : quand son objet arrête le rayon et le doigt.</summary>
+    public sealed class TouchSpec
+    {
+        /// <summary>
+        /// <c>"when": "used"</c> : l'objet n'arrête le rayon et le doigt que lorsqu'une règle <c>select</c> lui répond ; le reste
+        /// du temps on vise ce qui est derrière. Absent : touchable dès qu'il est visible.
+        /// </summary>
+        public bool OnlyWhenUsed;
+
+        public static TouchSpec Read(ContentEntity e) => new TouchSpec
+        {
+            OnlyWhenUsed = e?.Get("touch") is Dictionary<string, object> o && MiniJson.Str(o, "when") == "used",
+        };
+    }
+
     /// <summary>Composant <c>poi</c> d'une entité (spec §4.4) : le point posé sur la maquette.</summary>
     public sealed class PoiSpec
     {

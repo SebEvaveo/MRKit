@@ -115,6 +115,7 @@ namespace Evaveo.MRKit.Content
             {
                 Delay = (float)(MiniJson.Num(o, "delay") ?? ContentAuto.DefaultDelay),
                 After = MiniJson.Str(o, "after"),
+                If = Condition(o, $"pas {step}.auto", problems),
             };
             if (auto.Delay < 0f) { problems.Add($"pas {step}.auto : delay négatif."); auto.Delay = 0f; }
             var points = new List<string>();

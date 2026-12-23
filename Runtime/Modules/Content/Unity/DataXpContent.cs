@@ -314,6 +314,7 @@ namespace Evaveo.MRKit.Content
             HookPointSource();
             Runtime.Tick();
             m_GuideView?.Tick();
+            m_TouchView?.Tick();
             if (m_MissingEnded != null && m_MissingSource != null && !m_MissingSource.isPlaying)
             {
                 var done = m_MissingEnded;

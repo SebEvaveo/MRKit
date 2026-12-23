@@ -163,7 +163,10 @@ pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_
   pas. Le pas avance **après une interaction** (sans `after` ni `points`, il avance dès le silence) : `after` = un déclencheur pendant le pas (`select` : un point touché,
   `quizAnswered` : une réponse), `points` = chacun de ces points vu (sélectionné) pendant le pas ; puis, quand plus aucun
   guide ne parle et qu'aucun média ne joue, le pas suivant part après `delay` secondes (clé `xp.anext`, horloge partagée ; une nouvelle réplique annule). `when` :
-  `unled` (défaut, seulement sans présentateur) ou `always`. Un présentateur fait toujours avancer à la main.
+  `unled` (défaut, seulement sans présentateur) ou `always`. `if` (facultatif) : condition de plus, ex. `{ "done": "1" }`. Un présentateur fait toujours avancer à la main.
+- **Objets touchés directement** (entité sans `poi`, ancrage avec `XRSimpleInteractable`) : invisible, un objet n'arrête ni le
+  rayon ni le doigt. `"touch": { "when": "used" }` : visible, il ne les arrête que si une règle `select` lui répond maintenant
+  (décor posé devant d'autres objets à toucher).
 - **Gestes des participants** : sans présentateur, toucher un point, un bouton ou une réponse au quiz part en ligne
   `XG|…` vers l'hôte (`ContentGestures`), qui le joue ; ils peuvent aussi changer un état global ou d'entité (curseur
   d'époques). `"participants": "act"` en tête du contenu : pareil même quand un présentateur mène (sinon ils regardent).

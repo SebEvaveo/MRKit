@@ -73,7 +73,7 @@ namespace Evaveo.MRKit.Content
 
         public static readonly IReadOnlyCollection<string> Components = new HashSet<string>
         {
-            "poi", "panel", "media", "focus", "states", "quiz", "card", "guide",
+            "poi", "panel", "media", "focus", "states", "quiz", "card", "guide", "touch",
         };
 
         /// <summary>Variables utilisables dans les arguments d'une action.</summary>

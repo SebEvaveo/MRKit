@@ -132,7 +132,7 @@ namespace Evaveo.MRKit.Content
     }
 
     /// <summary>
-    /// Enchaînement autonome d'un pas (<c>"auto": { "delay": 2, "after": "quizAnswered", "when": "unled" }</c>) : quand
+    /// Enchaînement autonome d'un pas (<c>"auto": { "delay": 2, "after": "quizAnswered", "if": { … }, "when": "unled" }</c>) : quand
     /// plus aucun guide ne parle, qu'aucun média ne joue et que le déclencheur <see cref="After"/> (facultatif) a eu lieu
     /// pendant le pas, on passe au pas suivant après <see cref="Delay"/> secondes. Par défaut seulement **sans présentateur**
     /// (<c>xp.lead</c> ≠ « 1 ») : avec un présentateur, c'est lui qui fait avancer.
@@ -148,6 +148,8 @@ namespace Evaveo.MRKit.Content
         /// sélectionné (touché, ou ouvert dans la visite). Vide = aucun.
         /// </summary>
         public IReadOnlyList<string> Points { get; internal set; } = new List<string>();
+        /// <summary>Condition de plus (champ <c>if</c>, ex. personne n'est en plongée) ; null = aucune.</summary>
+        public ContentCondition If { get; internal set; }
         /// <summary>Vrai : aussi quand un présentateur mène (<c>"when": "always"</c>).</summary>
         public bool Always { get; internal set; }
     }

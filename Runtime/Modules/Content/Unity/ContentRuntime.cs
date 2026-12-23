@@ -71,6 +71,9 @@ namespace Evaveo.MRKit.Content
             else Forward?.Invoke(ContentGestures.Select(entity));
         }
 
+        /// <summary>Toucher cette entité ferait quelque chose maintenant (<see cref="ScenarioRunner.Answers"/>).</summary>
+        public bool Answers(string entity) => m_Runner.Answers(entity);
+
         public void Button(string id, string entity = null)
         {
             if (CanAct) m_Runner.Button(id, entity);
