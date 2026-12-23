@@ -792,7 +792,11 @@ namespace Evaveo.MRKit.Editor
             {
                 EnsureUiShadersAlwaysIncluded();
                 var xps = DataXps();
+                // Variante avec XP embarquées : téléchargées et contrôlées avant toute écriture (une erreur arrête le build).
+                XpDataEmbedding.Clear();
+                var embedded = XpDataEmbedding.Fetch(dataUrl);
                 Directory.CreateDirectory($"{k_Generated}/Resources");
+                XpDataEmbedding.Write(embedded, $"{k_Generated}/Resources");
                 File.WriteAllText($"{k_Generated}/Resources/{XpData.StampsResource}.txt",
                     string.Join("\n", xps.Select(d => $"{d.Id}={CodeStamp(d.Id)}")), new UTF8Encoding(false));
                 // Contrat du code de l'APK (types sérialisables et leurs champs) : une XP publiée plus tard, ou passée en
@@ -815,7 +819,8 @@ namespace Evaveo.MRKit.Editor
                 if (dataUrl != null && dataUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
                     PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
                 PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.Android, ManagedStrippingLevel.Minimal);
-                report = $"APK unique : {xps.Count} XP en données ({string.Join(", ", xps.Select(d => d.Id))}), {assemblies.Count} assemblies gardées";
+                report = $"APK unique : {xps.Count} XP en données ({string.Join(", ", xps.Select(d => d.Id))}), {assemblies.Count} assemblies gardées" +
+                         (embedded.xps.Count > 0 ? $", embarquées : {string.Join(", ", embedded.xps.Select(x => $"{x.id} d{x.version}"))}" : "");
                 Debug.Log($"[XpBuild] {report}.");
             }
 
@@ -825,6 +830,7 @@ namespace Evaveo.MRKit.Editor
                 PlayerSettings.insecureHttpOption = m_Http;
                 PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.Android, m_Stripping);
                 AssetDatabase.DeleteAsset(k_Generated);
+                XpDataEmbedding.Clear();
             }
         }
 

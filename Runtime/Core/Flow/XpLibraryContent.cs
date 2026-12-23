@@ -98,6 +98,7 @@ namespace Evaveo.MRKit.Flow
                 return;
             }
             XpData.BaseUrl = config.DataUrl.Trim().TrimEnd('/');
+            XpDataEmbedded.Install();
             StartCoroutine(PlaceOnTable());
             Refresh();
         }
@@ -201,17 +202,19 @@ namespace Evaveo.MRKit.Flow
             m_Manifest = string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<XpDataManifest>(json);
             // Ancien format (un catalogue commun) : entrées sans catalogue propre, ignorées.
             m_Manifest?.xps.RemoveAll(x => x == null || string.IsNullOrEmpty(x.catalog));
+            m_Manifest = XpDataEmbedded.Merge(m_Manifest, XpDataEmbedded.Entries, Compatible);
 
             // Catalogue de chaque XP tout de suite (si possible) : il donne ce qui reste à télécharger.
             m_ToDownload.Clear();
             foreach (var entry in m_Manifest?.xps.Where(Compatible).ToList() ?? new List<XpDataEntry>())
             {
-                yield return EnsureCatalog(entry, false);
-                if (!m_Catalogs.ContainsKey(entry.id)) continue;
-                var size = Addressables.GetDownloadSizeAsync(entry.scene);
-                yield return size;
-                if (size.Status == AsyncOperationStatus.Succeeded) m_ToDownload[entry.id] = size.Result;
-                size.Release();
+                yield return Measure(entry);
+                // Hors ligne, publication plus récente connue mais pas téléchargée : la version embarquée reste jouable.
+                if (m_Online || (m_ToDownload.TryGetValue(entry.id, out var left) && left == 0)) continue;
+                if (XpDataEmbedded.Find(entry.id) is not { } mine || XpDataEmbedded.Contains(entry)) continue;
+                m_Manifest.xps[m_Manifest.xps.IndexOf(entry)] = mine;
+                m_ToDownload.Remove(entry.id);
+                yield return Measure(mine);
             }
             foreach (var entry in m_Manifest?.xps ?? new List<XpDataEntry>())
                 if (!string.IsNullOrEmpty(entry.thumbnail) && !m_Thumbnails.ContainsKey(entry.id))
@@ -230,6 +233,17 @@ namespace Evaveo.MRKit.Flow
             ShowSelected();
         }
 
+        /// <summary>Charge le catalogue de <paramref name="entry"/> et note ce qui reste à télécharger.</summary>
+        IEnumerator Measure(XpDataEntry entry)
+        {
+            yield return EnsureCatalog(entry, false);
+            if (!m_Catalogs.ContainsKey(entry.id)) yield break;
+            var size = Addressables.GetDownloadSizeAsync(entry.scene);
+            yield return size;
+            if (size.Status == AsyncOperationStatus.Succeeded) m_ToDownload[entry.id] = size.Result;
+            size.Release();
+        }
+
         // ── Détail ────────────────────────────────────────────────────────────
 
         (string Short, string Badge, MRLibraryPanel.BadgeKind Kind) State(XpDataEntry e)
@@ -237,6 +251,7 @@ namespace Evaveo.MRKit.Flow
             if (!Compatible(e)) return ("Hub à mettre à jour", "Nécessite une mise à jour du Hub", MRLibraryPanel.BadgeKind.Warning);
             if (m_BusyId == e.id) return ("Téléchargement…", "Téléchargement en cours", MRLibraryPanel.BadgeKind.Muted);
             if (!m_ToDownload.TryGetValue(e.id, out var left)) return ("État inconnu", "Catalogue indisponible", MRLibraryPanel.BadgeKind.Muted);
+            if (left == 0 && XpDataEmbedded.Contains(e)) return ("Incluse dans le Hub", "Prête : incluse dans le Hub", MRLibraryPanel.BadgeKind.Ok);
             return left == 0
                 ? ($"Sur {Device}", $"Prête : sur {Device}", MRLibraryPanel.BadgeKind.Ok)
                 : ($"À télécharger ({Mb(left)})", $"À télécharger : {Mb(left)}", MRLibraryPanel.BadgeKind.Muted);
@@ -293,7 +308,7 @@ namespace Evaveo.MRKit.Flow
                         Label = "Télécharger",
                         OnClick = () => { if (CanAct(true)) StartCoroutine(Open(e, false)); },
                     });
-                else
+                else if (!XpDataEmbedded.Contains(e))   // embarquée : dans l'APK, rien à supprimer
                     detail.Actions.Add(new MRLibraryPanel.Command
                     {
                         Label = $"Supprimer de {Device}",
@@ -447,7 +462,8 @@ namespace Evaveo.MRKit.Flow
             {
                 local = Cache.PathOf(e.catalog);
                 byte[] bytes = null;
-                if (m_Online) yield return Fetch(Url(e.catalog), m_TimeoutSeconds * 5, b => bytes = b);
+                if (XpDataEmbedded.Contains(e)) bytes = XpDataEmbedded.Catalog(e.id);
+                else if (m_Online) yield return Fetch(Url(e.catalog), m_TimeoutSeconds * 5, b => bytes = b);
                 if (bytes != null) Cache.Write(e.catalog, bytes);
                 if (!File.Exists(local)) yield break;
             }
@@ -476,7 +492,8 @@ namespace Evaveo.MRKit.Flow
         IEnumerator LoadThumbnail(XpDataEntry e)
         {
             byte[] bytes = null;
-            if (m_Online) yield return Fetch(Url(e.thumbnail), m_TimeoutSeconds, b => bytes = b);
+            if (XpDataEmbedded.Contains(e)) bytes = XpDataEmbedded.Thumbnail(e.id);
+            else if (m_Online) yield return Fetch(Url(e.thumbnail), m_TimeoutSeconds, b => bytes = b);
             if (bytes != null) Cache.Write(e.thumbnail, bytes);
             else bytes = Cache.Read(e.thumbnail);
             if (bytes == null) yield break;

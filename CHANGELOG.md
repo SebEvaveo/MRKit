@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Studio / Flow (2026-12-23) : Hub avec des XP déjà dedans : `XpBuild.BuildHubWith(id, casque, "Id1,Id2")` met dans l'APK les XP publiées sur le serveur de données (`XpDataEmbedding` au build, `XpDataEmbedded` au lancement), jouables dès l'installation et hors ligne. Une publication plus récente se télécharge comme avant. Hub ordinaire inchangé.
 - Content (2026-12-23) : `GuideBubble`, nouvelle place par défaut `AboveTable` : bulle fixe au milieu de la table, au-dessus du plateau et de la tête du guide (`m_AboveTable` à `m_AboveTableMax`), face au côté de la table le plus proche du casque au début de la réplique, sans pivoter ensuite. `Beside` et `AboveHead` restent disponibles sur le prefab ; un guide sans personnage garde la pose de son ancrage.
 - Outils (2026-12-22) : `Tools~/Check-Secrets.ps1` supprimé (contrôle des secrets avant push, trop lent).
 - Lighting (2026-12-22) : `BakedSkies.Bake` capture deux fois et garde la seconde : cuite juste après un import, la première face du ciel sortait vide ou sans ses traits de crayon.

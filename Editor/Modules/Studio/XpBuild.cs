@@ -122,6 +122,24 @@ namespace Evaveo.MRKit.Editor
             }
         }
 
+        /// <summary>
+        /// Variante de l'APK unique avec des XP déjà dedans (« Id1,Id2 »), prises sur le serveur de données telles que
+        /// publiées : jouables dès l'installation, sans réseau. Les autres restent à télécharger, et une publication plus
+        /// récente d'une XP embarquée aussi. APK <c>&lt;Id&gt;[-Pico]-Embarque-&lt;version&gt;.apk</c>, même paquet que le Hub.
+        /// </summary>
+        public static string BuildHubWith(string id, Core.Modules.XrHeadset headset, string xps)
+        {
+            var def = XpCatalog.FindDefinition(id);
+            if (def == null) return $"ERREUR aucune XP \"{id}\".";
+            if (XpSheet.MissingStudio(def) is { } noStudio) return noStudio;
+            if (def.StudioRead().Delivery != Core.Modules.XpDelivery.Host) return $"ERREUR {id} n'est pas un APK unique (Hub).";
+            var ids = (xps ?? "").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).Distinct().ToArray();
+            if (ids.Length == 0) return "ERREUR aucune XP à embarquer (ex. \"Egypte,Rome\").";
+            XpDataEmbedding.Requested = ids;
+            try { return BuildFor(id, headset); }
+            finally { XpDataEmbedding.Requested = null; }
+        }
+
         /// <summary>Pourquoi l'XP ne peut pas avoir d'APK pour ce casque (null si elle peut).</summary>
         public static string HeadsetProblem(Core.ExperienceDefinition def, Core.Modules.XrHeadset headset) =>
             headset == Core.Modules.XrHeadset.Pico && def != null && !def.Modules.Any(m => m != null && m.Enabled && m.ModuleId == "Platform.Pico")
@@ -196,7 +214,9 @@ namespace Evaveo.MRKit.Editor
                 bumped = true;
                 UnityEngine.Debug.Log($"[XpBuild] {id} : casque en v{highest.Name} (code {highest.Code}) ≥ fiche, build mis à niveau en v{version} (code {code}).");
             }
-            outputApk ??= DefaultApkPath(id, version, vr, headset);
+            outputApk ??= XpDataEmbedding.Requested == null
+                ? DefaultApkPath(id, version, vr, headset)
+                : DefaultApkPath(id, $"Embarque-{version}", vr, headset);
 
             var productName = PlayerSettings.productName;
             var appId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);

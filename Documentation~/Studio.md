@@ -21,6 +21,13 @@ Aucune (éditeur seulement).
 - `XpDataPublisher.Publish(id)` publie les bundles d'une XP pour la bibliothèque du Hub, `XpBuild.BuildDefault("Hub")`
   builde l'APK unique. Garde-fous : dépendances manquantes, catalogue qui chargerait depuis l'APK, thème cassé
   (`BrokenStyles` : `@import` introuvable) → refus.
+- **Hub avec des XP déjà dedans** (variante, 2026-12-23) : `XpBuild.BuildHubWith("Hub", XrHeadset.Pico, "Egypte,Rome")` →
+  `Builds/Hub/Hub-Pico-Embarque-<version>.apk`, même paquet que le Hub (il le remplace sur le casque). Le build prend les
+  XP **telles que publiées** sur le serveur de la fiche (`DataUrl`) : publier d'abord, builder ensuite. Refus si une XP n'est
+  pas publiée, incomplète ou incompatible avec le code. Au lancement, elles sont « Incluses dans le Hub » (rien à
+  télécharger, pas de suppression) ; les autres XP se téléchargent, et une publication plus récente d'une XP embarquée
+  aussi (hors ligne, la version embarquée reste jouable). Taille de l'APK : Hub + données (≈ 300 Mo + chaque XP).
+  Serveur de build : projet du Hub, `method` = `Evaveo.MRKit.Editor.XpBuild.BuildHubWith`, `args` = `["Hub","Pico","Id1,Id2"]`.
 - **Textes** : les tables de langues de l'XP (sous son dossier) partent dans son groupe de données à la publication ; changer un texte = republier l'XP, pas le Hub. Les locales (langues disponibles) restent dans le Hub.
 - **Compatibilité avec les Hub plus récents** : la publication écrit le contrat de ses données (`XpDataEntry.layout`,
   `TypeLayouts.ForScene` : types sérialisés et leurs champs), le Hub embarque celui de son code
