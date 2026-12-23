@@ -176,7 +176,8 @@ pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_
 
 ## Bulle de dialogue des guides (2026-12-17)
 
-- Le guide qui parle a une **bulle** au-dessus de la tête (`GuideBubble`, prefab `Resources/PF_GuideBubble`, verre du thème,
+- Le guide qui parle a une **bulle fixe au milieu de la table, au-dessus du plateau** (`m_Placement` = `AboveTable`, depuis le 2026-12-23 : en MR,
+  un panneau qui suit le regard gêne ; elle choisit un des quatre côtés de la table et sa hauteur, juste au-dessus de la tête du guide, au début de la réplique et n'en bouge plus) (`GuideBubble`, prefab `Resources/PF_GuideBubble`, verre du thème,
   classes `mr-bubble`, `mr-bubble__text`, `mr-bubble__tail`). Son texte = la clé **identifiant de la réplique** (ex.
   `GR_S01_ARC_01`) dans la table de textes du contenu, dans les 5 langues. Pas de texte : pas de bulle.
 - Le texte apparaît **au rythme de la voix** (`GuideCaption`, logique pure testée) : pages de 130 caractères au plus,
@@ -185,7 +186,7 @@ pas, Précédent / Suivant, Se taire, Fin. Un ancrage absent de la maquette (`m_
 - **Réplique écrite mais pas encore enregistrée** : la bulle reste le temps de la lire, puis la suite du scénario part
   (pas de son de remplacement).
 - Couper : `"guide": { "bubble": false }` pour un guide, `DataXpContent.m_GuideBubbles` pour l'XP ; une autre bulle :
-  `DataXpContent.m_GuideBubble`. Réglages (largeur, hauteur au-dessus de la tête, page, fondu, tournée vers le casque) sur le prefab.
+  `DataXpContent.m_GuideBubble`. Réglages (place, hauteur au-dessus de la table, largeur, page, fondu) sur le prefab.
 - Arabe : texte entier d'un coup (pas d'apparition mot à mot), UI Toolkit avec le générateur avancé.
 
 ## Guides qui désignent, points qui attirent l'œil (2026-12-14)

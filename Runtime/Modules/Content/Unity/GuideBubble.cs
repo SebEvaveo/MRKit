@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 namespace Evaveo.MRKit.Content
 {
     /// <summary>
-    /// Bulle de dialogue d'un guide : panneau UI Toolkit posé à côté de lui, à hauteur du visage et du côté de la table
-    /// (ou au-dessus de sa tête, <see cref="m_Placement"/>), au thème de la fiche, dont le texte
+    /// Bulle de dialogue d'un guide : panneau UI Toolkit fixe au milieu de la table, au-dessus du plateau (défaut), ou à
+    /// côté de lui, ou au-dessus de sa tête (<see cref="m_Placement"/>), au thème de la fiche, dont le texte
     /// apparaît au rythme de la voix (<see cref="GuideCaption"/>). Posée par <see cref="ContentGuideView"/> depuis le
     /// prefab <c>Resources/PF_GuideBubble</c> (réglages modifiables là), ou à la main sous l'ancrage d'un guide pour une
     /// place ou une taille propre à ce guide. Un guide sans personnage (voix seule) : la bulle prend la pose de son
@@ -15,10 +15,14 @@ namespace Evaveo.MRKit.Content
     [RequireComponent(typeof(UIDocument))]
     public sealed class GuideBubble : MonoBehaviour
     {
-        public enum Placement { Beside, AboveHead }
+        public enum Placement { Beside, AboveHead, AboveTable }
 
-        [Tooltip("À côté : à hauteur du visage, du côté de la table vu du casque (on la voit tout de suite). Au-dessus : au-dessus de la tête.")]
-        [SerializeField] Placement m_Placement = Placement.Beside;
+        [Tooltip("À côté : à hauteur du visage, du côté de la table vu du casque (on la voit tout de suite). Au-dessus : au-dessus de la tête. Au-dessus de la table : fixe au milieu du plateau, sans jamais pivoter avec la tête (en réalité mixte, un panneau qui suit le regard gêne).")]
+        [SerializeField] Placement m_Placement = Placement.AboveTable;
+        [Tooltip("Au-dessus de la table : hauteur minimale du bas de la bulle au-dessus du plateau (m), pour ne pas cacher la maquette.")]
+        [SerializeField, Range(0.2f, 1.5f)] float m_AboveTable = 0.7f;
+        [Tooltip("Au-dessus de la table : hauteur maximale (m). Entre les deux, la bulle se met juste au-dessus de la tête du guide vue du casque, au début de la réplique, puis ne bouge plus.")]
+        [SerializeField, Range(0.2f, 1.5f)] float m_AboveTableMax = 1.15f;
         [Tooltip("À côté : hauteur du centre de la bulle, en fraction de la taille du guide (0,8 ≈ le visage).")]
         [SerializeField, Range(0.3f, 1.1f)] float m_FaceHeight = 0.75f;
         [Tooltip("À côté : écart horizontal entre l'axe du guide et le bord de la bulle (m).")]
@@ -45,6 +49,9 @@ namespace Evaveo.MRKit.Content
         Label m_Label, m_Name;
         string m_NameText = "";
         float m_Side;
+        Quaternion m_TableFacing;    // côté de la table et hauteur, choisis une fois au début de la réplique
+        float m_TableHeight;
+        bool m_TablePoseSet;
         bool m_VoiceOnly;    // guide sans aucun rendu : la bulle est à la place de l'ancrage
         Transform m_Guide;
         GuideCaption m_Caption;
@@ -108,6 +115,7 @@ namespace Evaveo.MRKit.Content
         public void Follow(Transform guide)
         {
             Init();
+            if (guide != m_Guide) m_TablePoseSet = false;
             m_Guide = guide;
             m_LocalTop = -1f;
         }
@@ -129,6 +137,7 @@ namespace Evaveo.MRKit.Content
             m_Page = -2;
             m_Visible = -1;
             m_Goal = m_Caption == null || m_Caption.IsEmpty ? 0f : 1f;
+            if (m_Alpha <= 0f) m_TablePoseSet = false;   // bulle neuve : on regarde où est le casque
             if (m_Goal > 0f) Show(0f);
         }
 
@@ -183,6 +192,20 @@ namespace Evaveo.MRKit.Content
                 if (m_Tail != null) m_Tail.style.display = DisplayStyle.None;   // personne à désigner
                 return;
             }
+            if (m_Placement == Placement.AboveTable && TableCenter != null)
+            {
+                if (!m_TablePoseSet)
+                {
+                    var head = Camera.main != null ? Camera.main.transform.position : (Vector3?)null;
+                    m_TableFacing = SideFacing(TableCenter, head);
+                    m_TableHeight = HeightOver(TableCenter.position, m_Guide.position + Vector3.up * m_LocalTop, head, m_AboveTable, m_AboveTableMax);
+                    m_TablePoseSet = true;
+                }
+                transform.SetPositionAndRotation(TableCenter.position + Vector3.up * (m_TableHeight + height * 0.5f), m_TableFacing);
+                SetTailSide(0f);
+                if (m_Tail != null) m_Tail.style.display = DisplayStyle.None;   // le nom en tête de bulle dit qui parle
+                return;
+            }
             if (m_Tail != null) m_Tail.style.display = StyleKeyword.Null;
             var cam = Camera.main;
             if (m_Placement == Placement.Beside)
@@ -216,6 +239,36 @@ namespace Evaveo.MRKit.Content
                 if (d.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
             }
             else transform.rotation = Quaternion.LookRotation(-m_Guide.forward, Vector3.up);
+        }
+
+        /// <summary>
+        /// Orientation d'un panneau posé au milieu de la table, face au côté du plateau (un des quatre) le plus proche du
+        /// casque ; sans casque, le côté avant (-Z du plateau).
+        /// </summary>
+        internal static Quaternion SideFacing(Transform table, Vector3? head)
+        {
+            var front = table.forward;
+            front.y = 0f;
+            front = front.sqrMagnitude > 1e-6f ? front.normalized : Vector3.forward;
+            var away = head.HasValue ? table.position - head.Value : front;
+            away.y = 0f;
+            if (away.sqrMagnitude < 1e-6f) return Quaternion.LookRotation(front, Vector3.up);
+            var quarter = Mathf.Round(Vector3.SignedAngle(front, away, Vector3.up) / 90f) * 90f;
+            return Quaternion.AngleAxis(quarter, Vector3.up) * Quaternion.LookRotation(front, Vector3.up);
+        }
+
+        /// <summary>
+        /// Hauteur du bas de la bulle au-dessus de la table : juste au-dessus du haut du guide vu du casque, pour ne pas lui
+        /// cacher le visage, entre <paramref name="min"/> et <paramref name="max"/>.
+        /// </summary>
+        internal static float HeightOver(Vector3 table, Vector3 guideTop, Vector3? head, float min, float max)
+        {
+            if (!head.HasValue) return min;
+            var h = head.Value;
+            var toTable = new Vector2(table.x - h.x, table.z - h.z).magnitude;
+            var toGuide = new Vector2(guideTop.x - h.x, guideTop.z - h.z).magnitude;
+            if (toGuide <= toTable) return min;   // le guide est devant la bulle : elle ne le cache pas
+            return Mathf.Clamp(Mathf.Lerp(h.y, guideTop.y, toTable / toGuide) - table.y + 0.02f, min, Mathf.Max(min, max));
         }
 
         // Pointe en bas au centre (0), ou sur le côté gauche (-1) / droit (+1) de la bulle, vers le guide.

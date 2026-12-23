@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Content (2026-12-23) : `GuideBubble`, nouvelle place par défaut `AboveTable` : bulle fixe au milieu de la table, au-dessus du plateau et de la tête du guide (`m_AboveTable` à `m_AboveTableMax`), face au côté de la table le plus proche du casque au début de la réplique, sans pivoter ensuite. `Beside` et `AboveHead` restent disponibles sur le prefab ; un guide sans personnage garde la pose de son ancrage.
 - Outils (2026-12-22) : `Tools~/Check-Secrets.ps1` supprimé (contrôle des secrets avant push, trop lent).
 - Lighting (2026-12-22) : `BakedSkies.Bake` capture deux fois et garde la seconde : cuite juste après un import, la première face du ciel sortait vide ou sans ses traits de crayon.
 - Lighting (2026-12-22) : le contrôle « Ciel cuit » ne bloque plus un build quand seul un shader du Kit (ou un réglage d'import) a changé : il avertit. Il compare le contenu relevé à la cuisson, entrée par entrée (`BakedSkyInputs`, `BakedSky.m_BakedInputs` remplace `m_BakedHash`), donne le même résultat sur tous les postes et plateformes, et nomme ce qui a changé.

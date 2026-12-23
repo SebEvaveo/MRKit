@@ -68,7 +68,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85f7d017a9710b14281e9f33faf5249d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Evaveo.MRKit.Content.Unity::Evaveo.MRKit.Content.GuideBubble
-  m_Placement: 0
+  m_Placement: 2
+  m_AboveTable: 0.7
+  m_AboveTableMax: 1.15
   m_FaceHeight: 0.75
   m_SideGap: 0.85
   m_Width: 0.62
