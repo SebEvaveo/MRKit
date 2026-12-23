@@ -192,6 +192,108 @@ MonoBehaviour:
     m_Localized: "Aqbe\u017C"
     m_Metadata:
       m_Items: []
+  - m_Id: 13470871765680128
+    m_Localized: "Kif trid tilg\u0127ab?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040256
+    m_Localized: "M'hemmx Wi-Fi. Biex tilag\u0127bu flimkien, qabbad dan il-headset
+      mal-istess netwerk b\u0127all-o\u0127rajn."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040257
+    m_Localized: "Ilg\u0127ab ma' o\u0127rajn"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040258
+    m_Localized: "Log\u0127ba \u0121dida"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040259
+    m_Localized: "Ilg\u0127ab wa\u0127dek"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040260
+    m_Localized: "Ing\u0127aqad: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040261
+    m_Localized: 'headsets: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040262
+    m_Localized: "di\u0121\xE0 bdiet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040263
+    m_Localized: "Qed ting\u0127aqad: {0}\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040264
+    m_Localized: "Il-konnessjoni ma rnexxietx. I\u010B\u010Bekkja li l-headsets huma
+      fuq l-istess Wi-Fi, imbag\u0127ad er\u0121a' pprova."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040265
+    m_Localized: "Il-headsets l-o\u0127ra issa jistg\u0127u jing\u0127aqdu."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040266
+    m_Localized: 'Jien nmexxi s-sessjoni: iva'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040267
+    m_Localized: 'Jien nmexxi s-sessjoni: le'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040268
+    m_Localized: "Ikkan\u010Bella"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040269
+    m_Localized: "Inti fil-log\u0127ba. Dalwaqt tibda\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040270
+    m_Localized: "Il-Wi-Fi ntilef: dan il-headset m'g\u0127adux imqabbad mal-o\u0127rajn."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040271
+    m_Localized: mejda blu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040272
+    m_Localized: "mejda \u0127amra"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040273
+    m_Localized: "mejda \u0127adra"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040274
+    m_Localized: mejda safra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040275
+    m_Localized: mejda vjola
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040276
+    m_Localized: "mejda oran\u0121jo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040277
+    m_Localized: "Orjenta l-mejda: erba' miri \xAB Kantuniera \xBB jinsabu fuq il-kantunieri
+      tag\u0127ha. Oqros bir-ra\u0121\u0121 (jew miss) i\u017C-\u017Cew\u0121 kantunieri
+      tan-na\u0127a fejn qieg\u0127ed. L-o\u0127rajn iridu joqorsu l-istess tnejn."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040278
+    m_Localized: "Orjenta l-mejda: erba' miri \xAB Kantuniera \xBB jinsabu fuq il-kantunieri
+      tag\u0127ha. Oqros bir-ra\u0121\u0121 (jew miss) l-istess \u017Cew\u0121 kantunieri
+      b\u0127all-persuna li fet\u0127et il-log\u0127ba."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

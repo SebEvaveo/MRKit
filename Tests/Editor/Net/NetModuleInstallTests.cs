@@ -32,7 +32,7 @@ namespace Evaveo.MRKit.Net.Tests
             Assert.AreEqual(1, steps.Count);
             Assert.IsInstanceOf<RoleStep>(steps[0]);
             Assert.IsTrue(ctx.TryGet<ISession>(out _));
-            Assert.IsTrue(ctx.TryGet<IRoleChoice>(out _));
+            Assert.IsTrue(ctx.TryGet<IPartyMenu>(out _));
             Assert.AreEqual(1, m_Root.GetComponents<NetSessionRunner>().Length);
         }
 

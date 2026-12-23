@@ -4,16 +4,6 @@ using UnityEngine.UIElements;
 
 namespace Evaveo.MRKit.Core.Modules
 {
-    /// <summary>Choix du rôle au démarrage (module réseau) : libellés des boutons et choix.</summary>
-    public interface IRoleChoice
-    {
-        string HostLabel { get; }
-        string ParticipantLabel { get; }
-        /// <summary>Un seul rôle (fiche, réseau) : pas de présentateur, un seul bouton qui rejoint le groupe.</summary>
-        bool SingleRole { get; }
-        void Choose(NetRole role);
-    }
-
     /// <summary>Cap de la table donné en pinçant deux coins (module de colocalisation).</summary>
     public interface ICornerPicking
     {

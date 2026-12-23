@@ -7,7 +7,7 @@ namespace Evaveo.MRKit.Net
     [Serializable]
     public sealed class NetSettings
     {
-        [Tooltip("Auto: local Wi-Fi when the headset is on a network (or in the Editor), else Wi-Fi Aware.")]
+        [Tooltip("Auto: local Wi-Fi. Wi-Fi Aware only when chosen (gone from recent headsets, no list of games).")]
         public XpTransport Transport = XpTransport.Auto;
 
         [Tooltip("Participant: seconds without hearing the host before searching for a new one.")]
@@ -23,5 +23,8 @@ namespace Evaveo.MRKit.Net
 
         [Tooltip("Searching: longest random wait before taking over as host.")]
         public float MaxTakeover = 3f;
+
+        [Tooltip("TCP port of the host. 0: any free one (several headsets on one PC, tests).")]
+        public int TcpPort = LanLink.DefaultTcpPort;
     }
 }

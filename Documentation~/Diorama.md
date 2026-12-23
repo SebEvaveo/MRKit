@@ -40,7 +40,7 @@ Aucun.
 - **`OrbitClock`** (sur le plateau) : horloge commune. Durée montrée = durée de référence montrée × (durée réelle /
   durée réelle de référence) ^ exposant, séparément pour les orbites (défaut : année terrestre = 20 s) et les rotations
   sur soi (jour terrestre = 4 s) ; exposant 0,5 par défaut (Mercure / Neptune : 684 → 26). L'ordre et le sens restent
-  ceux du réel. Temps tiré de l'horloge UTC : tous les casques voient la même position sans échange réseau.
+  ceux du réel. Temps tiré de l'horloge UTC : seul, rien à échanger ; à plusieurs, l'heure est celle de l'hôte.
 - **`OrbitMotion`** (sur l'ancrage d'un astre) : révolution autour d'un centre du même parent (périodes sidérales en
   jours), rotation sur soi du corps (heures, négatif = rétrograde), rotation synchrone (`m_TidalLock`, la Lune),
   inclinaison de l'axe (fixe dans l'espace pendant l'orbite) ; `m_TiltOnly` : inclinés sans tourner (anneau). Le centre
@@ -48,7 +48,9 @@ Aucun.
   même durée que lui. Ne bouge qu'en Play.
 - **`OrbitFocusPause`** (à côté de l'horloge) : le système s'arrête (ralenti doux, `OrbitClock.Hold`) tant qu'un
   astre est visé par un rayon ou qu'une main s'en approche (`m_HandDistance`), pour pouvoir le toucher ; il repart
-  `m_ReleaseDelay` après. Chaque casque pause pour lui : après une pause, les astres ne sont plus synchronisés entre casques.
+  `m_ReleaseDelay` après. Dans une partie à plusieurs, la pause est commune
+  (`OrbitShare`, posé par le module : clés `orbit.hold.<casque>` et `orbit.pause`, heure de l'hôte) : les astres restent au
+  même endroit sur tous les casques.
 
 ## Apparition en séquence (2026-12-21)
 

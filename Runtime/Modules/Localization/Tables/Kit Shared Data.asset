@@ -191,6 +191,102 @@ MonoBehaviour:
     m_Key: kit.height.skip
     m_Metadata:
       m_Items: []
+  - m_Id: 13470871765680128
+    m_Key: kit.party.ask
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040256
+    m_Key: kit.party.offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040257
+    m_Key: kit.party.create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040258
+    m_Key: kit.party.new
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040259
+    m_Key: kit.party.solo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040260
+    m_Key: kit.party.join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040261
+    m_Key: kit.party.count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040262
+    m_Key: kit.party.started
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040263
+    m_Key: kit.party.joining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040264
+    m_Key: kit.party.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040265
+    m_Key: kit.party.lobby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040266
+    m_Key: kit.party.guide.on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040267
+    m_Key: kit.party.guide.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040268
+    m_Key: kit.party.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040269
+    m_Key: kit.party.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040270
+    m_Key: kit.party.wifilost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040271
+    m_Key: kit.party.table.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040272
+    m_Key: kit.party.table.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040273
+    m_Key: kit.party.table.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040274
+    m_Key: kit.party.table.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040275
+    m_Key: kit.party.table.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040276
+    m_Key: kit.party.table.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040277
+    m_Key: kit.corners.first.create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040278
+    m_Key: kit.corners.first.join
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

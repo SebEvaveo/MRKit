@@ -4,6 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 Une ligne par changement, rangée par module ; une rupture de contrat = version majeure.
 
 ## [Unreleased]
+- Net / Flow (2026-12-23) : menu de partie à la place du choix présentateur / participant (`IPartyMenu` remplace `IRoleChoice`) : « Jouer à plusieurs », « Rejoindre la table bleue » (casques présents, déjà commencée), « Jouer seul » ; le créateur attend les autres, choisit s'il guide la séance, puis commence. Sans Wi-Fi, le menu le dit et ne propose que « Jouer seul ». Dessiné par `XpBootstrap` : une XP publiée avant ce menu l'a avec un nouveau Hub, sans être republiée.
+- Net (2026-12-23) : parties séparées (`PartyTag`, `PartyBeacon`, `PartyBrowser`) : deux groupes sur la même XP et le même Wi-Fi ne se mélangent plus. **Les casques d'un groupe doivent avoir la même version** : un Hub d'avant ce changement ne voit pas les parties, et inversement.
+- Net (2026-12-23) : reprise de l'hôte sans retour en arrière : chaque reprise a un mandat plus élevé (`NetToken.Term`) ; celui qui guidait revient, prend l'état du groupe, puis reprend la main. Un casque isolé rejoint le groupe, jamais l'inverse (`PartyInfo.Beats`).
+- Net (2026-12-23) : transport `Auto` = Wi-Fi local, toujours. Wi-Fi Aware seulement s'il est choisi sur la fiche.
+- Net (2026-12-23) : la barre d'état dit quand le Wi-Fi est perdu, et quand la partie rejointe n'a pas encore commencé.
+- Diorama (2026-12-23) : pause des astres commune à la partie (`OrbitShare`, `OrbitPause`) : viser un astre arrête le système sur tous les casques, au même endroit. Sans session, comme avant.
 - Studio / Flow (2026-12-23) : Hub avec des XP déjà dedans : `XpBuild.BuildHubWith(id, casque, "Id1,Id2")` met dans l'APK les XP publiées sur le serveur de données (`XpDataEmbedding` au build, `XpDataEmbedded` au lancement), jouables dès l'installation et hors ligne. Une publication plus récente se télécharge comme avant. Hub ordinaire inchangé.
 - Content (2026-12-23) : `GuideBubble`, nouvelle place par défaut `AboveTable` : bulle fixe au milieu de la table, au-dessus du plateau et de la tête du guide (`m_AboveTable` à `m_AboveTableMax`), face au côté de la table le plus proche du casque au début de la réplique, sans pivoter ensuite. `Beside` et `AboveHead` restent disponibles sur le prefab ; un guide sans personnage garde la pose de son ancrage.
 - Outils (2026-12-22) : `Tools~/Check-Secrets.ps1` supprimé (contrôle des secrets avant push, trop lent).

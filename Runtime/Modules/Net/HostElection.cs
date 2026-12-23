@@ -31,7 +31,28 @@ namespace Evaveo.MRKit.Net
         public float MinTakeover { get; }
         public float MaxTakeover { get; }
 
-        public long Token { get; }
+        public long Token { get; private set; }
+
+        /// <summary>The token this headset hosts with from now on (a new one at each term, see <see cref="NetToken"/>).</summary>
+        public void Retoken(long token) => Token = NetToken.OrNew(token);
+
+        /// <summary>The link judged another host of the party stronger (<see cref="PartyInfo.Beats"/>): give way to it.</summary>
+        public NetAction Yield()
+        {
+            if (Role != NetRole.Host)
+                return NetAction.None;
+            Role = NetRole.Participant;
+            return NetAction.StartParticipant;
+        }
+
+        /// <summary>The headset that leads is back and has caught up with the host that replaced it: it hosts again.</summary>
+        public NetAction Reclaim()
+        {
+            if (Role == NetRole.Host || Role == NetRole.Solo)
+                return NetAction.None;
+            Role = NetRole.Host;
+            return NetAction.StartHost;
+        }
 
         public NetRole Role { get; private set; } = NetRole.Solo;
 

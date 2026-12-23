@@ -3,6 +3,8 @@
         <ui:Label name="title" class="mr-title" />
         <ui:Label name="step" class="mr-body" />
         <ui:VisualElement name="languages" class="mr-actions" />
+        <!-- Party menu, filled by XpBootstrap from IPartyMenu. The two buttons stay for Hubs older than it (2026-12-23):
+             this panel ships with the XP data, and they would have nothing to press. -->
         <ui:VisualElement name="roles" class="mr-actions">
             <ui:Button name="role-admin" class="mr-button mr-button--primary" />
             <ui:Button name="role-participant" class="mr-button" />

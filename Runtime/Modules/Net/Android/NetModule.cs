@@ -52,42 +52,24 @@ namespace Evaveo.MRKit.Net
             }
 
             var session = new NetSession(xpId, settings, host.Root, hooks?.Validate, hooks?.Extra);
-            var step = new RoleStep(host.Text, soloAtOnce: DesktopMode.Active);
+            var party = new PartyNet(xpId, session);
+            var sheet = ctx.TryGet<ExperienceDefinition>(out var found) ? NetConfig.Of(found) : m_Config;
+            var step = new RoleStep(host.Text, soloAtOnce: DesktopMode.Active, party, canGuide: sheet == null || !sheet.SingleRole);
             step.Chose += role =>
             {
                 if (role != NetRole.Solo)
-                    session.Start(role);
+                    session.Start(role);   // Rôle choisi sans le menu (Choose) ; sans effet si la partie tourne déjà.
             };
 
             ctx.Register<ISession>(session);
             ctx.Register<ISharedSession>(session.Shared);
             ctx.Register(session);
             ctx.Register(step);
-            var labels = ctx.TryGet<ExperienceDefinition>(out var sheet) ? NetConfig.Of(sheet) : m_Config;
-            ctx.Register<IRoleChoice>(new RoleChoice(step, labels));
+            ctx.Register<IPartyMenu>(step);
             steps.Add(step);
 
-            host.Ensure<NetSessionRunner>().Bind(session);
+            ctx.TryGet<StatusModel>(out var status);
+            host.Ensure<NetSessionRunner>().Bind(session, party, status);
         }
-    }
-
-    /// <summary><see cref="IRoleChoice"/> : libellés de la fiche (module Net, même désactivé), choix par l'étape « role ».</summary>
-    sealed class RoleChoice : IRoleChoice
-    {
-        readonly RoleStep m_Step;
-        readonly NetConfig m_Config;
-
-        public RoleChoice(RoleStep step, NetConfig config)
-        {
-            m_Step = step;
-            m_Config = config;
-        }
-
-        // Libellé de la fiche : une clé de la table du Kit (kit.role.presenter…) est traduite, un texte reste tel quel.
-        public string HostLabel => Tr(m_Config?.AdminRole.Label);
-        public string ParticipantLabel => Tr(m_Config?.ParticipantRole.Label);
-        static string Tr(string label) => string.IsNullOrEmpty(label) ? label : TextSources.Current.Get("Kit", label, label);
-        public bool SingleRole => m_Config != null && m_Config.SingleRole;
-        public void Choose(NetRole role) => m_Step.Choose(role);
     }
 }

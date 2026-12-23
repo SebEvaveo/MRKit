@@ -16,8 +16,8 @@ namespace Evaveo.MRKit.Diorama
     /// </para>
     /// <para>
     /// Pause (<see cref="Hold"/>, ex. <see cref="OrbitFocusPause"/> quand on vise un astre) : le temps ralentit puis
-    /// s'arrête, et repart de là. Chaque casque pause pour lui : après une pause, ses astres ne sont plus au même
-    /// endroit que sur les autres casques.
+    /// s'arrête, et repart de là. Dans une partie à plusieurs, <see cref="OrbitShare"/> partage l'heure et la pause
+    /// (<see cref="Share"/>) : viser un astre arrête le système pour tout le monde, au même endroit.
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
@@ -47,12 +47,40 @@ namespace Evaveo.MRKit.Diorama
 
         static readonly DateTime k_Epoch = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
+        static readonly double k_EpochSeconds = new DateTimeOffset(k_Epoch).ToUnixTimeMilliseconds() / 1000.0;
+
         public float TimeScale { get => m_TimeScale; set => m_TimeScale = value; }
 
         readonly HashSet<object> m_Holds = new HashSet<object>();
         float m_Speed = 1f;
         double m_Lost;      // secondes de temps réel retirées par les pauses
         int m_Frame = -1;
+        bool m_Shared;
+        bool m_Placed;      // m_Seconds posé sur l'heure partagée (la 1re fois : tout de suite, sans glisser)
+        long m_SharedNow;
+        OrbitPause m_Pause;
+        double m_Seconds;   // temps montré quand il est partagé
+
+        /// <summary>Vitesse de rattrapage (par seconde) du petit écart laissé par le réseau après un arrêt ou une reprise.</summary>
+        const double k_CatchUp = 4.0;
+
+        /// <summary>Durée du ralenti, en ms.</summary>
+        public long EaseMs => (long)(m_EaseSeconds * 1000f);
+
+        /// <summary>Heure partagée et pause commune, données à chaque image par <see cref="OrbitShare"/>.</summary>
+        public void Share(long nowMs, OrbitPause pause)
+        {
+            m_Shared = true;
+            m_SharedNow = nowMs;
+            m_Pause = pause;
+        }
+
+        /// <summary>Retour à l'heure et à la pause de ce casque.</summary>
+        public void Unshare()
+        {
+            m_Shared = false;
+            m_Placed = false;
+        }
 
         /// <summary>Vrai tant qu'au moins un demandeur tient le système en pause.</summary>
         public bool Held => m_Holds.Count > 0;
@@ -72,7 +100,7 @@ namespace Evaveo.MRKit.Diorama
             get
             {
                 Advance();
-                return ((DateTime.UtcNow - k_Epoch).TotalSeconds - m_Lost) * m_TimeScale;
+                return (m_Shared ? m_Seconds : (DateTime.UtcNow - k_Epoch).TotalSeconds - m_Lost) * m_TimeScale;
             }
         }
 
@@ -82,9 +110,25 @@ namespace Evaveo.MRKit.Diorama
             if (m_Frame == Time.frameCount) return;
             m_Frame = Time.frameCount;
             var dt = Time.unscaledDeltaTime;
-            var target = m_Holds.Count > 0 ? 0f : 1f;
+            var target = m_Holds.Count > 0 || (m_Shared && m_Pause.Paused) ? 0f : 1f;
             m_Speed = m_EaseSeconds <= 0f ? target : Mathf.MoveTowards(m_Speed, target, dt / m_EaseSeconds);
             m_Lost += (1f - m_Speed) * dt;
+            if (m_Shared) Follow(dt);
+        }
+
+        // Heure partagée : avance à la vitesse montrée (ralenti compris), puis glisse sur l'heure commune une fois le ralenti fini.
+        void Follow(float dt)
+        {
+            var common = m_Pause.TimeAt(m_SharedNow) / 1000.0 - k_EpochSeconds;
+            if (!m_Placed || Math.Abs(common - m_Seconds) > 5.0)
+            {
+                m_Placed = true;
+                m_Seconds = common;
+                return;
+            }
+            m_Seconds += m_Speed * dt;
+            if (m_Speed <= 0f || m_Speed >= 1f)
+                m_Seconds += (common - m_Seconds) * Math.Min(1.0, k_CatchUp * dt);
         }
 
         /// <summary>Durée montrée d'une orbite de <paramref name="realDays"/> jours (signe gardé ; 0 = immobile).</summary>

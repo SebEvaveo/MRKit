@@ -11,7 +11,7 @@ namespace Evaveo.MRKit.Flow
     /// runs their start-up steps (<see cref="StartupPipeline"/> : permissions, table, role, colocalisation, then
     /// <see cref="ContentStep"/>) and hands over to <see cref="IXpContent"/> with an <see cref="XpContext"/> that reads
     /// the modules' services. The steps' messages and exits go to the status bar (<see cref="m_StatusBar"/>); the welcome
-    /// panel keeps the role buttons, the corner pinch and, on the host, the admin panel.
+    /// panel keeps the party menu, the corner pinch and, on the host, the admin panel.
     /// <para>
     /// Les réglages de table, de réseau et de colocalisation sont sur la fiche (configs des modules), plus ici.
     /// </para>
@@ -78,7 +78,7 @@ namespace Evaveo.MRKit.Flow
         // Services of the modules, read once after Install (null when the module is not there).
         IContentAnchor m_Anchor;
         ISharedSession m_Session;
-        IRoleChoice m_Roles;
+        IPartyMenu m_Party;
         ICornerPicking m_Coloc;
         ITableHeightCheck m_Height;
         IBoardSurface m_Surface;
@@ -160,7 +160,7 @@ namespace Evaveo.MRKit.Flow
                 m_Services.Register(m_Anchor);
             }
             m_Services.TryGet(out m_Session);
-            m_Services.TryGet(out m_Roles);
+            m_Services.TryGet(out m_Party);
             m_Services.TryGet(out m_Coloc);
             m_Services.TryGet(out m_Height);
             m_Services.TryGet(out m_Surface);

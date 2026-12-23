@@ -22,7 +22,10 @@ namespace Evaveo.MRKit.Net
 
         public bool IsParticipant => Participant != null;
 
-        public bool ChosePresenter => Host != null && NetToken.IsPresenter(Host.Token);
+        /// <summary>Ce casque mène la séance quand il est hôte (posé par <c>NetSession</c>) ; null = lu sur le jeton de l'hôte.</summary>
+        public bool? Guide { get; set; }
+
+        public bool ChosePresenter => Host != null && (Guide ?? NetToken.IsPresenter(Host.Token));
 
         public ISharedStateView State => (ISharedStateView)Host?.State ?? Participant?.State;
 

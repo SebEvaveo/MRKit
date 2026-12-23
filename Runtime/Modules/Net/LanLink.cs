@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -27,7 +26,8 @@ namespace Evaveo.MRKit.Net
     /// internet needed), for headsets without Wi-Fi Aware: Horizon OS builds from late 2026 no longer
     /// declare <c>android.hardware.wifi.aware</c>.
     /// <list type="bullet">
-    /// <item>The host announces itself with a UDP broadcast beacon <c>GMLAN|service|token|tcpPort</c> every second.</item>
+    /// <item>The host announces itself with a UDP broadcast beacon every second (<see cref="PartyBeacon"/>).</item>
+    /// <item>Groups on the same network are kept apart by their <see cref="PartyTag"/>: a link only hears its own party.</item>
     /// <item>A client listens for it and connects over TCP; nobody types an IP address.</item>
     /// <item>Messages are UTF-8 text lines, as on the Aware link; the host numbers its clients 1, 2, 3..., a client sees its host as 0.</item>
     /// <item>Two hosts that hear each other: the one with the LOWER token sees <see cref="RivalHostSeen"/> and should become a
@@ -42,8 +42,6 @@ namespace Evaveo.MRKit.Net
     {
         public const int DefaultBeaconPort = 47801;
         public const int DefaultTcpPort = 47802;
-        const string k_Tag = "GMLAN";
-
         readonly string m_Service;
         readonly int m_BeaconPort;
         readonly int m_TcpPort;
@@ -53,6 +51,8 @@ namespace Evaveo.MRKit.Net
         readonly Dictionary<int, Peer> m_Peers = new();
         readonly object m_Lock = new();
         readonly long m_Token;
+        readonly PartyTag m_Party;
+        volatile bool m_Started;
 
         const int k_BeaconListenMs = 1200;   // A little over one beacon period: every host is heard once.
 
@@ -77,8 +77,11 @@ namespace Evaveo.MRKit.Net
         /// <param name="service">Only beacons with the same service name are answered (one per app).</param>
         /// <param name="log">Optional diagnostics, called on the main thread from <see cref="Pump"/>.</param>
         /// <param name="token">Host priority (higher wins when two hosts meet); random when 0.</param>
-        public LanLink(string service, int beaconPort = DefaultBeaconPort, int tcpPort = DefaultTcpPort, Action<string> log = null, long token = 0)
+        /// <param name="party">Only hosts of the same party are joined, or seen as rivals. Default: one group per service.</param>
+        public LanLink(string service, int beaconPort = DefaultBeaconPort, int tcpPort = DefaultTcpPort, Action<string> log = null, long token = 0,
+            PartyTag party = default)
         {
+            m_Party = party;
             m_Service = service;
             m_BeaconPort = beaconPort;
             m_TcpPort = tcpPort;
@@ -109,6 +112,9 @@ namespace Evaveo.MRKit.Net
         public int LivenessTimeoutMs { get; set; }
 
         public long Token => m_Token;
+
+        /// <summary>Host: told in the beacon, shown on the other headsets' menu (the creator pressed « Start »).</summary>
+        public bool Started { get => m_Started; set => m_Started = value; }
 
         public IReadOnlyCollection<int> Peers
         {
@@ -168,9 +174,7 @@ namespace Evaveo.MRKit.Net
             m_Beacon = null;
             lock (m_Lock)
             {
-                foreach (var p in m_Peers.Values)
-                    Close(p);
-                m_Peers.Clear();
+                DropPeers();
                 if (m_Host != null)
                     Close(m_Host);
                 m_Host = null;
@@ -232,9 +236,24 @@ namespace Evaveo.MRKit.Net
         /// <summary>Main thread, once per frame: flushes the diagnostics written by the socket threads.</summary>
         public void Pump()
         {
-            Interlocked.Exchange(ref m_LastPumpMs, s_Clock.ElapsedMilliseconds);
+            var now = s_Clock.ElapsedMilliseconds;
+            var last = Interlocked.Exchange(ref m_LastPumpMs, now);
+            // Back from a pause longer than the clients wait: they are all gone, even if their goodbye never got here.
+            // Counted, they would make this host look like the group to the one that took over (PartyInfo.Beats).
+            if (LivenessTimeoutMs > 0 && last >= 0 && now - last >= LivenessTimeoutMs)
+                DropPeers();
             while (m_LogQueue.TryDequeue(out var message))
                 m_Log?.Invoke(message);
+        }
+
+        void DropPeers()
+        {
+            lock (m_Lock)
+            {
+                foreach (var p in m_Peers.Values)
+                    Close(p);
+                m_Peers.Clear();
+            }
         }
 
         // ------------------------------------------------------------------ host
@@ -269,8 +288,6 @@ namespace Evaveo.MRKit.Net
         {
             using var udp = new UdpClient();
             udp.EnableBroadcast = true;
-            var payload = Encoding.UTF8.GetBytes(string.Join("|", k_Tag, m_Service,
-                m_Token.ToString(CultureInfo.InvariantCulture), ListeningPort.ToString(CultureInfo.InvariantCulture)));
             while (Alive(generation))
             {
                 if (!MainThreadAlive())
@@ -278,6 +295,10 @@ namespace Evaveo.MRKit.Net
                     Thread.Sleep(250);   // Paused app: its HostSession sends nothing, nobody should join it.
                     continue;
                 }
+                int headsets;
+                lock (m_Lock) headsets = m_Peers.Count + 1;
+                var payload = Encoding.UTF8.GetBytes(PartyBeacon.Encode(m_Service,
+                    new PartyInfo(m_Party, m_Token, ListeningPort, headsets, m_Started)));
                 foreach (var address in BroadcastAddresses())
                 {
                     try
@@ -314,7 +335,7 @@ namespace Evaveo.MRKit.Net
 
             // Searching: the best host heard so far (highest token) and when to stop listening for others.
             IPEndPoint best = null;
-            long bestToken = 0;
+            PartyInfo bestInfo = default;
             long decideAt = 0;
             udp.Client.ReceiveTimeout = 250;   // Wakes up to close the listening window even when nothing arrives.
 
@@ -341,27 +362,30 @@ namespace Evaveo.MRKit.Net
                 {
                     return;   // Socket closed by Stop().
                 }
-                if (!TryParseBeacon(Encoding.UTF8.GetString(data), out var token, out var port) || token == m_Token)
+                if (!PartyBeacon.TryParse(Encoding.UTF8.GetString(data), m_Service, out var heard) || heard.Tag.Id != m_Party.Id || heard.Token == m_Token)
                     continue;
+                var token = heard.Token;
 
                 if (State == LanState.Hosting)
                 {
-                    // The stronger host wins (as HostElection): this one, the weaker, should join it.
-                    if (token > m_Token && !RivalHostSeen)
+                    // The stronger host wins (PartyInfo.Beats): this one, the weaker, should join it.
+                    int headsets;
+                    lock (m_Lock) headsets = m_Peers.Count + 1;
+                    if (!RivalHostSeen && heard.Beats(m_Token, headsets))
                     {
                         Interlocked.Exchange(ref m_RivalToken, token);
                         RivalHostSeen = true;
-                        LogAsync($"lan: stronger host at {from.Address} (token {token} > {m_Token}): this one should join it");
+                        LogAsync($"lan: stronger host at {from.Address} (token {token}, {heard.Headsets} headsets; here {m_Token}, {headsets}): this one should join it");
                     }
                     continue;
                 }
 
-                if (State == LanState.Searching && (best == null || token > bestToken))
+                if (State == LanState.Searching && (best == null || heard.Beats(bestInfo.Token, bestInfo.Headsets)))
                 {
                     if (best == null)
                         decideAt = s_Clock.ElapsedMilliseconds + k_BeaconListenMs;
-                    best = new IPEndPoint(from.Address, port);
-                    bestToken = token;
+                    best = new IPEndPoint(from.Address, heard.Port);
+                    bestInfo = heard;
                 }
             }
         }
@@ -371,16 +395,6 @@ namespace Evaveo.MRKit.Net
         {
             var last = Interlocked.Read(ref m_LastPumpMs);
             return LivenessTimeoutMs <= 0 || last < 0 || s_Clock.ElapsedMilliseconds - last < LivenessTimeoutMs;
-        }
-
-        bool TryParseBeacon(string text, out long token, out int port)
-        {
-            token = 0;
-            port = 0;
-            var f = text.Split('|');
-            return f.Length == 4 && f[0] == k_Tag && f[1] == m_Service &&
-                   long.TryParse(f[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out token) &&
-                   int.TryParse(f[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out port);
         }
 
         void Connect(int generation, IPEndPoint host)

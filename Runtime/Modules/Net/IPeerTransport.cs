@@ -21,7 +21,7 @@ namespace Evaveo.MRKit.Net
     /// <summary>How an XP reaches the other headsets.</summary>
     public enum XpTransport
     {
-        /// <summary>Local Wi-Fi when the headset is on a network (or in the Editor), else Wi-Fi Aware.</summary>
+        /// <summary>Local Wi-Fi. (Wi-Fi Aware, once the fallback off a network, is gone from recent headsets.)</summary>
         Auto,
         LocalWifi,
         WifiAware,

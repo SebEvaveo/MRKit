@@ -112,6 +112,8 @@ namespace Evaveo.MRKit.Localization.Editor
             var kit = EnsureTable(KitLoc.KitTable, TablesDir);
             foreach (var (key, (enText, frText)) in k_KitTexts)
                 SetIfEmpty(kit, key, enText, frText);
+            foreach (var pair in Evaveo.MRKit.Core.Modules.PartyTexts.All)
+                SetIfEmpty(kit, pair.Key, pair.Value.en, pair.Value.fr);
 
             AssetDatabase.SaveAssets();
             KitLoc.Reload();

@@ -21,7 +21,7 @@ namespace Evaveo.MRKit.Net
                  "looks for a host again (the host sends every second). Also: a host paused that long stops " +
                  "announcing itself.")]
         [SerializeField] float m_HostSilenceSeconds = 4f;
-        [Tooltip("Auto : Wi-Fi local quand le casque est sur un réseau (ou dans l'Editor), sinon Wi-Fi Aware.")]
+        [Tooltip("Auto : Wi-Fi local. Wi-Fi Aware seulement s'il est choisi ici (absent des casques récents, sans liste de parties).")]
         [SerializeField] XpTransport m_Transport = XpTransport.Auto;
         [Tooltip("Recherche : attente aléatoire la plus courte avant de devenir hôte (secondes).")]
         [SerializeField] float m_MinTakeover = 1f;

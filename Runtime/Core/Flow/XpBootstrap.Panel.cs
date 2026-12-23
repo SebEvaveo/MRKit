@@ -6,7 +6,7 @@ namespace Evaveo.MRKit.Flow
 {
     /// <summary>
     /// XpBootstrap, panneau d'accueil : placement, liaison et rafraîchissement de l'UI. Les sorties des étapes
-    /// (table introuvable, colocalisation ratée…) passent par la barre d'état ; le panneau garde le choix du rôle, le
+    /// (table introuvable, colocalisation ratée…) passent par la barre d'état ; le panneau garde le menu de partie, le
     /// pincement des coins et, sur l'hôte, le panneau d'administration.
     /// </summary>
     public sealed partial class XpBootstrap
@@ -116,18 +116,6 @@ namespace Evaveo.MRKit.Flow
 
         void BindWelcome(VisualElement root)
         {
-            if (m_Roles != null && m_Roles.SingleRole)
-            {
-                // Sans présentateur : un seul bouton (libellé du premier rôle) qui rejoint le groupe ; l'hôte est élu
-                // parmi les participants et ne mène pas la séance (XpContext.ChosePresenter faux).
-                if (root.Q<Button>("role-admin") is { } admin) admin.style.display = DisplayStyle.None;
-                Bind(root, "role-participant", m_Roles.HostLabel, () => m_Roles?.Choose(NetRole.Participant));
-            }
-            else
-            {
-                Bind(root, "role-admin", m_Roles?.HostLabel, () => m_Roles?.Choose(NetRole.Host));
-                Bind(root, "role-participant", m_Roles?.ParticipantLabel, () => m_Roles?.Choose(NetRole.Participant));
-            }
             Bind(root, "corners-restart", null, () =>
             {
                 if (NeedsHeight) m_Height.Skip();
@@ -135,11 +123,6 @@ namespace Evaveo.MRKit.Flow
             });
             if (root.Q<Label>("title") is { } title)
                 title.text = m_Definition.DisplayName;
-        }
-
-        static void SetText(VisualElement root, string name, string text)
-        {
-            if (text != null && root.Q<Button>(name) is { } b && b.text != text) b.text = text;
         }
 
         static void Bind(VisualElement root, string name, string label, System.Action click)
@@ -161,20 +144,11 @@ namespace Evaveo.MRKit.Flow
             if (root.languageDirection != direction)
                 root.languageDirection = direction;
             var atRole = CurrentStepId == StartupStepIds.Role;
-            // Libellés des rôles dans la langue choisie (posés une fois au premier dessin, avant le choix de langue).
-            if (atRole && m_Roles != null)
-            {
-                if (m_Roles.SingleRole) SetText(root, "role-participant", m_Roles.HostLabel);
-                else
-                {
-                    SetText(root, "role-admin", m_Roles.HostLabel);
-                    SetText(root, "role-participant", m_Roles.ParticipantLabel);
-                }
-            }
             var choice = TextSources.Current as ILanguageChoice;
             var askLanguage = atRole && m_ChooseLanguage && !m_LanguageChosen && choice != null && choice.CanChoose;
             BuildLanguages(root, choice, askLanguage);
             Show(root, "languages", askLanguage);
+            BuildParty(root, atRole && !askLanguage);
             Show(root, "roles", atRole && !askLanguage);
             RefreshExits(root);
             Show(root, "corner-actions", NeedsCorners || NeedsHeight);
@@ -203,6 +177,132 @@ namespace Evaveo.MRKit.Flow
                 button.style.unityTextGenerator = TextGeneratorType.Advanced;
                 row.Add(button);
             }
+        }
+
+        VisualElement m_PartyRow;     // La rangée remplie, et ce qu'elle montre : refaite seulement quand ses boutons changent.
+        string m_PartyShown;
+        readonly System.Collections.Generic.List<(Button button, System.Func<string> text)> m_PartyButtons = new();
+
+        const int k_MaxPartiesShown = 4;
+
+        /// <summary>Couleur des parties, dans l'ordre de <see cref="PartyTexts.Table"/> : bleue, rouge, verte, jaune, violette, orange.</summary>
+        static readonly (Color back, Color text)[] k_PartyColors =
+        {
+            (new Color(0.16f, 0.44f, 0.86f), Color.white),
+            (new Color(0.80f, 0.20f, 0.20f), Color.white),
+            (new Color(0.13f, 0.54f, 0.27f), Color.white),
+            (new Color(0.96f, 0.79f, 0.20f), new Color(0.12f, 0.10f, 0.02f)),
+            (new Color(0.50f, 0.27f, 0.75f), Color.white),
+            (new Color(0.95f, 0.55f, 0.15f), new Color(0.14f, 0.07f, 0.01f)),
+        };
+
+        /// <summary>
+        /// Menu de partie, dans la rangée « roles » du panneau (ses boutons d'origine, présentateur et participant, sont
+        /// retirés : une XP publiée avant ce menu garde son ancien panneau). Une touche 3D perd l'appui en cours quand son
+        /// bouton est refait : les nombres qui bougent vont dans le texte du panneau, pas ici.
+        /// </summary>
+        void BuildParty(VisualElement root, bool show)
+        {
+            var row = root.Q<VisualElement>("roles");
+            if (row == null || !show || m_Party == null)
+                return;
+            var parties = m_Party.Parties;
+            var shown = new System.Text.StringBuilder().Append(m_Party.Screen).Append(m_Party.Online).Append(m_Party.CanGuide);
+            if (m_Party.Screen == PartyScreen.Choose)
+                for (var i = 0; i < parties.Count && i < k_MaxPartiesShown; i++)
+                    shown.Append('|').Append(parties[i].Id);
+            var signature = shown.ToString();
+            if (row != m_PartyRow || signature != m_PartyShown)
+            {
+                m_PartyRow = row;
+                m_PartyShown = signature;
+                m_PartyButtons.Clear();
+                row.Clear();
+                row.style.flexDirection = FlexDirection.Column;
+                row.style.alignItems = Align.Stretch;
+                FillParty(row, parties);
+            }
+            foreach (var (button, text) in m_PartyButtons)
+            {
+                var label = text();
+                if (button.text != label) button.text = label;
+            }
+        }
+
+        void FillParty(VisualElement row, System.Collections.Generic.IReadOnlyList<PartyOffer> parties)
+        {
+            switch (m_Party.Screen)
+            {
+                case PartyScreen.Choose:
+                    var count = m_Party.Online ? Mathf.Min(parties.Count, k_MaxPartiesShown) : 0;
+                    for (var i = 0; i < count; i++)
+                    {
+                        var party = parties[i];
+                        var join = PartyButton(row, () => string.Format(PartyTexts.Get("kit.party.join"), PartyTexts.Table(party.Color)),
+                            () => m_Party.Join(party.Id), false);
+                        var (back, text) = k_PartyColors[(party.Color % k_PartyColors.Length + k_PartyColors.Length) % k_PartyColors.Length];
+                        join.style.backgroundColor = back;
+                        join.style.color = text;
+                    }
+                    if (m_Party.Online)
+                        PartyButton(row, () => PartyTexts.Get(count > 0 ? "kit.party.new" : "kit.party.create"), () => m_Party.Create(), count == 0);
+                    PartyButton(row, () => PartyTexts.Get("kit.party.solo"), () => m_Party.Solo(), !m_Party.Online);
+                    break;
+                case PartyScreen.Joining:
+                    PartyButton(row, () => PartyTexts.Get("kit.party.cancel"), () => m_Party.Cancel(), false);
+                    break;
+                case PartyScreen.Lobby:
+                    PartyButton(row, () => L("kit.start"), () => m_Party.Launch(), true);
+                    if (m_Party.CanGuide)
+                        PartyButton(row, () => PartyTexts.Get(m_Party.Guide ? "kit.party.guide.on" : "kit.party.guide.off"),
+                            () => m_Party.Guide = !m_Party.Guide, false);
+                    PartyButton(row, () => PartyTexts.Get("kit.party.cancel"), () => m_Party.Cancel(), false);
+                    break;
+            }
+        }
+
+        Button PartyButton(VisualElement row, System.Func<string> text, System.Action click, bool primary)
+        {
+            var button = new Button(click) { text = text() };
+            button.AddToClassList("mr-button");
+            if (primary) button.AddToClassList("mr-button--primary");
+            button.style.unityTextGenerator = TextGeneratorType.Advanced;
+            button.style.marginRight = 0;
+            button.style.marginBottom = 16;
+            row.Add(button);
+            m_PartyButtons.Add((button, text));
+            return button;
+        }
+
+        /// <summary>Le texte du menu de partie : ce qui se passe, et combien de casques sont là.</summary>
+        string PartyMessage()
+        {
+            string Count(PartyOffer p) => string.Format(PartyTexts.Get("kit.party.count"), p.Headsets);
+            string Table(PartyOffer p)
+            {
+                var name = PartyTexts.Table(p.Color);
+                return name.Length > 0 ? char.ToUpper(name[0]) + name.Substring(1) : name;
+            }
+
+            switch (m_Party.Screen)
+            {
+                case PartyScreen.Joining:
+                    return string.Format(PartyTexts.Get("kit.party.joining"), PartyTexts.Table(m_Party.Current.Color));
+                case PartyScreen.Lobby:
+                    return $"{Table(m_Party.Current)} · {Count(m_Party.Current)}\n{PartyTexts.Get("kit.party.lobby")}";
+            }
+            if (!m_Party.Online)
+                return PartyTexts.Get("kit.party.offline");
+            if (m_Party.Problem != null)
+                return PartyTexts.Get(m_Party.Problem);
+            var lines = new System.Text.StringBuilder(PartyTexts.Get("kit.party.ask"));
+            var parties = m_Party.Parties;
+            for (var i = 0; i < parties.Count && i < k_MaxPartiesShown; i++)
+            {
+                lines.Append('\n').Append(Table(parties[i])).Append(" · ").Append(Count(parties[i]));
+                if (parties[i].Started) lines.Append(" · ").Append(PartyTexts.Get("kit.party.started"));
+            }
+            return lines.ToString();
         }
 
         string m_ExitsShown;   // Exits last drawn on the welcome panel (ids), to rebuild only on change.
@@ -260,9 +360,9 @@ namespace Evaveo.MRKit.Flow
             if (id == StartupStepIds.Role && m_ChooseLanguage && !m_LanguageChosen
                 && TextSources.Current is ILanguageChoice { CanChoose: true })
                 return L("kit.welcome.language");
-            // Rôle à choisir : la consigne dans la langue choisie (le texte de l'étape a été écrit avant le choix).
+            // Partie à choisir : la consigne dans la langue choisie (le texte de l'étape a été écrit avant le choix).
             if (id == StartupStepIds.Role && m_Pipeline != null && m_Pipeline.CurrentState == StepState.Running)
-                return L("kit.welcome.role");
+                return m_Party != null ? PartyMessage() : L("kit.welcome.role");
             return m_Pipeline != null ? m_Pipeline.StatusText : string.Empty;
         }
 
@@ -272,7 +372,7 @@ namespace Evaveo.MRKit.Flow
                 return L("anchor.look");
             if (m_Coloc.Picked != 0)
                 return L("kit.corners.second");
-            return L(m_Context.Role == NetRole.Host ? "kit.corners.first.host" : "kit.corners.first.participant");
+            return PartyTexts.Get(m_Context.Role == NetRole.Host ? "kit.corners.first.create" : "kit.corners.first.join");
         }
     }
 }

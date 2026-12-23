@@ -201,6 +201,108 @@ MonoBehaviour:
     m_Localized: Skip
     m_Metadata:
       m_Items: []
+  - m_Id: 13470871765680128
+    m_Localized: How do you want to play?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040256
+    m_Localized: No Wi-Fi. To play together, connect this headset to the same network
+      as the others.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040257
+    m_Localized: Play together
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040258
+    m_Localized: New game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040259
+    m_Localized: Play alone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040260
+    m_Localized: Join the {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040261
+    m_Localized: 'headsets: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040262
+    m_Localized: already started
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040263
+    m_Localized: "Joining the {0}\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040264
+    m_Localized: Could not join. Check that the headsets are on the same Wi-Fi, then
+      try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040265
+    m_Localized: The other headsets can now join.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040266
+    m_Localized: 'I lead the session: yes'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040267
+    m_Localized: 'I lead the session: no'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040268
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040269
+    m_Localized: "You are in. The game is about to start\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040270
+    m_Localized: 'Wi-Fi lost: this headset is no longer linked to the others.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040271
+    m_Localized: blue table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040272
+    m_Localized: red table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040273
+    m_Localized: green table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040274
+    m_Localized: yellow table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040275
+    m_Localized: purple table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040276
+    m_Localized: orange table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040277
+    m_Localized: "Orient the table: four \xAB Corner \xBB targets sit on its corners.
+      Pinch with the ray (or touch) the two corners of the edge where you stand.
+      The others must pinch the same two."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040278
+    m_Localized: "Orient the table: four \xAB Corner \xBB targets sit on its corners.
+      Pinch with the ray (or touch) the same two corners as the person who opened
+      the game."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

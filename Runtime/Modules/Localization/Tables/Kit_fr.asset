@@ -203,6 +203,108 @@ MonoBehaviour:
     m_Localized: Passer
     m_Metadata:
       m_Items: []
+  - m_Id: 13470871765680128
+    m_Localized: Comment veux-tu jouer ?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040256
+    m_Localized: "Pas de Wi-Fi. Pour jouer \xE0 plusieurs, connecte ce casque au
+      m\xEAme r\xE9seau que les autres."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040257
+    m_Localized: "Jouer \xE0 plusieurs"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040258
+    m_Localized: Nouvelle partie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040259
+    m_Localized: Jouer seul
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040260
+    m_Localized: Rejoindre la {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040261
+    m_Localized: 'casques : {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040262
+    m_Localized: "d\xE9j\xE0 commenc\xE9e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040263
+    m_Localized: "Connexion \xE0 la {0}\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040264
+    m_Localized: "Connexion impossible. V\xE9rifie que les casques sont sur le m\xEAme
+      Wi-Fi, puis r\xE9essaie."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040265
+    m_Localized: Les autres casques peuvent maintenant rejoindre.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040266
+    m_Localized: "Je guide la s\xE9ance : oui"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040267
+    m_Localized: "Je guide la s\xE9ance : non"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040268
+    m_Localized: Annuler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040269
+    m_Localized: "Tu es dans la partie. Elle va bient\xF4t commencer\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040270
+    m_Localized: "Wi-Fi perdu : ce casque n'est plus reli\xE9 aux autres."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040271
+    m_Localized: table bleue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040272
+    m_Localized: table rouge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040273
+    m_Localized: table verte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040274
+    m_Localized: table jaune
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040275
+    m_Localized: table violette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040276
+    m_Localized: table orange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040277
+    m_Localized: "Oriente la table : quatre cibles \xAB Coin \xBB sont pos\xE9es
+      sur ses coins. Pince au laser (ou touche du doigt) les deux coins du bord o\xF9
+      tu te tiens. Les autres devront pincer les deux m\xEAmes."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13470871795040278
+    m_Localized: "Oriente la table : quatre cibles \xAB Coin \xBB sont pos\xE9es
+      sur ses coins. Pince au laser (ou touche du doigt) les deux m\xEAmes coins
+      que la personne qui a ouvert la partie."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
