@@ -75,7 +75,8 @@ carte, des packs et des faits. Tous les réglages sont des champs de l'Inspector
   `m_FocusSharpness`) ; ou le zoom de la table s'il existe (`IBoardFocus`). Pendant le zoom, la maquette est **coupée à
   son emprise au repos** (globals `_GMBoardClipOn` / `_GMBoardClip`, lus par les shaders du Kit : DA Aquarelle) et les
   points hors emprise sont cachés (`m_FocusClip`, `m_FocusClipMargin`, `m_FocusClipBottom`). La croix ramène à la vue
-  d'ensemble.
+  d'ensemble, ou au zoom demandé par le scénario (action `focus` du module Content). La maquette grossit depuis son bas.
+  Une plongée (`BoardDive`) la remet d'abord au repos (`BoardRest`).
 - **Points** : `PoiPoint` du Kit (thème de la fiche, game feel, zone de touche sur toute la hauteur : voir `UI.md`),
   taille constante en monde (`m_PoiSize`), visibles aux seules époques du point.
   Posés par défaut au-dessus de ce que l'ancrage montre ; `m_PoiOnAnchor` coché : sur l'ancrage lui-même, au sol

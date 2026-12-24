@@ -23,6 +23,9 @@ namespace Evaveo.MRKit.UI
             public bool IsEmpty => string.IsNullOrWhiteSpace(Value);
         }
 
+        /// <summary>Texte de la fiche pendant un quiz : c'est la question, à lire en premier (plus grande que les réponses).</summary>
+        public const string QuestionClass = "mr-step-question";
+
         /// <summary>Un bouton de la rangée, par indice.</summary>
         public event Action<int> ActionClicked;
         /// <summary>Une réponse du quiz, par indice.</summary>
@@ -172,6 +175,7 @@ namespace Evaveo.MRKit.UI
         void ShowAreas()
         {
             if (m_Quiz != null) m_Quiz.style.display = m_QuizShown ? DisplayStyle.Flex : DisplayStyle.None;
+            m_Body?.EnableInClassList(QuestionClass, m_QuizShown);
             if (m_NoteTitle != null) m_NoteTitle.text = m_NoteTitleText;
             if (m_NoteText != null) m_NoteText.text = m_NoteBody.Trim();
             if (m_Note != null)

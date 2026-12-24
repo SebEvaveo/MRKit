@@ -98,7 +98,7 @@ namespace Evaveo.MRKit.Diorama
             {
                 double period = m_Clock.OrbitSeconds(m_OrbitDays);
                 // sens direct vu de dessus = angle croissant dans le plan XZ (x → z)
-                orbitAngle = period == 0 ? 0f : OrbitClock.Angle(t, period);
+                orbitAngle = period == 0 ? 0f : Shown(OrbitClock.Angle(t, period));
                 float a = (m_StartAngle + orbitAngle) * Mathf.Deg2Rad;
                 float r = new Vector2(m_Offset.x, m_Offset.z).magnitude;
                 transform.localPosition = CenterLocal() + new Vector3(Mathf.Cos(a) * r, m_Offset.y, Mathf.Sin(a) * r);
@@ -121,6 +121,24 @@ namespace Evaveo.MRKit.Diorama
             }
             for (int i = 0; i < m_TiltOnly.Length; i++)
                 if (m_TiltOnly[i] != null) m_TiltOnly[i].localRotation = tilt * m_TiltRest[i];
+        }
+
+        bool m_WasGathering;
+        float m_GatherFrom, m_GatherLag;   // repris à chaque changement de sens : le mouvement reste continu
+        float m_ShownAngle;
+
+        // Angle montré : celui de l'horloge, ou ramené vers la place du prefab (OrbitClock.Gather).
+        float Shown(float live)
+        {
+            var g = m_Clock.Gathered;
+            if (m_Clock.Gathering != m_WasGathering)
+            {
+                m_WasGathering = m_Clock.Gathering;
+                var now = Mathf.DeltaAngle(0f, m_ShownAngle);
+                if (m_WasGathering) m_GatherFrom = g < 0.99f ? now / (1f - g) : 0f;
+                else m_GatherLag = g > 0.01f ? Mathf.DeltaAngle(m_ShownAngle, live) / g : 0f;
+            }
+            return m_ShownAngle = g <= 0f && !m_WasGathering ? live : OrbitClock.GatheredAngle(m_WasGathering, g, live, m_GatherFrom, m_GatherLag);
         }
 
         Vector3 CenterLocal() =>

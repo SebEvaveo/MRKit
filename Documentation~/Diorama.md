@@ -51,6 +51,9 @@ Aucun.
   `m_ReleaseDelay` après. Dans une partie à plusieurs, la pause est commune
   (`OrbitShare`, posé par le module : clés `orbit.hold.<casque>` et `orbit.pause`, heure de l'hôte) : les astres restent au
   même endroit sur tous les casques.
+- **Astres rangés** (2026-12-24) : `OrbitClock.Gather(true)` fait glisser les astres sur leur orbite jusqu'à leur place du
+  prefab (`m_GatherSeconds`, 1,5 s) et les y garde ; `Gather(false)` les rend à leur course. À brancher sur un
+  `StateTarget` (« Entered ») pour les pas où il faut en toucher un : les placer bien séparés dans le prefab.
 
 ## Apparition en séquence (2026-12-21)
 

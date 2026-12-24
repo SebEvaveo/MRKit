@@ -134,6 +134,7 @@ namespace Evaveo.MRKit.Table
         void Aim(Transform marker)
         {
             var c = Content;
+            if (m_T <= 0f) Evaveo.MRKit.Core.Modules.BoardRest.Request(c);   // un zoom en cours (visite) la rend à sa place
             if (!m_HasRest || m_T <= 0f)
             {
                 m_RestPos = c.localPosition;

@@ -26,7 +26,8 @@ namespace Evaveo.MRKit.Plateau3D
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class Plateau3DVisit : MonoBehaviour, Evaveo.MRKit.Core.Modules.IPointSelection, Evaveo.MRKit.Core.Modules.IPointAttention, Evaveo.MRKit.Core.Modules.IPointFilter
+    public sealed class Plateau3DVisit : MonoBehaviour, Evaveo.MRKit.Core.Modules.IPointSelection, Evaveo.MRKit.Core.Modules.IPointAttention, Evaveo.MRKit.Core.Modules.IPointFilter,
+        Evaveo.MRKit.Core.Modules.IBoardFocus
     {
         [Header("Contenu (kit Plateau 3D, copie dans Content/ de l'XP)")]
         [Tooltip("packs/*.json, dans l'ordre du menu (3 au plus sont proposés).")]
@@ -185,6 +186,7 @@ namespace Evaveo.MRKit.Plateau3D
         Evaveo.MRKit.Core.Modules.IBoardFocus m_BoardFocus;
         Vector3 m_RestPos, m_RestScale, m_Center, m_FocusPoint;
         bool m_HasRest, m_Focused, m_Animating, m_Clipping;
+        float m_Zoom = 1f;
         Vector3 m_WindowLocal;      // centre de l'emprise au repos (bas de la maquette), repère de la racine
         Vector2 m_WindowHalf;
         static readonly int k_ClipOn = Shader.PropertyToID("_GMBoardClipOn");
@@ -244,9 +246,14 @@ namespace Evaveo.MRKit.Plateau3D
             var bt = m_Board.transform;
             m_BoardFocus = bt.GetComponentInParent<Evaveo.MRKit.Core.Modules.IBoardFocus>(true);
             if (m_BoardFocus is UnityEngine.Object o && o == null) m_BoardFocus = null;   // « faux nul » de l'Editor
+            // Pas de zoom posé sur la maquette : celui de la visite sert aussi au scénario (action « focus »).
+            if (m_BoardFocus == null && ctx?.Services != null && !ctx.Services.TryGet<Evaveo.MRKit.Core.Modules.IBoardFocus>(out _))
+                ctx.Services.Register<Evaveo.MRKit.Core.Modules.IBoardFocus>(this);
+            Evaveo.MRKit.Core.Modules.BoardRest.Requested += OnRestRequested;
             m_RestPos = bt.localPosition;
             m_RestScale = bt.localScale;
             m_HasRest = bt.parent != null;
+            m_StepTarget = null;
             m_Focused = false;
             if (m_HasRest)
             {
@@ -301,6 +308,7 @@ namespace Evaveo.MRKit.Plateau3D
 
         public void End()
         {
+            Evaveo.MRKit.Core.Modules.BoardRest.Requested -= OnRestRequested;
             Evaveo.MRKit.Core.Modules.TextSources.Changed -= OnLanguage;
             if (m_Board != null)
                 m_Board.EpochChanged -= OnEpoch;
@@ -771,24 +779,58 @@ namespace Evaveo.MRKit.Plateau3D
             if (m_Selected?.Poi != null) m_Selected.Poi.Selected = false;
             m_Selected = entry;
             if (entry?.Poi != null) entry.Poi.Selected = true;
-            if (entry?.Anchor != null && m_FocusZoom > 1.001f) Focus(entry.Anchor);
+            if (entry?.Anchor != null && m_FocusZoom > 1.001f) Focus(entry.Anchor, m_FocusZoom);
+            else if (m_StepTarget != null) Focus(m_StepTarget, m_StepZoom);
             else Unfocus(false);
+        }
+
+        // Zoom demandé par le scénario (module Content) : gardé sous un point ouvert, repris à sa fermeture.
+        Transform m_StepTarget;
+        float m_StepZoom = 1f;
+
+        void Evaveo.MRKit.Core.Modules.IBoardFocus.Focus(Transform target, double zoom)
+        {
+            if (target == null || m_Board == null) return;
+            m_StepTarget = target;
+            m_StepZoom = Mathf.Max(1f, (float)zoom);
+            if (m_Selected?.Anchor == null) Focus(target, m_StepZoom);
+        }
+
+        void Evaveo.MRKit.Core.Modules.IBoardFocus.Focus(Transform target, double zoom, Renderer shape, IReadOnlyList<BoxCollider> extensions) =>
+            ((Evaveo.MRKit.Core.Modules.IBoardFocus)this).Focus(target, zoom);
+
+        void Evaveo.MRKit.Core.Modules.IBoardFocus.ResetFocus()
+        {
+            m_StepTarget = null;
+            if (m_Selected?.Anchor == null) Unfocus(false);
+        }
+
+        // La plongée prend la maquette : la reposer tout de suite, zoom et découpe compris.
+        void OnRestRequested(Transform content)
+        {
+            if (m_BoardFocus != null || m_Board == null || content != m_Board.transform) return;
+            m_StepTarget = null;
+            Unfocus(true);
         }
 
         /// <summary>
         /// Zoom sur un ancrage : le zoom de la table s'il y en a un (<see cref="Evaveo.MRKit.Core.Modules.IBoardFocus"/>),
         /// sinon la maquette grossit autour du point, qui glisse vers le centre (<see cref="m_FocusToCenter"/>).
         /// </summary>
-        void Focus(Transform anchor)
+        void Focus(Transform anchor, float zoom)
         {
             if (m_BoardFocus != null)
             {
-                m_BoardFocus.Focus(anchor, m_FocusZoom);
+                m_BoardFocus.Focus(anchor, zoom);
                 return;
             }
             if (!m_HasRest) return;
             var bt = m_Board.transform;
             m_FocusPoint = bt.InverseTransformPoint(anchor.position);   // repère de la maquette : fixe
+            // Grossir depuis le bas de la maquette, pas depuis le point : sinon, autour d'un point en hauteur (une colline), le
+            // sol bas descend sous la table, y est coupé, et ses arbres flottent.
+            m_FocusPoint.y = (m_WindowLocal.y - m_RestPos.y) / Mathf.Max(1e-6f, m_RestScale.y);
+            m_Zoom = zoom;
             m_Focused = true;
             m_Animating = true;
         }
@@ -859,7 +901,7 @@ namespace Evaveo.MRKit.Plateau3D
             Vector3 pos, scale;
             if (m_Focused)
             {
-                scale = m_RestScale * m_FocusZoom;
+                scale = m_RestScale * m_Zoom;
                 var rest = m_RestPos + bt.localRotation * Vector3.Scale(m_RestScale, m_FocusPoint);
                 var goal = Vector3.Lerp(rest, new Vector3(m_Center.x, rest.y, m_Center.z), m_FocusToCenter);
                 pos = goal - bt.localRotation * Vector3.Scale(scale, m_FocusPoint);

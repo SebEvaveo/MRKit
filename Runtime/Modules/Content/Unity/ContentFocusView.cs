@@ -13,7 +13,7 @@ namespace Evaveo.MRKit.Content
     public sealed class ContentFocusView : IDisposable
     {
         readonly ContentRuntime m_Runtime;
-        readonly IBoardFocus m_Focus;
+        IBoardFocus m_Focus;
         readonly float m_Step;
         readonly Transform m_Board;
         string m_Applied = "";
@@ -31,6 +31,16 @@ namespace Evaveo.MRKit.Content
         }
 
         public bool HasZoom => m_Focus != null;
+
+        /// <summary>Zoom fourni plus tard par un autre module (service <see cref="IBoardFocus"/>, la visite Plateau 3D) quand la
+        /// maquette n'en porte pas : l'état en cours est appliqué tout de suite.</summary>
+        public void Bind(IBoardFocus focus)
+        {
+            if (m_Focus != null || focus == null) return;
+            m_Focus = focus;
+            m_Applied = "|0";   // rien de demandé pour l'instant : ne pas remettre à plat un zoom de la visite
+            Apply();
+        }
 
         void OnChanged(string key, string value)
         {

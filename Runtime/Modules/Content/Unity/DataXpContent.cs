@@ -246,6 +246,13 @@ namespace Evaveo.MRKit.Content
             m_PointSource.PointSelected += OnPointSelected;
         }
 
+        /// <summary>Maquette sans zoom à elle : celui d'un autre module (visite Plateau 3D) sert à l'action <c>focus</c>.</summary>
+        void HookFocus()
+        {
+            if (m_FocusView == null || m_FocusView.HasZoom || m_Ctx?.Services == null) return;
+            if (m_Ctx.Services.TryGet<IBoardFocus>(out var focus)) m_FocusView.Bind(focus);
+        }
+
         /// <summary>
         /// Points qui attirent l'œil (à voir dans le pas, désignés par un guide) : effet posé sur les points du contenu
         /// et sur ceux d'un autre module (<c>IPointAttention</c>, la visite Plateau 3D).
@@ -320,6 +327,7 @@ namespace Evaveo.MRKit.Content
         {
             if (Runtime == null) return;
             HookPointSource();
+            HookFocus();
             Runtime.Tick();
             m_GuideView?.Tick();
             m_PromptView?.Tick();

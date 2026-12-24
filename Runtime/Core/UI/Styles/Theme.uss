@@ -638,6 +638,14 @@
     color: var(--mr-text-soft);
 }
 
+/* Quiz : le texte de la fiche est la question. Deux classes : passe devant .mr-body d'un thème d'XP. */
+.mr-body.mr-step-question {
+    font-size: 54px;
+    -unity-font-style: bold;
+    color: var(--mr-text);
+    margin-bottom: 36px;
+}
+
 /* Quiz: the answers take the place of the video. */
 /* Jamais comprimé : la fiche grandit avec l'explication (MRPanelColliders), qui ne passe plus sous les réponses. */
 .mr-step-quiz {

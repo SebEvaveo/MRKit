@@ -45,6 +45,10 @@ namespace Evaveo.MRKit.Diorama
         [Tooltip("Durée (secondes) du ralenti jusqu'à l'arrêt, et de la reprise, quand le système est mis en pause.")]
         [Range(0f, 2f)] [SerializeField] float m_EaseSeconds = 0.35f;
 
+        [Header("Rangement")]
+        [Tooltip("Durée (secondes) pour ramener chaque astre à sa place du prefab (Gather), et pour repartir.")]
+        [Range(0f, 5f)] [SerializeField] float m_GatherSeconds = 1.5f;
+
         static readonly DateTime k_Epoch = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         static readonly double k_EpochSeconds = new DateTimeOffset(k_Epoch).ToUnixTimeMilliseconds() / 1000.0;
@@ -94,6 +98,28 @@ namespace Evaveo.MRKit.Diorama
             else m_Holds.Remove(owner);
         }
 
+        /// <summary>
+        /// Range les astres : chacun glisse sur son orbite jusqu'à sa place du prefab et y reste (il tourne toujours sur lui-même),
+        /// puis repart vers sa position du moment. Pour demander de toucher un astre : tous arrêtés, bien séparés, à la
+        /// même place sur tous les casques. À brancher sur un état du contenu (<c>StateTarget</c>, <c>Entered</c>).
+        /// </summary>
+        public void Gather(bool gather) => Gathering = gather;
+
+        /// <summary>Les astres sont rangés ou en train de l'être.</summary>
+        public bool Gathering { get; private set; }
+
+        /// <summary>0 = chaque astre à sa position du moment, 1 = tous à leur place du prefab.</summary>
+        public float Gathered { get { Advance(); return Mathf.SmoothStep(0f, 1f, m_Gathered); } }
+
+        float m_Gathered;
+
+        /// <summary>
+        /// Angle d'orbite montré (degrés, 0 = place du prefab) pendant le rangement. <paramref name="from"/> : angle au dernier
+        /// changement de sens, <paramref name="lag"/> : retard sur l'angle vrai à ce moment, ramenés à 0.
+        /// </summary>
+        public static float GatheredAngle(bool gathering, float gathered, float live, float from, float lag) =>
+            gathering ? from * (1f - gathered) : live - lag * gathered;
+
         /// <summary>Temps du système, en secondes (le même sur tous les casques tant que personne n'a mis en pause).</summary>
         public double Now
         {
@@ -114,6 +140,7 @@ namespace Evaveo.MRKit.Diorama
             m_Speed = m_EaseSeconds <= 0f ? target : Mathf.MoveTowards(m_Speed, target, dt / m_EaseSeconds);
             m_Lost += (1f - m_Speed) * dt;
             if (m_Shared) Follow(dt);
+            m_Gathered = m_GatherSeconds <= 0f ? (Gathering ? 1f : 0f) : Mathf.MoveTowards(m_Gathered, Gathering ? 1f : 0f, dt / m_GatherSeconds);
         }
 
         // Heure partagée : avance à la vitesse montrée (ralenti compris), puis glisse sur l'heure commune une fois le ralenti fini.
