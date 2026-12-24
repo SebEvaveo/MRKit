@@ -127,7 +127,9 @@ namespace Evaveo.MRKit.Editor
         /// publiées : jouables dès l'installation, sans réseau. Les autres restent à télécharger, et une publication plus
         /// récente d'une XP embarquée aussi. APK <c>&lt;Id&gt;[-Pico]-Embarque-&lt;version&gt;.apk</c>, même paquet que le Hub.
         /// </summary>
-        public static string BuildHubWith(string id, Core.Modules.XrHeadset headset, string xps)
+        /// <param name="local">Vrai : prend les XP publiées sur ce PC (<c>Builds/XpData</c>) au lieu du serveur de données
+        /// (serveur éteint, essai avant mise en ligne). Le Hub garde l'adresse du serveur pour les suivantes.</param>
+        public static string BuildHubWith(string id, Core.Modules.XrHeadset headset, string xps, bool local = false)
         {
             var def = XpCatalog.FindDefinition(id);
             if (def == null) return $"ERREUR aucune XP \"{id}\".";
@@ -136,8 +138,9 @@ namespace Evaveo.MRKit.Editor
             var ids = (xps ?? "").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).Distinct().ToArray();
             if (ids.Length == 0) return "ERREUR aucune XP à embarquer (ex. \"Egypte,Rome\").";
             XpDataEmbedding.Requested = ids;
+            XpDataEmbedding.Source = local ? new Uri(Path.GetFullPath(XpDataPublisher.OutputRoot)).AbsoluteUri : null;
             try { return BuildFor(id, headset); }
-            finally { XpDataEmbedding.Requested = null; }
+            finally { XpDataEmbedding.Requested = null; XpDataEmbedding.Source = null; }
         }
 
         /// <summary>Pourquoi l'XP ne peut pas avoir d'APK pour ce casque (null si elle peut).</summary>
@@ -183,8 +186,13 @@ namespace Evaveo.MRKit.Editor
             if (XpDataPublisher.BrokenStyles(def, scenePath) is { Count: > 0 } brokenStyles)
                 return $"ERREUR {id} : thème cassé\n  - " + string.Join("\n  - ", brokenStyles);
             if (vr &&!File.Exists(VrShellScene)) return $"ERREUR scène {VrShellScene} absente.";
+            // XP embarquées depuis ce PC : le Hub n'est pas vide sans serveur, une adresse muette n'est qu'un avertissement.
+            var serverSilent = "";
             if (def.StudioRead().Delivery == Core.Modules.XpDelivery.Host && DataUrlProblem(def.StudioRead().DataUrl) is { } dataProblem)
-                return $"ERREUR {id} : {dataProblem}";
+            {
+                if (XpDataEmbedding.Source == null || string.IsNullOrWhiteSpace(def.StudioRead().DataUrl)) return $"ERREUR {id} : {dataProblem}";
+                serverSilent = $" ATTENTION {def.StudioRead().DataUrl} ne répond pas : seules les XP embarquées sont jouables d'ici là.";
+            }
             var headset = def.StudioRead().Headset;
             if (headset == Core.Modules.XrHeadset.Pico && !def.Modules.Any(m => m != null && m.Enabled && m.ModuleId == "Platform.Pico"))
                 return $"ERREUR fiche {id} pour PICO sans le module Platform.Pico (scan de pièce, autorisation SPATIAL_DATA) : XpCli.AddModule(\"{id}\", \"Platform.Pico\").";
@@ -303,7 +311,7 @@ namespace Evaveo.MRKit.Editor
                 }
                 EditorPrefs.SetString(LastApkKey(id, headset), Path.GetFullPath(outputApk));
                 if (run) installAfter = outputApk;
-                return record.Message = $"OK {(headset == Core.Modules.XrHeadset.Pico ? "PICO " : "")}{(vr ? "VR complète " : "")}{outputApk} — v{version} (code {code}), {record.ApkBytes / (1024 * 1024)} Mo.";
+                return record.Message = $"OK {(headset == Core.Modules.XrHeadset.Pico ? "PICO " : "")}{(vr ? "VR complète " : "")}{outputApk} — v{version} (code {code}), {record.ApkBytes / (1024 * 1024)} Mo.{serverSilent}";
             }
             catch (Exception e)
             {

@@ -24,13 +24,16 @@ namespace Evaveo.MRKit.Editor
         /// <summary>XP demandées pour le build en cours ; null = Hub ordinaire.</summary>
         public static string[] Requested;
 
+        /// <summary>D'où prendre les XP demandées ; null = serveur de données de la fiche.</summary>
+        public static string Source;
+
         /// <summary>Télécharge et contrôle les XP demandées ; index vide sans demande. Lève une exception si l'une manque.</summary>
         public static XpDataEmbedded.Index Fetch(string dataUrl)
         {
             var index = new XpDataEmbedded.Index();
             if (Requested == null || Requested.Length == 0) return index;
             var platform = EditorUserBuildSettings.activeBuildTarget.ToString();
-            var root = $"{dataUrl.Trim().TrimEnd('/')}/{platform}";
+            var root = $"{(Source ?? dataUrl).Trim().TrimEnd('/')}/{platform}";
             if (Directory.Exists(k_Download)) Directory.Delete(k_Download, true);
             using var web = new WebClient();
             var manifest = JsonUtility.FromJson<XpDataManifest>(Encoding.UTF8.GetString(web.DownloadData($"{root}/{XpData.ManifestFile}")));

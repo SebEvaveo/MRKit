@@ -27,6 +27,8 @@ Aucune (éditeur seulement).
   pas publiée, incomplète ou incompatible avec le code. Au lancement, elles sont « Incluses dans le Hub » (rien à
   télécharger, pas de suppression) ; les autres XP se téléchargent, et une publication plus récente d'une XP embarquée
   aussi (hors ligne, la version embarquée reste jouable). Taille de l'APK : Hub + données (≈ 300 Mo + chaque XP).
+  Serveur éteint : dernier paramètre `local` à `true` = XP publiées sur ce PC (`Builds/XpData`) ; leur numéro doit dépasser
+  celui du serveur (`XpDataPublisher.Publish(id, numéro)`), sinon le Hub en ligne préfère celle du serveur.
   Serveur de build : projet du Hub, `method` = `Evaveo.MRKit.Editor.XpBuild.BuildHubWith`, `args` = `["Hub","Pico","Id1,Id2"]`.
 - **Textes** : les tables de langues de l'XP (sous son dossier) partent dans son groupe de données à la publication ; changer un texte = republier l'XP, pas le Hub. Les locales (langues disponibles) restent dans le Hub.
 - **Compatibilité avec les Hub plus récents** : la publication écrit le contrat de ses données (`XpDataEntry.layout`,
