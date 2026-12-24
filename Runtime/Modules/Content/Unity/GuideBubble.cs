@@ -82,6 +82,10 @@ namespace Evaveo.MRKit.Content
         const float TurnedAway = 65f, TurnedSeconds = 1f;
         /// <summary>Le visiteur s'est levé ou assis (m, secondes) : la bulle glisse à sa nouvelle hauteur. Se pencher un instant ne compte pas.</summary>
         const float StoodUp = 0.2f, StoodSeconds = 1.5f;
+        /// <summary>Un objet de la maquette passe devant la bulle : elle monte au-dessus de lui, au plus à cette hauteur (m) au-dessus des yeux.</summary>
+        const float MaxOverEyes = 0.2f;
+        /// <summary>Tailles (m) des objets qui comptent : ni poussières ni décor (ciel, personnages) ; intervalle de contrôle (s).</summary>
+        const float SmallestHiding = 0.05f, LargestHiding = 0.9f, HidingEvery = 1f;
 
         VisualElement m_Choices;
         Button m_Skip;
@@ -89,6 +93,8 @@ namespace Evaveo.MRKit.Content
         string[] m_ChoiceTexts = System.Array.Empty<string>();
         string m_ChoicesBuilt;
         bool m_CanSkip, m_Moving, m_PanelBelow;
+        static readonly System.Collections.Generic.List<Renderer> s_Renderers = new System.Collections.Generic.List<Renderer>();
+        float m_NextHidingCheck;
         float m_AwaySince = -1f, m_StoodSince = -1f, m_EyesAt;
 
         /// <summary>Une réponse de la bulle a été touchée (index dans <see cref="SetPrompt"/>).</summary>
@@ -360,10 +366,17 @@ namespace Evaveo.MRKit.Content
                 if (m_MeasureAt >= 0 && Time.frameCount >= m_MeasureAt)
                 {
                     m_MeasureAt = -1;
-                    m_TableGoal = TableHeightNow(scale);
-                    m_SlideFrom = m_TableHeight;
-                    m_SlideAt = m_Alpha > 0.5f && m_SlideSeconds > 0f ? Time.time : -1f;   // à peine visible : tout de suite à sa place
-                    if (m_SlideAt < 0f) m_TableHeight = m_TableGoal;
+                    SlideTo(TableHeightNow(scale));
+                }
+                else if (m_Goal > 0f && Time.time >= m_NextHidingCheck)
+                {
+                    // Un objet grandit ou arrive après la question (planète en grand) : la bulle monte, elle ne redescend pas sous le doigt.
+                    m_NextHidingCheck = Time.time + HidingEvery;
+                    if (Head is { } eyes)
+                    {
+                        var over = OverModel(eyes, m_TableGoal, CardHeight(scale), eyes.y + MaxOverEyes - TableCenter.position.y);
+                        if (over > m_TableGoal + 0.02f) SlideTo(over);
+                    }
                 }
                 if (m_SlideAt >= 0f)
                 {
@@ -430,6 +443,61 @@ namespace Evaveo.MRKit.Content
 
         static Vector3? Head => Camera.main != null ? Camera.main.transform.position : (Vector3?)null;
 
+        void SlideTo(float height)
+        {
+            m_TableGoal = height;
+            m_SlideFrom = m_TableHeight;
+            m_SlideAt = m_Alpha > 0.5f && m_SlideSeconds > 0f ? Time.time : -1f;   // à peine visible : tout de suite à sa place
+            if (m_SlideAt < 0f) m_TableHeight = height;
+            m_NextHidingCheck = Time.time + HidingEvery;
+        }
+
+        // Carte en mètres ; NaN avant la première mise en page.
+        float CardHeight(float scale) => m_Box != null && m_Box.layout.height > 0f ? m_Box.layout.height / 100f * scale : 0.25f;
+
+        // Hauteur du bas de la bulle pour qu'aucun objet de la maquette ne passe devant elle.
+        float OverModel(Vector3 head, float bottom, float card, float highest)
+        {
+            TableCenter.GetComponentsInChildren(false, s_Renderers);
+            for (var pass = 0; pass < 3; pass++)   // monter peut mettre un autre objet devant
+            {
+                var before = bottom;
+                foreach (var r in s_Renderers)
+                {
+                    if (!r.enabled || !(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
+                    var b = r.bounds;
+                    var size = Mathf.Max(b.size.x, b.size.y, b.size.z);
+                    if (size < SmallestHiding || size > LargestHiding) continue;
+                    var over = OverObject(TableCenter.position, head, b, m_Width * 0.5f, bottom, card);
+                    if (over <= highest) bottom = Mathf.Max(bottom, over);   // trop haut pour passer au-dessus : tant pis, on reste à hauteur des yeux
+                }
+                if (bottom <= before) break;
+            }
+            s_Renderers.Clear();
+            return bottom;
+        }
+
+        /// <summary>
+        /// Hauteur du bas de la bulle (au milieu de la table, au-dessus d'elle) pour voir toute la carte par-dessus un objet ;
+        /// <paramref name="bottom"/> s'il est derrière, à côté, dessous ou au-dessus.
+        /// </summary>
+        internal static float OverObject(Vector3 table, Vector3 head, Bounds thing, float halfWidth, float bottom, float card)
+        {
+            var toTable = new Vector2(table.x - head.x, table.z - head.z);
+            var distance = toTable.magnitude;
+            if (distance < 0.1f) return bottom;
+            var dir = toTable / distance;
+            var to = new Vector2(thing.center.x - head.x, thing.center.z - head.z);
+            var along = Vector2.Dot(to, dir);
+            var radius = Mathf.Max(thing.extents.x, thing.extents.z);
+            if (along < 0.1f || along - radius > distance) return bottom;   // derrière le visiteur, ou derrière la bulle
+            var k = distance / along;
+            if ((Mathf.Abs(to.x * dir.y - to.y * dir.x) - radius) * k > halfWidth) return bottom;
+            var top = head.y + (thing.max.y - head.y) * k - table.y;
+            var low = head.y + (thing.min.y - head.y) * k - table.y;
+            return top <= bottom || low >= bottom + card ? bottom : top + 0.02f;
+        }
+
         // Hauteur du bas de la bulle, choisie une fois (nouvelle bulle, consigne ou réponses qui changent, visiteur levé ou assis), jamais suivie.
         float TableHeightNow(float scale)
         {
@@ -437,8 +505,9 @@ namespace Evaveo.MRKit.Content
             var head = Head;
             m_EyesAt = head?.y ?? 0f;
             m_StoodSince = -1f;
-            var card = m_Box != null && m_Box.layout.height > 0f ? m_Box.layout.height / 100f * scale : 0.25f;   // NaN avant la première mise en page
+            var card = CardHeight(scale);
             var eyes = AtEyes(table.y, head, card, m_BelowEyes, PanelBelow ? m_AboveTable : m_EyesFloor, m_AboveTable);
+            if (head.HasValue) eyes = OverModel(head.Value, eyes, card, head.Value.y + MaxOverEyes - table.y);   // jamais derrière un objet
             if (m_ChoiceTexts.Length > 0) return eyes;   // on lit et on touche : les yeux d'abord, même devant un guide
             var min = Mathf.Min(m_AboveTable, eyes);
             return m_Guide == null || m_VoiceOnly ? min

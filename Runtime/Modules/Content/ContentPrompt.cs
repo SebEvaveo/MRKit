@@ -15,6 +15,10 @@ namespace Evaveo.MRKit.Content
         string m_Auto;
         bool m_Leaving;
 
+        /// <summary>Le pas attend un geste du visiteur (il a une relance) : sa consigne reste affichée tant qu'il cherche.</summary>
+        public static bool Waits(ContentDocument doc, IContentState state) =>
+            doc?.Scenario?.FindStep(state.Get(ContentKeys.Step))?.Remind != null;
+
         /// <summary>
         /// Clé de la consigne à montrer, null sinon : rien pendant un quiz ou une vidéo 360 (ils ont leur propre affichage),
         /// ni quand la suite part aussitôt. Une consigne déjà lue à l'écran (<paramref name="onScreen"/>) reste jusqu'au bout du compte à rebours.

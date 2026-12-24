@@ -53,6 +53,16 @@ namespace Evaveo.MRKit.Content.Tests
         }
 
         [Test]
+        public void AStepWithAReminderKeepsItsHint()
+        {
+            Assert.IsFalse(ContentPrompt.Waits(m_Doc, m_State));
+            var doc = ContentLoader.Load(Json.Replace(@"""id"": ""slow"",", @"""id"": ""slow"", ""remind"": { ""after"": 20, ""do"": [ { ""do"": ""stopSay"" } ] },")).Document;
+            var runner = new ScenarioRunner(doc, m_State);
+            runner.GoToStep("slow");
+            Assert.IsTrue(ContentPrompt.Waits(doc, m_State));
+        }
+
+        [Test]
         public void AnOpenQuizHidesTheHint()
         {
             Assert.AreEqual("h.ask", Hint());

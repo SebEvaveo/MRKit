@@ -31,7 +31,10 @@ namespace Evaveo.MRKit.Content
         float m_HintSince;
         bool m_HintGone;
 
-        /// <summary>Une consigne sans réponse à toucher s'efface après ce délai (s) : elle ne reste pas devant la maquette.</summary>
+        /// <summary>
+        /// Une consigne sans réponse à toucher s'efface après ce délai (s) : elle ne reste pas devant la maquette. Pas celle
+        /// d'un pas qui attend un geste (<see cref="ContentPrompt.Waits"/>, ex. une devinette) : on doit pouvoir la relire.
+        /// </summary>
         public float HintSeconds = 10f;
 
         /// <param name="canAct">Les gestes de ce casque comptent (il a la main, ou ils partent à l'hôte).</param>
@@ -70,7 +73,7 @@ namespace Evaveo.MRKit.Content
             m_Choices = ContentPrompt.Choices(m_Controls, state, m_Presenter(), m_CanAct(), role);
             m_Bubble.PanelBelow = !string.IsNullOrEmpty(state.Get(ContentKeys.Quiz));
             var age = Time.time - m_HintSince;
-            if (m_Choices.Count == 0 && age > HintSeconds) m_HintGone = true;
+            if (m_Choices.Count == 0 && age > HintSeconds && !ContentPrompt.Waits(m_Runtime.Document, state)) m_HintGone = true;
             var text = hint != null && age >= k_Settle && !m_HintGone ? hint : null;
             m_OnScreen = text;
             var signature = text + "#" + string.Join("|", m_Choices.ConvertAll(c => c.Id + ":" + c.Label));

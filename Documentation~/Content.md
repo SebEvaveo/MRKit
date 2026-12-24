@@ -200,8 +200,8 @@ Règle : **on répond là où on regarde**. La barre est un secours, pas le chem
   sur les réponses et sur le geste attendu, pas sur la navigation ni sur une action facultative qui resterait affichée.
 - Hauteur (2026-12-24) : dès qu'il y a des réponses, la bulle se centre 5 cm sous les yeux du visiteur (`m_BelowEyes`), même devant un guide,
   jamais à moins de 30 cm du plateau (`m_EyesFloor`) ni sur un quiz ouvert. Yeux mesurés quand la consigne ou les réponses changent, et si le visiteur se lève ou s'assoit
-  (20 cm pendant 1,5 s) : elle ne suit pas la tête.
-- Consigne (`hints`) : montrée dans la bulle après la voix ; elle s'efface après `DataXpContent.m_BubbleHintSeconds` (10 s) s'il
+  (20 cm pendant 1,5 s) : elle ne suit pas la tête. Un objet de la maquette la cacherait : elle monte juste au-dessus de lui.
+- Consigne (`hints`) : montrée dans la bulle après la voix ; elle s'efface après `DataXpContent.m_BubbleHintSeconds` (10 s), sauf dans un pas avec `remind` (il attend un geste), s'il
   n'y a rien à toucher dans la bulle. Rien pendant un quiz ou une vidéo 360, ni quand le pas enchaîne en moins de 2,5 s.
 - Toucher le texte pendant une voix (signe « » ») : la réplique se termine maintenant, le scénario suit son cours (`lineEnd`, file, `auto`).
 - Écrire un pas : la voix ou la réponse fait avancer (`auto`), jamais un « Suivant » obligatoire ; après un quiz, `auto.delay` = le temps de lire

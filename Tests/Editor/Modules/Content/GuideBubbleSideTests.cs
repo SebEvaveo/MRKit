@@ -61,5 +61,21 @@ namespace Evaveo.MRKit.Content.Tests
         [Test]
         public void WithoutHeadsetAnswersKeepTheDefaultHeight() =>
             Assert.AreEqual(0.7f, GuideBubble.AtEyes(0.75f, null, 0.4f, 0.05f, 0.3f, 0.7f), 1e-4f);
+
+        static float Over(Vector3 center, float size, float bottom = 0.45f) =>
+            GuideBubble.OverObject(Vector3.zero, new Vector3(0f, 0.57f, -1.2f), new Bounds(center, Vector3.one * size), 0.31f, bottom, 0.2f);
+
+        [Test]
+        public void AnswersRiseAboveABigPlanetInFront() =>
+            Assert.AreEqual(0.62f, Over(new Vector3(0f, 0.45f, 0f), 0.3f), 1e-3f);
+
+        [Test]
+        public void ThingsBehindBesideBelowOrAboveDoNotMoveTheAnswers()
+        {
+            Assert.AreEqual(0.45f, Over(new Vector3(0f, 0.45f, 0.5f), 0.3f), 1e-4f, "derrière");
+            Assert.AreEqual(0.45f, Over(new Vector3(0.7f, 0.45f, 0f), 0.3f), 1e-4f, "à côté");
+            Assert.AreEqual(0.45f, Over(new Vector3(0f, 0.1f, 0f), 0.2f), 1e-4f, "dessous");
+            Assert.AreEqual(0.45f, Over(new Vector3(0f, 1.0f, 0f), 0.2f), 1e-4f, "au-dessus");
+        }
     }
 }
