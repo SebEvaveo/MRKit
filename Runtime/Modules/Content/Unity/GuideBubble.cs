@@ -24,10 +24,16 @@ namespace Evaveo.MRKit.Content
 
         [Tooltip("À côté : à hauteur du visage, du côté de la table vu du casque (on la voit tout de suite). Au-dessus : au-dessus de la tête. Au-dessus de la table : fixe au milieu du plateau, sans jamais pivoter avec la tête (en réalité mixte, un panneau qui suit le regard gêne).")]
         [SerializeField] Placement m_Placement = Placement.AboveTable;
-        [Tooltip("Au-dessus de la table : hauteur minimale du bas de la bulle au-dessus du plateau (m), pour ne pas cacher la maquette.")]
+        [Tooltip("Au-dessus de la table : hauteur du bas de la bulle au-dessus du plateau (m) pendant une voix, pour ne pas cacher la maquette. Un visiteur dont les yeux sont plus bas (assis, enfant) l'a plus bas.")]
         [SerializeField, Range(0.2f, 1.5f)] float m_AboveTable = 0.7f;
         [Tooltip("Au-dessus de la table : hauteur maximale (m). Entre les deux, la bulle se met juste au-dessus de la tête du guide vue du casque, au début de la réplique, puis ne bouge plus.")]
         [SerializeField, Range(0.2f, 1.5f)] float m_AboveTableMax = 1.15f;
+        [Tooltip("Réponses à toucher : la bulle entière est centrée à cette hauteur sous les yeux du visiteur (m).")]
+        [SerializeField, Range(0f, 0.4f)] float m_BelowEyes = 0.05f;
+        [Tooltip("La bulle calée sur les yeux ne descend jamais plus bas que cette hauteur au-dessus du plateau (m).")]
+        [SerializeField, Range(0.05f, 1f)] float m_EyesFloor = 0.3f;
+        [Tooltip("Durée du glissement vers la nouvelle hauteur quand des réponses arrivent ou s'en vont (s).")]
+        [SerializeField, Range(0f, 1f)] float m_SlideSeconds = 0.35f;
         [Tooltip("À côté : hauteur du centre de la bulle, en fraction de la taille du guide (0,8 ≈ le visage).")]
         [SerializeField, Range(0.3f, 1.1f)] float m_FaceHeight = 0.75f;
         [Tooltip("À côté : écart horizontal entre l'axe du guide et le bord de la bulle (m).")]
@@ -57,8 +63,9 @@ namespace Evaveo.MRKit.Content
         string m_NameText = "";
         float m_Side;
         Quaternion m_TableFacing;    // côté de la table et hauteur, choisis une fois au début de la réplique
-        float m_TableHeight;
+        float m_TableHeight, m_TableGoal, m_SlideFrom, m_SlideAt = -1f;
         bool m_TablePoseSet;
+        int m_MeasureAt = -1;        // image où la bulle aura sa nouvelle taille : hauteur à recalculer
         bool m_VoiceOnly;    // guide sans aucun rendu : la bulle est à la place de l'ancrage
         Transform m_Guide;
         GuideCaption m_Caption;
@@ -73,14 +80,16 @@ namespace Evaveo.MRKit.Content
         const float SideClear = 0.55f;
         /// <summary>Le visiteur a changé de côté (degrés, secondes) : la bulle s'efface et revient face à lui, sans pivoter.</summary>
         const float TurnedAway = 65f, TurnedSeconds = 1f;
+        /// <summary>Le visiteur s'est levé ou assis (m, secondes) : la bulle glisse à sa nouvelle hauteur. Se pencher un instant ne compte pas.</summary>
+        const float StoodUp = 0.2f, StoodSeconds = 1.5f;
 
         VisualElement m_Choices;
         Button m_Skip;
         string m_Prompt;
         string[] m_ChoiceTexts = System.Array.Empty<string>();
         string m_ChoicesBuilt;
-        bool m_CanSkip, m_Moving;
-        float m_AwaySince = -1f;
+        bool m_CanSkip, m_Moving, m_PanelBelow;
+        float m_AwaySince = -1f, m_StoodSince = -1f, m_EyesAt;
 
         /// <summary>Une réponse de la bulle a été touchée (index dans <see cref="SetPrompt"/>).</summary>
         public event System.Action<int> ChoiceClicked;
@@ -88,6 +97,18 @@ namespace Evaveo.MRKit.Content
         public event System.Action Skipped;
 
         public int MaxChars => m_MaxChars;
+
+        /// <summary>Un panneau (quiz) est ouvert au-dessus du plateau : la bulle reste au-dessus de lui.</summary>
+        public bool PanelBelow
+        {
+            get => m_PanelBelow;
+            set
+            {
+                if (m_PanelBelow == value) return;
+                m_PanelBelow = value;
+                m_MeasureAt = Time.frameCount + 2;
+            }
+        }
 
         /// <summary>Centre de la table (plateau) : la bulle « à côté » se met du côté du guide qui donne vers elle.</summary>
         public Transform TableCenter { get; set; }
@@ -181,6 +202,7 @@ namespace Evaveo.MRKit.Content
             m_Prompt = string.IsNullOrWhiteSpace(text) ? null : text;
             m_ChoiceTexts = choices == null || choices.Count == 0 ? System.Array.Empty<string>() : System.Linq.Enumerable.ToArray(choices);
             Apply();
+            if (m_Goal > 0f) m_MeasureAt = Time.frameCount + 2;   // UI Toolkit donne la nouvelle taille à l'image suivante
         }
 
         // Ce que la bulle montre maintenant. Plus rien à montrer : elle s'efface telle quelle, sans se vider d'abord.
@@ -285,11 +307,15 @@ namespace Evaveo.MRKit.Content
             Place();
         }
 
-        // Une consigne attend longtemps : si le visiteur passe de l'autre côté de la table, la bulle le rejoint en fondu.
+        // Une consigne attend longtemps : si le visiteur passe de l'autre côté de la table, la bulle le rejoint en fondu ;
+        // s'il se lève ou s'assoit, elle glisse à sa hauteur.
         void WatchViewer()
         {
             var cam = Camera.main;
             if (m_Moving || cam == null) return;
+            if (Mathf.Abs(cam.transform.position.y - m_EyesAt) < StoodUp) m_StoodSince = -1f;
+            else if (m_StoodSince < 0f) m_StoodSince = Time.time;
+            else if (Time.time - m_StoodSince >= StoodSeconds) m_MeasureAt = Time.frameCount;
             var away = Vector3.ProjectOnPlane(transform.position - cam.transform.position, Vector3.up);
             if (away.sqrMagnitude < 1e-4f || Vector3.Angle(away, m_TableFacing * Vector3.forward) < TurnedAway)
             {
@@ -322,11 +348,28 @@ namespace Evaveo.MRKit.Content
             {
                 if (!m_TablePoseSet)
                 {
-                    var head = Camera.main != null ? Camera.main.transform.position : (Vector3?)null;
-                    m_TableFacing = SideFacing(TableCenter, head);
-                    m_TableHeight = m_Guide == null || m_VoiceOnly ? m_AboveTable
-                        : HeightOver(TableCenter.position, m_Guide.position + Vector3.up * m_LocalTop, head, m_AboveTable, m_AboveTableMax);
+                    m_TableFacing = SideFacing(TableCenter, Head);
+                    if (m_Alpha <= 0.5f)   // déjà lue (autre guide) : elle glisse à sa nouvelle hauteur, sans sauter
+                    {
+                        m_TableHeight = TableHeightNow(scale);
+                        m_SlideAt = -1f;
+                    }
+                    m_MeasureAt = Time.frameCount + 2;
                     m_TablePoseSet = true;
+                }
+                if (m_MeasureAt >= 0 && Time.frameCount >= m_MeasureAt)
+                {
+                    m_MeasureAt = -1;
+                    m_TableGoal = TableHeightNow(scale);
+                    m_SlideFrom = m_TableHeight;
+                    m_SlideAt = m_Alpha > 0.5f && m_SlideSeconds > 0f ? Time.time : -1f;   // à peine visible : tout de suite à sa place
+                    if (m_SlideAt < 0f) m_TableHeight = m_TableGoal;
+                }
+                if (m_SlideAt >= 0f)
+                {
+                    var t = (Time.time - m_SlideAt) / m_SlideSeconds;
+                    m_TableHeight = Mathf.SmoothStep(m_SlideFrom, m_TableGoal, t);
+                    if (t >= 1f) m_SlideAt = -1f;
                 }
                 WatchViewer();
                 transform.SetPositionAndRotation(TableCenter.position + Vector3.up * (m_TableHeight + height * 0.5f), m_TableFacing);
@@ -384,6 +427,30 @@ namespace Evaveo.MRKit.Content
             var quarter = Mathf.Round(Vector3.SignedAngle(front, away, Vector3.up) / 90f) * 90f;
             return Quaternion.AngleAxis(quarter, Vector3.up) * Quaternion.LookRotation(front, Vector3.up);
         }
+
+        static Vector3? Head => Camera.main != null ? Camera.main.transform.position : (Vector3?)null;
+
+        // Hauteur du bas de la bulle, choisie une fois (nouvelle bulle, consigne ou réponses qui changent, visiteur levé ou assis), jamais suivie.
+        float TableHeightNow(float scale)
+        {
+            var table = TableCenter.position;
+            var head = Head;
+            m_EyesAt = head?.y ?? 0f;
+            m_StoodSince = -1f;
+            var card = m_Box != null && m_Box.layout.height > 0f ? m_Box.layout.height / 100f * scale : 0.25f;   // NaN avant la première mise en page
+            var eyes = AtEyes(table.y, head, card, m_BelowEyes, PanelBelow ? m_AboveTable : m_EyesFloor, m_AboveTable);
+            if (m_ChoiceTexts.Length > 0) return eyes;   // on lit et on touche : les yeux d'abord, même devant un guide
+            var min = Mathf.Min(m_AboveTable, eyes);
+            return m_Guide == null || m_VoiceOnly ? min
+                : HeightOver(table, m_Guide.position + Vector3.up * m_LocalTop, head, min, m_AboveTableMax);
+        }
+
+        /// <summary>
+        /// Hauteur du bas de la bulle au-dessus de la table pour que son milieu soit <paramref name="below"/> sous les yeux,
+        /// jamais sous <paramref name="floor"/> ; sans casque, <paramref name="fallback"/>.
+        /// </summary>
+        internal static float AtEyes(float tableY, Vector3? head, float card, float below, float floor, float fallback) =>
+            head.HasValue ? Mathf.Max(floor, head.Value.y - below - card * 0.5f - tableY) : fallback;
 
         /// <summary>
         /// Hauteur du bas de la bulle au-dessus de la table : juste au-dessus du haut du guide vu du casque, pour ne pas lui

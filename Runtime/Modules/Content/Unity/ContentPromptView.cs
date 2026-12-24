@@ -68,6 +68,7 @@ namespace Evaveo.MRKit.Content
                 m_HintGone = false;
             }
             m_Choices = ContentPrompt.Choices(m_Controls, state, m_Presenter(), m_CanAct(), role);
+            m_Bubble.PanelBelow = !string.IsNullOrEmpty(state.Get(ContentKeys.Quiz));
             var age = Time.time - m_HintSince;
             if (m_Choices.Count == 0 && age > HintSeconds) m_HintGone = true;
             var text = hint != null && age >= k_Settle && !m_HintGone ? hint : null;

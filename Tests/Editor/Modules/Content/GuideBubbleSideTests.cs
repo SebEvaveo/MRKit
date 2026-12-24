@@ -46,5 +46,20 @@ namespace Evaveo.MRKit.Content.Tests
         [Test]
         public void StaysAboveTheModelWhenTheGuideIsCloser() =>
             Assert.AreEqual(0.7f, GuideBubble.HeightOver(Vector3.zero, new Vector3(0f, 1f, -0.5f), new Vector3(0f, 0.9f, -1f), 0.7f, 1.15f), 1e-4f);
+
+        [TestCase(1.62f, 0.75f)]   // debout, table
+        [TestCase(1.20f, 0.75f)]   // assis, table
+        [TestCase(1.62f, 0.40f)]   // debout, table basse
+        public void AnswersAreCentredJustBelowTheEyes(float eye, float table) =>
+            Assert.AreEqual(eye - 0.05f, table + GuideBubble.AtEyes(table, new Vector3(0f, eye, -1f), 0.1f, 0.05f, 0.3f, 0.7f) + 0.05f, 1e-4f);
+
+        [TestCase(0.3f)]
+        [TestCase(0.7f)]   // quiz ouvert dessous
+        public void AnswersNeverSinkIntoTheModel(float floor) =>
+            Assert.AreEqual(floor, GuideBubble.AtEyes(0.75f, new Vector3(0f, 1.1f, -1f), 0.4f, 0.05f, floor, 0.7f), 1e-4f);
+
+        [Test]
+        public void WithoutHeadsetAnswersKeepTheDefaultHeight() =>
+            Assert.AreEqual(0.7f, GuideBubble.AtEyes(0.75f, null, 0.4f, 0.05f, 0.3f, 0.7f), 1e-4f);
     }
 }
